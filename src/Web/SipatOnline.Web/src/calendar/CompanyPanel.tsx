@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorNote } from '@/components/ui/note';
 import { periodLabel } from './calendarWords';
-import { SidePanel } from './SidePanel';
+import { SidePanel, Waiting } from './SidePanel';
 
 /** One training of the company: its days, until when it can be taken, and the door to it. */
 function TrainingLine({ training, onDay }: { training: CalendarTraining; onDay: (day: string) => void }) {
@@ -26,7 +26,10 @@ function TrainingLine({ training, onDay }: { training: CalendarTraining; onDay: 
   );
 }
 
-/** A company alone on the calendar: until when it is open, its trainings, and the way back to every company. */
+/**
+ * A company alone on the calendar: until when it is open, its trainings, and the way back to every company. The ways out
+ * stay at the foot of the panel, in sight however many trainings the company has.
+ */
 export function CompanyPanel({ detail, down, onRetry, onDay, onLeave }: {
   detail: CalendarCompanyDetail | null; down: string; onRetry: () => unknown;
   /** Shows the month of a day of the company, still alone. */
@@ -34,16 +37,25 @@ export function CompanyPanel({ detail, down, onRetry, onDay, onLeave }: {
   onLeave: () => void;
 }) {
   const back = <Button onClick={onLeave} size="sm" variant="ghost">Mostrar todas</Button>;
-  if (!detail) return <SidePanel note={down ? undefined : 'Carregando...'} title="Empresa"><ErrorNote retry={onRetry}>{down}</ErrorNote><div>{back}</div></SidePanel>;
+  if (!detail) {
+    return (
+      <SidePanel foot={back} note={down ? undefined : <Waiting>Carregando...</Waiting>} title="Empresa">
+        {down ? <ErrorNote retry={onRetry}>{down}</ErrorNote> : null}
+      </SidePanel>
+    );
+  }
 
   const { company, trainings } = detail;
   return (
-    <SidePanel note={company.openUntil ? `Empresa aberta até ${dayLabel(company.openUntil)}` : 'Empresa sem prazo'} title={<span data-no-translate>{company.name}</span>}>
-      <ul className="m-0 grid list-none p-0">{trainings.map(training => <TrainingLine key={training.id} onDay={onDay} training={training} />)}</ul>
-      <div className="flex flex-wrap gap-2">
+    <SidePanel
+      foot={<div className="flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline"><Link to={`/platform/companies/${company.id}`}>Abrir empresa <ArrowRight aria-hidden="true" /></Link></Button>
         {back}
-      </div>
+      </div>}
+      note={company.openUntil ? `Empresa aberta até ${dayLabel(company.openUntil)}` : 'Empresa sem prazo'}
+      title={<span data-no-translate>{company.name}</span>}
+    >
+      <ul className="m-0 grid list-none p-0">{trainings.map(training => <TrainingLine key={training.id} onDay={onDay} training={training} />)}</ul>
     </SidePanel>
   );
 }

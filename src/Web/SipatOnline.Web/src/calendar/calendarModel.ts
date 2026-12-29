@@ -24,6 +24,9 @@ export const toneOf = (companies: number, fullest: number): Tone => Math.ceil(co
 
 export const fullestOf = (year: CalendarYear | null): number => (year?.days ?? []).reduce((most, day) => Math.max(most, day.companies), 0);
 
+/** How many companies the year says are in training on a day; null while the year has not come. */
+export const companiesOn = (year: CalendarYear | null, day: string): number | null => (year ? year.days.find(one => one.date === day)?.companies ?? 0 : null);
+
 /** What a day is to a company alone on the calendar: one of its training, one on which a training is only open, or neither. */
 export interface Mark { kind: 'held' | 'open' | null; closes: boolean }
 
@@ -55,8 +58,11 @@ export function barsOf(trainings: CalendarTraining[], year: string): number[] {
   return monthsFrom(`${year}-01`, 12).map(month => (held.has(month) ? 1 : 0));
 }
 
-/** The first day with training after this one, in the same year. */
+/** The first day with training after this one, in the same year; the server says the days in order. */
 export const nextDayOf = (year: CalendarYear, day: string): string | null => year.days.find(one => one.date > day)?.date ?? null;
+
+/** The last day with training before this one, in the same year. */
+export const earlierDayOf = (year: CalendarYear, day: string): string | null => year.days.filter(one => one.date < day).at(-1)?.date ?? null;
 
 /** The day of a company to go to when it is chosen: the next one it has or, when all went by, its last. */
 export function dayToShow(trainings: CalendarTraining[], today: string): string | null {

@@ -1,10 +1,11 @@
-import { CalendarDays, ChevronLeft, ChevronRight, List, Search, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, List, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import type { CalendarCompany } from '@/api';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { heroAction } from '@/components/ui/hero';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { monthLabel } from './calendarWords';
+import { CompanySearch } from './CompanySearch';
 import { addMonths } from './months';
 
 /** A choice is written, or drawn: then `label` says it to who does not see the drawing. */
@@ -15,7 +16,7 @@ function Segments<Value extends string | number>({ label, value, choices, onChan
   label: string; value: Value; choices: Choice<Value>[]; onChange: (value: Value) => void;
 }) {
   return (
-    <div aria-label={label} className="inline-flex rounded-full border border-edge-strong bg-paper p-0.5" role="group">
+    <div aria-label={label} className="inline-flex shrink-0 rounded-full border border-edge-strong bg-paper p-0.5" role="group">
       {choices.map(({ value: own, label: name, icon: Icon }) => (
         <button
           aria-label={Icon ? name : undefined}
@@ -43,6 +44,10 @@ export interface ToolbarActions {
   /** The month to show; null goes back to the current one. */
   onMonth: (month: string | null) => void;
   onSearch: (search: string) => void;
+  /** Enter in the search: the first company found is the one wanted. */
+  onEnter: () => void;
+  /** The company alone on the calendar is left, and every company is back. */
+  onLeave: () => void;
   onList: (list: boolean) => void;
   onDrafts: (shown: boolean) => void;
   onDemos: (shown: boolean) => void;
@@ -51,14 +56,16 @@ export interface ToolbarActions {
 /**
  * The bar that moves the calendar, in one line: a month back or forward, the month by name, the way back to today, the
  * search of a company, and the list in the place of the calendar. What is rarely changed (drafts, demonstrations) waits
- * in a menu.
+ * in a menu. On a phone it is two lines, the month over the search.
  */
-export function CalendarToolbar({ month, search, list, drafts, demos, isCurrent, actions }: {
+export function CalendarToolbar({ month, search, list, drafts, demos, isCurrent, alone, chosen, actions }: {
   month: string; search: string; list: boolean; drafts: boolean;
   /** Whether demonstrations are shown; null when no company of the year is one, and there is nothing to choose. */
   demos: boolean | null;
   /** The month is the current one. */
   isCurrent: boolean;
+  /** A company is alone on the calendar; `chosen` is it, once its name came. */
+  alone: boolean; chosen: CalendarCompany | null;
   actions: ToolbarActions;
 }) {
   const filtered = !drafts || demos === true;
@@ -72,11 +79,8 @@ export function CalendarToolbar({ month, search, list, drafts, demos, isCurrent,
         <p aria-live="polite" className="m-0 text-[0.9375rem] font-bold tracking-[-0.01em] text-forest first-letter:uppercase">{monthLabel(month)}</p>
         {!isCurrent && <Button className="rounded-full" onClick={() => actions.onMonth(null)} size="sm" variant="ghost">Hoje</Button>}
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
-        <label className="relative flex min-w-0 items-center text-muted-foreground max-sm:flex-[1_1_100%]">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
-          <Input aria-label="Buscar empresa" className="h-9 rounded-full pl-9 sm:w-60" onChange={event => actions.onSearch(event.target.value)} placeholder="Buscar empresa" type="search" value={search} />
-        </label>
+      <div className="flex min-w-0 items-center gap-2 max-sm:w-full">
+        <CompanySearch alone={alone} chosen={chosen} onEnter={actions.onEnter} onLeave={actions.onLeave} onSearch={actions.onSearch} search={search} />
         <Segments
           choices={[{ value: 'calendar', label: 'Calendário', icon: CalendarDays }, { value: 'list', label: 'Lista', icon: List }]}
           label="Como ver"

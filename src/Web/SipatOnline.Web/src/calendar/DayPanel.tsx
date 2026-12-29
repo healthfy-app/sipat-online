@@ -1,12 +1,12 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { getCalendarDay, type CalendarChoice, type CalendarYear } from '@/api';
 import { Button } from '@/components/ui/button';
 import { ErrorNote } from '@/components/ui/note';
-import { useLoaded } from '@/lib/useLoaded';
-import { nextDayOf, presencesOf, type Presence, type Stage } from './calendarModel';
+import { useKeptAnswers } from '@/lib/useKeptAnswers';
+import { companiesOn, earlierDayOf, nextDayOf, presencesOf, type Presence, type Stage } from './calendarModel';
 import { shortDay, weekdayAndDate } from './calendarWords';
-import { CompanyLine, SidePanel } from './SidePanel';
+import { CompanyLine, SidePanel, Waiting } from './SidePanel';
 
 /** How many companies of a group are named before the rest waits behind a button. */
 const usual = 8;
@@ -47,27 +47,76 @@ function Group({ name, presences, day, onCompany }: { name: string; presences: P
   );
 }
 
-/** Who is in training on a day, by where each company is in its training: the names behind the number of the calendar. */
-export function DayPanel({ day, choice, year, onDay, onCompany }: {
-  day: string; choice: CalendarChoice; year: CalendarYear | null; onDay: (day: string) => void; onCompany: (id: string) => void;
-}) {
-  const { answer, down, load } = useLoaded(useCallback(() => getCalendarDay(day, choice), [day, choice]));
-  const title = <span className="block first-letter:uppercase">{weekdayAndDate(day)}</span>;
-  if (!answer) return <SidePanel note={down ? undefined : 'Carregando...'} title={title}><ErrorNote retry={load}>{down}</ErrorNote></SidePanel>;
-
-  const presences = presencesOf(answer);
-  const next = year && presences.length === 0 ? nextDayOf(year, day) : null;
-  const count = presences.length;
+/** From a day to the one with training before it, and to the one after: the days with nobody are passed over. */
+function Steps({ earlier, next, onDay }: { earlier: string | null; next: string | null; onDay: (day: string) => void }) {
+  const before = earlier ? `Dia anterior com treinamento, ${shortDay(earlier)}` : 'Dia anterior com treinamento';
+  const after = next ? `Dia seguinte com treinamento, ${shortDay(next)}` : 'Dia seguinte com treinamento';
   return (
-    <SidePanel note={count === 0 ? 'Nenhuma empresa em treinamento' : count === 1 ? '1 empresa em treinamento' : `${count} empresas em treinamento`} title={title}>
-      <ErrorNote retry={load}>{down}</ErrorNote>
-      {groups.map(({ stage, name }) => <Group day={day} key={`${day}-${stage}`} name={name} onCompany={onCompany} presences={presences.filter(presence => presence.stage === stage)} />)}
-      {next && <Button className="justify-self-start" onClick={() => onDay(next)} size="sm" variant="outline">{`Próximo dia com treinamento: ${shortDay(next)}`} <ArrowRight aria-hidden="true" /></Button>}
-      {answer.onlyOpen > 0 && <p className="m-0 border-t border-edge px-2 pt-3 text-xs text-muted-foreground">
-        {count === 0
-          ? (answer.onlyOpen === 1 ? '1 empresa com treinamento ainda aberto' : `${answer.onlyOpen} empresas com treinamento ainda aberto`)
-          : (answer.onlyOpen === 1 ? 'Mais 1 empresa com treinamento ainda aberto' : `Mais ${answer.onlyOpen} empresas com treinamento ainda aberto`)}
-      </p>}
+    <div className="-mt-1 -mr-1.5 flex shrink-0 gap-0.5">
+      <Button aria-label={before} disabled={!earlier} onClick={() => earlier && onDay(earlier)} size="icon-sm" title={before} variant="ghost"><ChevronLeft /></Button>
+      <Button aria-label={after} disabled={!next} onClick={() => next && onDay(next)} size="icon-sm" title={after} variant="ghost"><ChevronRight /></Button>
+    </div>
+  );
+}
+
+/** Under the date: how many companies the day has, as soon as that is known, and that it is today when it is. */
+function counted(count: number | null, isToday: boolean, down: string) {
+  if (count === null) return down ? null : <Waiting>Carregando...</Waiting>;
+  return (
+    <>
+      {isToday && <><span className="font-semibold text-forest">Hoje</span><span aria-hidden="true"> · </span></>}
+      {count === 0 ? 'Nenhuma empresa em treinamento' : count === 1 ? '1 empresa em treinamento' : `${count} empresas em treinamento`}
+    </>
+  );
+}
+
+/** The companies with a training open on the day and none held on it: said under the ones in training, or alone. */
+function stillOpen(open: number, alone: boolean): string | null {
+  if (open === 0) return null;
+  if (alone) return open === 1 ? '1 empresa com treinamento ainda aberto' : `${open} empresas com treinamento ainda aberto`;
+  return open === 1 ? 'Mais 1 empresa com treinamento ainda aberto' : `Mais ${open} empresas com treinamento ainda aberto`;
+}
+
+/**
+ * Who is in training on a day, by where each company is in its training: the names behind the number of the calendar.
+ *
+ * Going from a day to another never empties the panel. Its head changes at once, since the year already says how many
+ * companies the day has; the names of the day before stay until the ones of the new day come, and a day that was already
+ * seen is there at once.
+ */
+export function DayPanel({ day, today, choice, year, onDay, onCompany }: {
+  day: string; today: string; choice: CalendarChoice;
+  /** The year in numbers; null while it has not come. */
+  year: CalendarYear | null;
+  onDay: (day: string) => void; onCompany: (id: string) => void;
+}) {
+  const { answer, behind, down, load } = useKeptAnswers(`${day} ${choice.drafts} ${choice.demos}`, useCallback(() => getCalendarDay(day, choice), [day, choice]));
+  // a day that did not come says why, in the place of the companies of another day
+  const detail = down && behind ? null : answer;
+  const presences = detail ? presencesOf(detail) : [];
+  const own = detail !== null && !behind;
+  const count = own ? presences.length : companiesOn(year, day);
+  const next = year && nextDayOf(year, day);
+
+  const names = detail && presences.length > 0
+    ? groups.map(({ stage, name }) => <Group day={detail.day} key={`${detail.day}-${stage}`} name={name} onCompany={onCompany} presences={presences.filter(presence => presence.stage === stage)} />)
+    : null;
+  const onward = own && presences.length === 0 && next
+    ? <Button className="justify-self-start" onClick={() => onDay(next)} size="sm" variant="outline">{`Próximo dia com treinamento: ${shortDay(next)}`} <ArrowRight aria-hidden="true" /></Button>
+    : null;
+  const open = stillOpen(detail?.onlyOpen ?? 0, presences.length === 0);
+  return (
+    <SidePanel
+      behind={behind}
+      foot={open && <p className="m-0 px-2 text-xs text-muted-foreground">{open}</p>}
+      note={counted(count, day === today, down)}
+      subject={detail?.day}
+      title={<span className="block first-letter:uppercase">{weekdayAndDate(day)}</span>}
+      tools={<Steps earlier={year && earlierDayOf(year, day)} next={next} onDay={onDay} />}
+    >
+      {down ? <ErrorNote retry={load}>{down}</ErrorNote> : null}
+      {names}
+      {onward}
     </SidePanel>
   );
 }

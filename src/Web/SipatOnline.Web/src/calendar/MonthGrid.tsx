@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { CalendarCompanyDetail, CalendarYear } from '@/api';
 import { addDays } from '@/access/dates';
+import { cn } from '@/lib/utils';
+import { whileBehind } from '@/ui/motion';
 import { fullestOf, markOf, toneOf } from './calendarModel';
 import { monthLabel, weekdays } from './calendarWords';
 import { DayButton } from './DayButton';
@@ -43,15 +45,27 @@ function CompanyKey({ closes }: { closes: boolean }) {
   );
 }
 
+/** The side a month comes from: the one it is on, seen from the month that was on the screen. */
+const arrivals = { next: 'motion-safe:animate-month-next', back: 'motion-safe:animate-month-back' } as const;
+
 /**
  * A month: how many companies are in training on each day or, with a company alone on the calendar, the days of that
  * company. One day of it is the stop of the Tab key, and the arrows walk from it; past the edge, the calendar moves to the
  * month the day is in.
+ *
+ * Beside its panel (the page is the `@container` that says so) the month is as tall as the window leaves it, and its weeks
+ * share that height: four, five or six of them, the calendar ends in the same place and the page does not move. `--around`
+ * is what the page has above and below the weeks. Under the panel, on a phone, each week has its own height.
+ *
+ * A month that is asked for comes from its side; the one the arrows of the keyboard walk into is simply there, since a key
+ * is pressed many times in a row.
  */
-export function MonthGrid({ month, year, today, chosen, company, onOpen, onSeek }: {
+export function MonthGrid({ month, year, behind, today, chosen, company, onOpen, onSeek }: {
   month: string;
   /** Null while its numbers have not come: the days are already there. */
   year: CalendarYear | null;
+  /** The numbers are the ones of before a change, and the new ones are on their way. */
+  behind: boolean;
   today: string; chosen: string | null;
   /** The company alone on the calendar. */
   company: CalendarCompanyDetail | null;
@@ -62,6 +76,12 @@ export function MonthGrid({ month, year, today, chosen, company, onOpen, onSeek 
   const root = useRef<HTMLDivElement>(null);
   const [walked, setWalked] = useState<string | null>(null);
   const wanted = useRef<string | null>(null);
+  const [keyed, setKeyed] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ month: string; way: keyof typeof arrivals | null }>({ month, way: null });
+  if (shown.month !== month) {
+    setShown({ month, way: keyed === month ? null : month > shown.month ? 'next' : 'back' });
+    setKeyed(null);
+  }
   const cursor = [walked, chosen, today].find(day => day && monthOf(day) === month) ?? `${month}-01`;
   const counts = new Map(year?.days.map(day => [day.date, day.companies]));
   const fullest = fullestOf(year);
@@ -82,11 +102,13 @@ export function MonthGrid({ month, year, today, chosen, company, onOpen, onSeek 
     event.preventDefault();
     wanted.current = next;
     setWalked(next);
-    if (monthOf(next) !== month) onSeek(next);
+    if (monthOf(next) === month) return;
+    setKeyed(monthOf(next));
+    onSeek(next);
   }
 
   return (
-    <section className="grid min-w-0 content-start gap-3 rounded-[1.25rem] border border-edge bg-card p-3 sm:p-5">
+    <section className="grid min-w-0 content-start gap-3 rounded-[1.25rem] border border-edge bg-card p-3 [--around:27.5rem] sm:p-5 short:py-4 short:[--around:24rem]">
       <div aria-label={monthLabel(month)} className="grid gap-1 sm:gap-1.5" onKeyDown={walk} ref={root} role="grid">
         <div className="grid grid-cols-7 gap-1 pb-1 sm:gap-1.5" role="row">
           {weekdays.map(weekday => (
@@ -95,21 +117,27 @@ export function MonthGrid({ month, year, today, chosen, company, onOpen, onSeek 
             </span>
           ))}
         </div>
-        {weeksOf(month).map((days, index) => (
-          <div className="grid h-14 grid-cols-7 gap-1 sm:h-[4.75rem] sm:gap-1.5" key={index} role="row">
-            {days.map((day, weekday) => {
-              if (!day) return <span key={weekday} role="gridcell" />;
-              const count = counts.get(day) ?? 0;
-              const mark = company ? markOf(company, day) : null;
-              return (
-                <div className="min-w-0" key={day} role="gridcell">
-                  <DayButton alone={company !== null} closes={mark?.closes ?? false} count={count} day={day} isChosen={day === chosen} isToday={day === today}
-                    kind={mark?.kind ?? null} onOpen={onOpen} tabbable={day === cursor} tone={toneOf(count, fullest)} />
-                </div>
-              );
-            })}
-          </div>
-        ))}
+        <div
+          className={cn('flex flex-col gap-1 sm:gap-1.5 @min-[860px]:h-[clamp(12rem,calc(100dvh-var(--around)),34rem)]', shown.way && arrivals[shown.way], whileBehind(behind))}
+          key={month}
+          role="rowgroup"
+        >
+          {weeksOf(month).map((days, index) => (
+            <div className="grid grid-cols-7 gap-1 max-sm:h-14 sm:gap-1.5 sm:@max-[860px]:h-[4.75rem] @min-[860px]:min-h-0 @min-[860px]:flex-1" key={index} role="row">
+              {days.map((day, weekday) => {
+                if (!day) return <span key={weekday} role="gridcell" />;
+                const count = counts.get(day) ?? 0;
+                const mark = company ? markOf(company, day) : null;
+                return (
+                  <div className="@container min-w-0" key={day} role="gridcell">
+                    <DayButton alone={company !== null} closes={mark?.closes ?? false} count={count} day={day} isChosen={day === chosen} isToday={day === today}
+                      kind={mark?.kind ?? null} onOpen={onOpen} tabbable={day === cursor} tone={toneOf(count, fullest)} />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       {company ? <CompanyKey closes={company.company.openUntil !== null} /> : <ToneKey />}
     </section>

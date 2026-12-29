@@ -76,6 +76,50 @@ describe('the operation\'s calendar of trainings', () => {
     expect(await button(tuesday)).toBeInTheDocument();
   });
 
+  it('keeps the companies of a day on the screen while another day is read, under the date and the number of the new one', async () => {
+    const user = userEvent.setup();
+    show('?mes=2026-12&dia=2026-12-08');
+    expect(await button(/^Boreal/)).toBeInTheDocument();
+
+    let answer: (detail: api.CalendarDayDetail) => void = () => undefined;
+    vi.mocked(api.getCalendarDay).mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+    await user.click(await button(monday));
+
+    // the year already says how many companies the day has: only their names wait for the server
+    expect(screen.getByRole('heading', { name: 'segunda-feira, 07/12/2026' })).toBeInTheDocument();
+    expect(screen.getByText('1 empresa em treinamento')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Boreal/ })).toBeInTheDocument();
+
+    answer({ day: '2026-12-07', companies: [aurora], trainings: [sipat], onlyOpen: 0 });
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Boreal/ })).not.toBeInTheDocument());
+    expect(await button(/^Aurora/)).toHaveTextContent('AuroraSIPAT 2026até 09/12');
+  });
+
+  it('goes from the panel to the day with training before and to the one after, over the days with nobody', async () => {
+    const user = userEvent.setup();
+    show('?mes=2026-12&dia=2026-12-20');
+    await user.click(await button('Dia anterior com treinamento, 09/12'));
+    expect(screen.getByTestId('address')).toHaveTextContent('dia=2026-12-09');
+    await user.click(await button('Dia anterior com treinamento, 08/12'));
+    await user.click(await button('Dia seguinte com treinamento, 09/12'));
+    expect(screen.getByTestId('address')).toHaveTextContent('dia=2026-12-09');
+    expect(await button('Dia seguinte com treinamento')).toBeDisabled();
+  });
+
+  it('chooses the first company found with Enter, and holds its name where the search was', async () => {
+    const user = userEvent.setup();
+    show('?mes=2026-03');
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar empresa' }), 'auro{Enter}');
+
+    expect(await button('Aurora: buscar outra empresa')).toBeInTheDocument();
+    // the calendar went from March to the month in which the company has training
+    expect(screen.getByTestId('address')).toHaveTextContent('empresa=aurora');
+    expect(screen.getByRole('grid', { name: 'dezembro de 2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mostrar todas as empresas' }));
+    expect(await screen.findByRole('searchbox', { name: 'Buscar empresa' })).toBeInTheDocument();
+    expect(screen.getByTestId('address')).not.toHaveTextContent('empresa');
+  });
+
   it('opens a month from the bars of the year', async () => {
     const user = userEvent.setup();
     show('?mes=2026-03');
