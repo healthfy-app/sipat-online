@@ -28,6 +28,19 @@ em `GameContentRules.cs` (servidor) e `isPlayable.ts` (tela).
 **Outro jogo com este conteúdo**, no menu de cada jogo da biblioteca, abre um jogo novo já preenchido com o que o conteúdo
 permite: os pares de um jogo da memória viram caça-palavras, palavra secreta ou quiz (`src/courseCatalog/games/remakes.ts`).
 
+## Fotos prontas
+
+Os jogos com foto são para mostrar o que a pessoa encontra no trabalho: o EPI, a placa, o extintor. O app já traz 54 fotos
+assim, em `public/game-photos`: 42 quadradas, para as cartas do jogo da memória, e 12 cenas, para o quebra-cabeça. O
+endereço de cada uma é `/game-photos/<arquivo>`, aceito como imagem de um par ou de um quebra-cabeça sem novo envio.
+
+A lista, a origem de cada foto e as regras para acrescentar outra (sem rosto que dê para reconhecer, sem marca à vista,
+sem texto em outra língua) estão em [FOTOS-DOS-JOGOS.md](FOTOS-DOS-JOGOS.md). Os dados de exemplo trazem sete jogos da
+memória e doze quebra-cabeças feitos com elas (`DemoPhotoGames.cs`).
+
+No jogo da memória, o texto de cada carta fica curto, em palavras curtas: no celular são três cartas por linha, e cabem
+umas dez letras em cada linha da carta. Palavra maior é dividida em sílabas, ou no meio onde o navegador não sabe dividir.
+
 ## Pontos e níveis
 
 - Cada acerto vale 100 pontos (par da memória, 200; carta separada, 60), vezes o combo, que vai até 3, vezes o nível:
