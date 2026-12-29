@@ -6049,6 +6049,7 @@ const es: Dictionary = {
   "Travamentos por hora do dia": "Trabas por hora del día",
   "Treinamento": "Capacitación",
   "Treinamento aberto": "Capacitación abierta",
+  "Treinamento concluído": "Capacitación completada",
   "Treinamento concluído. Parabéns!": "Capacitación completada. ¡Felicidades!",
   "Treinamento da empresa": "Capacitación de la empresa",
   "treinamento de unidade.": "capacitación de unidad.",

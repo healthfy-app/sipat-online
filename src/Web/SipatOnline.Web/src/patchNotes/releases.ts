@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.75.1', date: '29/12/2026', title: 'Certificados no mesmo padrão',
+    changes: [
+      { kind: 'melhoria', text: 'Em "Meus certificados", todos os cartões seguem o mesmo padrão: título, dias, situação e botão ficam na mesma linha de um cartão para o outro.' },
+    ],
+  },
+  {
     version: '1.75.0', date: '29/12/2026', title: 'Personagens novos, com a marca da empresa',
     changes: [
       { kind: 'novo', text: 'Cada pessoa tem um boneco em 3D. São 12 prontos para escolher com um toque, e depois dá para mudar pele, cabelo, rosto, barba, óculos e roupa, com a foto de cada opção.' },
