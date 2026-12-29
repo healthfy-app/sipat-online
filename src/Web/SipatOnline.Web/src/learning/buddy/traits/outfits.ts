@@ -4,7 +4,7 @@ import type { Outfit } from './choice';
 
 export const outfits: Outfit[] = [
   { id: 'escritorio', label: 'Escritório', uses: ['trousers'] },
-  { id: 'fabrica', label: 'Fábrica', uses: ['trousers'] },
+  { id: 'fabrica', label: 'Uniforme', uses: ['trousers'] },
   { id: 'treino', label: 'Treino', uses: ['vest', 'tie', 'trousers'], names: { vest: 'Camiseta', tie: 'Listras', trousers: 'Bermuda' } },
   { id: 'moletom', label: 'Moletom', uses: ['vest', 'tie', 'trousers'], names: { vest: 'Moletom', tie: 'Cordão e forro', trousers: 'Calça' } },
   { id: 'macacao', label: 'Macacão', uses: ['vest', 'tie', 'trousers'], names: { vest: 'Camiseta', tie: 'Tênis', trousers: 'Macacão' } },

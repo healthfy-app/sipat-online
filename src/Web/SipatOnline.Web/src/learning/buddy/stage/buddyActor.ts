@@ -5,10 +5,10 @@ import { LoopOnce, LoopRepeat, type AnimationAction } from 'three';
 /** seconds an eye takes to shut and open again */
 const blinking = 0.17;
 
-export function createBuddyActor(calm: boolean, confetti: { burst(): void }) {
+export function createBuddyActor({ calm, sits }: { calm: boolean; sits: boolean }, confetti: { burst(): void }) {
   const actions: Record<string, AnimationAction> = {};
   let current: AnimationAction | null = null;
-  // after a while with nothing to do it sits on the platform, and gets up when tapped or when there is something to cheer
+  // where it may, after a while with nothing to do it sits on the platform, and gets up when tapped or when there is something to cheer
   let sitting = false;
   let sitUntil = 0;
   let idleTurns = 0;
@@ -56,7 +56,7 @@ export function createBuddyActor(calm: boolean, confetti: { burst(): void }) {
     wait(now: number, settled: boolean) {
       if (settled && idle() && now > nextFidget) {
         idleTurns += 1;
-        if (idleTurns % 3 === 0) sit(now); else fidget();
+        if (sits && idleTurns % 3 === 0) sit(now); else fidget();
         nextFidget = now + 8000 + Math.random() * 5000;
       }
       if (sitting && current === actions.Sit_Floor_Idle && now > sitUntil) { standUp(); nextFidget = now + 9000; }

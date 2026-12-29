@@ -4,6 +4,7 @@ import type { Look } from '../traits/fields';
 import { libraryFile } from './library';
 import type { LibraryFile, Piece } from './libraryFormat';
 import { loadLogo, type Logo } from './logo';
+import { bareSkull } from './skull';
 
 /** A look with everything it is made of already here. */
 export interface Dress {
@@ -19,6 +20,10 @@ export interface Dress {
   /** how much hair, and how much beard, is painted on the skin */
   hair?: Uint8Array;
   beard?: Uint8Array;
+  /** what keeps the light from the skin: the hair, the beard, the hard hat */
+  shades: Uint8Array[];
+  /** and what keeps it from the hands and the forearms: the sleeves */
+  sleeves?: Uint8Array;
   logo: Logo | null;
 }
 
@@ -31,11 +36,14 @@ export async function gather(look: Look, brand: BuddyBrand): Promise<Dress> {
   const plan = assemble(look);
   const [files, logo] = await Promise.all([filesOf(plan), loadLogo(brand.logo)]);
   const base = files.get('base')!;
+  const apart = plan.shape ? files.get(plan.shape)?.shape : undefined;
   return {
     look, brand, plan, logo,
     skin: base.pieces[0], shape: base.shape!,
     pieces: plan.parcels.flatMap(({ file, names }) => files.get(file)!.pieces.filter(piece => !names || names.includes(piece.name))),
-    apart: plan.shape ? files.get(plan.shape)?.shape : undefined,
+    apart: plan.bare ? bareSkull(base.shape!, apart) : apart,
     hair: files.get(plan.painted.hair)?.mask, beard: files.get(plan.painted.beard)?.mask,
+    shades: [plan.painted.hair, plan.painted.beard, ...(plan.hatted ? ['base'] : [])].flatMap(name => files.get(name)?.shade ?? []),
+    sleeves: files.get(`outfit-${look.outfit}`)?.shade,
   };
 }

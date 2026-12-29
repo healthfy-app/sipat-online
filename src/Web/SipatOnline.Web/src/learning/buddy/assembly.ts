@@ -22,6 +22,8 @@ export interface Assembly {
   /** the hair and the beard that are painted on the skin, and not made of locks */
   painted: { hair: string; beard: string };
   hatted: boolean;
+  /** nothing covers the top of the head */
+  bare: boolean;
   /** which of the four ways the hair is being pressed down, and where its second colour is; -1 for none */
   grip: number;
   streak: number;
@@ -91,10 +93,11 @@ export function assemble(look: Look): Assembly {
   const shape = chosen(fields.shape as FaceShape[], look.shape);
   return {
     parcels: [
-      { file: 'base', names: ['skin', ...(hatted ? ['hat'] : []), ...base] }, { file: `nose-${look.nose}`, names: ['nose', ...nose] },
+      { file: 'base', names: ['skin', 'hands', ...(hatted ? ['hat'] : []), ...base] }, { file: `nose-${look.nose}`, names: ['nose', ...nose] },
       ...bodyOf(look, sides, !!band?.hidesEars), ...own, ...(extras.length ? [{ file: `extras-${look.hair}`, names: extras }] : []),
     ],
     hatted,
+    bare: !!hairOf(look).bare && !hatted,
     shape: shape.id === 'suave' ? null : `shape-${shape.id}`,
     sideways: shape.sideways ?? 0,
     lid: chosen(fields.eyes as Eyes[], look.eyes).lid ?? 0,

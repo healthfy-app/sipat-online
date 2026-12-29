@@ -12,7 +12,7 @@ const finer = 2;
 export type Studio = Awaited<ReturnType<typeof openStudio>>;
 
 export async function openStudio() {
-  const character = await createCharacter();
+  const character = await createCharacter({ fine: false });
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(1);
   const scene = new Scene();
@@ -26,6 +26,7 @@ export async function openStudio() {
   const rest = clips.find(clip => clip.name === 'Idle');
   if (rest) mixer.clipAction(rest).play();
   mixer.update(0);
+  character.turnHands();
 
   return {
     take(canvas: HTMLCanvasElement, { turn, middle: [across, up, near], tall }: Shot, dress: Dress): boolean {

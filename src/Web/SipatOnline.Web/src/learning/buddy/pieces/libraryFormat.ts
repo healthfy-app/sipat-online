@@ -19,19 +19,33 @@ export interface Piece {
   weight?: Uint8Array;
   /** of the place of a logo: how many times wider than tall */
   aspect?: number;
+  /** of hair: how far across its lock and along it each vertex is, in metres, and which way the lock goes there: the longer it is, the surer (never none) */
+  strand?: { place: Float32Array; way: Float32Array };
+  /** it has no sharp edge: seen large, it is made finer (finer.ts) */
+  round?: boolean;
+  /** of a finer piece: the two vertices each new one is between */
+  halves?: Uint16Array;
 }
 
 export interface LibraryFile {
   pieces: Piece[];
   /** a byte for each vertex of the skin: how much hair, or beard, is painted there */
   mask?: Uint8Array;
+  /** and how much what is in the file keeps the light from it */
+  shade?: Uint8Array;
   /** a distance for each direction from the middle of the head, in metres */
   shape?: Float32Array;
 }
 
-interface Entry { name: string; kind: PieceKind | 'mask' | 'shape'; vertices: number; corners?: number; pulled?: boolean; aspect?: number }
+interface Entry { name: string; kind: PieceKind | 'mask' | 'shade' | 'shape'; vertices: number; corners?: number; pulled?: boolean; stranded?: boolean; round?: boolean; aspect?: number }
 
 const unfold = (number: number) => (number & 1 ? -(number + 1) / 2 : number / 2);
+
+/** Two directions on a surface that faces this way: scripts/buddy-library/strands.mjs has the same. */
+function sidesOf(x: number, y: number, z: number) {
+  const sign = z < 0 ? -1 : 1, a = -1 / (sign + z), b = x * y * a;
+  return [1 + sign * x * x * a, sign * b, -sign * x, b, sign + y * y * a, -y];
+}
 
 /** The numbers of a file, one plane after the other. */
 function reader(bytes: Uint8Array) {
@@ -55,7 +69,18 @@ function reader(bytes: Uint8Array) {
   };
 }
 
-function readPiece({ name, kind, vertices, corners = 0, pulled, aspect }: Entry & { kind: PieceKind }, from: ReturnType<typeof reader>): Piece {
+function readStrand(vertices: number, normal: Float32Array, from: ReturnType<typeof reader>): Piece['strand'] {
+  const place = new Float32Array(vertices * 2), way = new Float32Array(vertices * 3);
+  for (let side = 0; side < 2; side += 1) from.far(vertices, (at, value) => { place[at * 2 + side] = value / 4096; });
+  const turns = from.near(vertices, new Uint8Array(vertices)), sure = from.near(vertices, new Uint8Array(vertices));
+  turns.forEach((turn, at) => {
+    const s = sidesOf(normal[at * 3], normal[at * 3 + 1], normal[at * 3 + 2]), across = Math.cos(turn / 128 * Math.PI), up = Math.sin(turn / 128 * Math.PI);
+    for (let axis = 0; axis < 3; axis += 1) way[at * 3 + axis] = (across * s[axis] + up * s[axis + 3]) * (0.1 + 0.9 * sure[at] / 255);
+  });
+  return { place, way };
+}
+
+function readPiece({ name, kind, vertices, corners = 0, pulled, stranded, round, aspect }: Entry & { kind: PieceKind }, from: ReturnType<typeof reader>): Piece {
   const position = new Float32Array(vertices * 3), normal = new Float32Array(vertices * 3);
   for (let axis = 0; axis < 3; axis += 1) from.far(vertices, (place, value) => { position[place * 3 + axis] = value / 4096; });
   for (let side = 0; side < 2; side += 1) from.far(vertices, (place, value) => { normal[place * 3 + side] = value / 511; });
@@ -73,7 +98,7 @@ function readPiece({ name, kind, vertices, corners = 0, pulled, aspect }: Entry 
   const index = new Uint16Array(corners), high = from.take(corners), low = from.take(corners);
   let next = 0;
   for (let at = 0; at < corners; at += 1) { const behind = high[at] << 8 | low[at]; index[at] = next - behind; if (!behind) next += 1; }
-  const piece: Piece = { name, kind, position, normal, paint, finish, tint, grip, index, aspect };
+  const piece: Piece = { name, kind, position, normal, paint, finish, tint, grip, index, aspect, round, strand: stranded ? readStrand(vertices, normal, from) : undefined };
   if (!pulled) return piece;
   const joint = new Uint8Array(vertices * 4), weight = new Uint8Array(vertices * 4);
   for (let slot = 0; slot < 4; slot += 1) {
@@ -89,7 +114,7 @@ export function readLibraryFile(data: ArrayBuffer): LibraryFile {
   const from = reader(bytes);
   const file: LibraryFile = { pieces: [] };
   for (const entry of contents) {
-    if (entry.kind === 'mask') file.mask = from.near(entry.vertices, new Uint8Array(entry.vertices));
+    if (entry.kind === 'mask' || entry.kind === 'shade') file[entry.kind] = from.near(entry.vertices, new Uint8Array(entry.vertices));
     else if (entry.kind === 'shape') {
       const shape = new Float32Array(entry.vertices);
       from.far(entry.vertices, (place, value) => { shape[place] = value / 16384; });

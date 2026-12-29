@@ -1,12 +1,13 @@
-import { CanvasTexture, DataTexture, DataUtils, DoubleSide, FrontSide, HalfFloatType, LinearFilter, MeshDepthMaterial, MeshStandardMaterial, RepeatWrapping, RGFormat, SRGBColorSpace, Vector3, Vector4 } from 'three';
+import { CanvasTexture, DataTexture, DataUtils, DoubleSide, FrontSide, HalfFloatType, LinearFilter, MeshDepthMaterial, MeshStandardMaterial, RepeatWrapping, RGFormat, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
 import { developShader, paintFor, partsOf } from '../light';
+import { faceGrid } from '../pieces/skull';
+import { grainTexture } from './grain';
 import { paintOrder, type Paint } from './paintOrder';
-import { fragmentColor, fragmentEnd, fragmentGlow, fragmentLight, fragmentShine, fragmentStart, vertexPaint, vertexPaintStart, vertexShape, vertexStart } from './shaders';
+import { fragmentColor, fragmentEnd, fragmentShine, fragmentStart, vertexNearer, vertexPaint, vertexPaintStart, vertexShape, vertexStart } from './shaders';
+import { fragmentGlow, fragmentGrain, fragmentLight, fragmentReached } from './surfaces';
 
 /** The materials of a character. What is of it alone (its colours, its face, whether it blinks) is in `now`, shared by them all. */
 
-/** the directions a face is measured in: around, and from top to bottom */
-const faceGrid = { around: 56, down: 36 };
 const place = (paint: Paint) => paintOrder.indexOf(paint);
 
 const freshState = () => ({
@@ -20,6 +21,8 @@ const freshState = () => ({
   hatted: { value: false },
   blink: { value: 0 },
   lid: { value: 0 },
+  turned: { value: new Vector2() },
+  grain: { value: grainTexture() },
 });
 
 /** How far the skin is in each direction, on this shape of face, and how much of that is of this shape alone. */
@@ -59,19 +62,20 @@ export function createMaterials() {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${vertexStart}${vertexPaintStart}`)
         .replace('#include <beginnormal_vertex>', `${vertexShape}${vertexPaint}`)
-        .replace('#include <begin_vertex>', 'vec3 transformed = shaped;');
+        .replace('#include <begin_vertex>', 'vec3 transformed = shaped;')
+        .replace('#include <project_vertex>', vertexNearer);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${fragmentStart}`)
         .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${fragmentLight}`)
         .replace('#include <color_fragment>', fragmentColor)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(vFinish.y, 0.0, 1.0);')
-        // at the tip of a lock the normals may cancel each other: there it looks at the camera
-        .replace('#include <normal_fragment_maps>', 'if (dot(vNormal, vNormal) < 0.04) normal = normalize(vViewPosition);')
+        .replace('#include <normal_fragment_maps>', fragmentGrain)
         .replace('#include <emissivemap_fragment>', fragmentGlow)
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${fragmentShine}`)
         // the surroundings are only there to be reflected: the light that comes from everywhere is the ambient one
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\niblIrradiance = vec3(0.0);')
+        .replace('#include <aomap_fragment>', fragmentReached)
         .replace('#include <opaque_fragment>', `${fragmentEnd}#include <opaque_fragment>`);
     };
     return material;
@@ -112,6 +116,7 @@ export function createMaterials() {
     dispose() {
       [...Object.values(kinds), shadow].forEach(material => material.dispose());
       now.face.value?.dispose();
+      now.grain.value.dispose();
     },
   };
 }

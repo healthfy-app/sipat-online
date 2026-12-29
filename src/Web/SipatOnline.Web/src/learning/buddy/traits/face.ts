@@ -47,14 +47,14 @@ export const noses: Choice[] = [
   { id: 'reto', label: 'Reto' },
   { id: 'delicado', label: 'Delicado' },
   { id: 'largo', label: 'Largo' },
-  { id: 'achatado', label: 'Achatado' },
+  { id: 'achatado', label: 'Suave' },
   { id: 'fino', label: 'Fino' },
   { id: 'comprido', label: 'Comprido' },
   { id: 'arrebitado', label: 'Arrebitado' },
   { id: 'aquilino', label: 'Aquilino' },
   { id: 'batata', label: 'Arredondado' },
   { id: 'botao', label: 'Botão' },
-  { id: 'forte', label: 'Forte' },
+  { id: 'forte', label: 'Marcante' },
 ];
 
 export const mouths: Choice[] = [

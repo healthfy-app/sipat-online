@@ -69,16 +69,22 @@ export const shownColor = (paint: string) => written(developed(lightOf(paint).ma
 
 /**
  * The paint that, on a character, looks this colour: the light of the stage makes every paint lighter, and what is of a
- * company has to come out in the company's colour. Each step brings what it looks like nearer to it.
+ * company has to come out in the company's colour. Each step brings what it looks like nearer to it. A vivid yellow is more
+ * than the light lets a character be: it comes out paler, and the part between the least and the most goes up with the
+ * least, or it would come out orange.
  */
 export function paintFor(color: string): string {
-  const wanted = lightOf(color);
+  const asked = partsOf(color), wanted = asked.map(toLinear);
+  const [least, middle, most] = [0, 1, 2].sort((a, b) => asked[a] - asked[b]);
+  const share = (asked[middle] - asked[least]) / (asked[most] - asked[least] || 1);
   // in pure black the folds of the cloth, that give the character its shape, would not show
   const dark = Math.max(0, 0.01 - brightness(wanted[0], wanted[1], wanted[2]));
   let paint = wanted.map(value => Math.max(0.001, (value + dark) / 2));
   for (let step = 0; step < 40; step += 1) {
     const shown = developed(paint.map(value => value * front));
-    paint = paint.map((value, at) => Math.max(1e-4, Math.min(1, value * ((wanted[at] + dark + 0.004) / (toLinear(shown[at]) + 0.004)) ** 0.7)));
+    const pale = Math.max(asked[least], shown[least]);
+    const aimed = wanted.map((value, at) => (at === middle ? toLinear(Math.max(asked[middle], pale + (asked[most] - pale) * share)) : value));
+    paint = paint.map((value, at) => Math.max(1e-4, Math.min(1, value * ((aimed[at] + dark + 0.004) / (toLinear(shown[at]) + 0.004)) ** 0.7)));
   }
   return colorOf(paint);
 }

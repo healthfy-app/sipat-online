@@ -59,14 +59,15 @@ export const trousers: Choice[] = [
   { id: 'telha', label: 'Telha', color: '#8f4a36' },
 ];
 
+/** The colours of safety are known by sight. The light of the characters makes a paint paler: each of these is the one that comes out in its colour (paintFor of light.ts). */
 export const hats: Choice[] = [
   { id: 'nenhum', label: 'Nenhum' },
-  { id: 'amarelo', label: 'Amarelo', color: '#f7c12f' },
-  { id: 'branco', label: 'Branco', color: '#f4f4f0' },
-  { id: 'azul', label: 'Azul', color: '#2f62ad' },
-  { id: 'vermelho', label: 'Vermelho', color: '#cf3a30' },
-  { id: 'verde', label: 'Verde', color: '#1f8a5f' },
-  { id: 'laranja', label: 'Laranja', color: '#ef7a22' },
+  { id: 'amarelo', label: 'Amarelo', color: '#c99a00' },
+  { id: 'branco', label: 'Branco', color: '#fffff8' },
+  { id: 'azul', label: 'Azul', color: '#26396b' },
+  { id: 'vermelho', label: 'Vermelho', color: '#832325' },
+  { id: 'verde', label: 'Verde', color: '#15573d' },
+  { id: 'laranja', label: 'Laranja', color: '#ab4509' },
 ];
 
 export const frames: Choice[] = [

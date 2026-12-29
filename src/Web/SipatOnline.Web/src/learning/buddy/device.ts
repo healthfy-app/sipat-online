@@ -3,5 +3,8 @@
 /** it draws in 3D */
 export const draws3d = () => typeof window !== 'undefined' && 'WebGL2RenderingContext' in window;
 
+/** it has little memory, as the simplest phones: there the characters have fewer triangles (not every browser says it) */
+export const isModest = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+
 /** who asked to save data only gets the characters that are the reason of the page */
 export const savesData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);

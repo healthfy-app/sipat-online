@@ -17,11 +17,13 @@ const close = (scene: RefObject<BuddyScene | null>) => { scene.current?.dispose(
  * colour. It arrives from above, looks at the pointer, blinks, jumps when tapped and turns when dragged. Where the
  * company has the movement off, and for who asked the device for less motion, it stands still, and still turns.
  */
-export default function BuddyFigure({ look, live, platform, framing = 'body', turn = 0, cheers = 0, className, onReady, children }: {
+export default function BuddyFigure({ look, live, platform, sits = true, framing = 'body', turn = 0, cheers = 0, className, onReady, children }: {
   look: Look;
   /** the company has the character moving */
   live: boolean;
   platform: PlatformColors;
+  /** it sits down after a while with nothing to do; not where somebody is looking at what it wears */
+  sits?: boolean;
   /** how near it is seen, and which side of it (in degrees) */
   framing?: Framing;
   turn?: number;
@@ -43,7 +45,7 @@ export default function BuddyFigure({ look, live, platform, framing = 'body', tu
 
   const open = useEffectEvent((container: HTMLElement, make: typeof import('./stage/buddyScene').createBuddyScene) => {
     scene.current = make(container, {
-      look, brand, platform, calm, framing, turn,
+      look, brand, platform, calm, sits, framing, turn,
       onReady() { setState('here'); onReady?.(); },
       onFail() { close(scene); setState('never'); },
     });

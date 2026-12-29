@@ -1,5 +1,7 @@
 import { developShader } from '../light';
 import { paintOrder } from './paintOrder';
+import { stuffOf, stuffs } from './stuffs';
+import { surfaceStart } from './surfaces';
 
 /**
  * How a piece of the library is shown, on top of the standard material of three.js. The pieces have no colour and no
@@ -9,9 +11,11 @@ import { paintOrder } from './paintOrder';
  * Of each vertex, a byte each (0 to 1 here):
  *   paint   its paint, a second one, its light (the shade under a fold, the gleam of an edge) and how much of the second
  *   finish  how rough, how metallic, how much it follows the shape of the face, and what it is (the numbers below)
- *   tint    on a hair, where each kind of second colour goes; on the skin, the hair and the beard painted on it; on
+ *   tint    on a hair, where each kind of second colour goes; on the skin, the hair and the beard painted on it, and the shade; on
  *           glass, how solid it is; on an eye, where it is from the middle of the iris; on a logo, its place on the picture
  *   grip    on a hair, how much each kind of band presses it down; on a lash, how much it drops when the eye shuts
+ * And of hair that has threads, in metres: how far across its lock and along it (strand), and which way the lock goes (way),
+ * as long as that is sure.
  */
 
 export const vertexStart = `
@@ -20,7 +24,9 @@ const int SIDE = 2;
 const int HAIR = 4;
 const int GLOWS = 8;
 const int SKIN = 16;
+const int HAND = 32;
 const vec3 MIDDLE = vec3(0.0, 1.72, 0.0);  // of the head
+const vec2 ARM = vec2(1.105, -0.011);      // how high and how near the arms are, held out
 const vec2 GRID = vec2(56.0, 36.0);  // the directions a face is measured in: around, and from top to bottom
 const float PRESS = 0.14;
 const float DROP = 0.186;
@@ -30,6 +36,8 @@ attribute vec4 paint;
 attribute vec4 finish;
 attribute vec4 tint;
 attribute vec4 grip;
+attribute vec2 strand;
+attribute vec3 way;
 
 uniform sampler2D face;
 uniform float sideways;
@@ -37,6 +45,7 @@ uniform vec4 pressed;
 uniform bool hatted;
 uniform float blink;
 uniform float lid;
+uniform vec2 turned;  // how much each hand turns around its arm: right, left
 
 // How far the skin is in this direction, and how much of that is of this shape of face alone.
 vec2 faceAt(float around, float down) {
@@ -70,6 +79,13 @@ void shapeUp(inout vec3 p, inout vec3 n, float follows, int is) {
     }
   }
   if ((is & BLINKS) != 0) p.y -= grip.r * DROP * max(lid, blink);
+  if ((is & HAND) != 0) {
+    // little by little from the elbow to the wrist, as an arm does
+    float a = (p.x < 0.0 ? turned.x : turned.y) * smoothstep(0.445, 0.695, abs(p.x));
+    mat2 turn = mat2(cos(a), sin(a), -sin(a), cos(a));
+    p.yz = ARM + turn * (p.yz - ARM);
+    n.yz = turn * n.yz;
+  }
 }
 `;
 
@@ -81,14 +97,32 @@ vec3 objectNormal = normal;
 if (finish.b > 0.0 || is != 0) shapeUp(shaped, objectNormal, finish.b, is);
 `;
 
+/** The logo is stiffer than the cloth under it: it is drawn as if a centimetre nearer, and no fold comes through it. */
+export const vertexNearer = `
+#include <project_vertex>
+#ifdef LOGO
+vec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.012, 0.0));
+gl_Position.z = nearer.z / nearer.w * gl_Position.w;
+#endif
+`;
+
 export const vertexPaintStart = `
 uniform vec3 paints[${paintOrder.length}];
 uniform ivec3 hairPaints;  // hair, beard, second colour of the hair
 uniform vec4 streak;
 
-varying vec3 vPaint;
+const int HAIR_STUFF = ${stuffs.indexOf('hair')};
+const int CURLS_STUFF = ${stuffs.indexOf('curls')};
+const int STUFFS[${paintOrder.length}] = int[${paintOrder.length}](${stuffOf.join(', ')});
+
+varying vec4 vPaint;  // its colour, and how much light gets there
 varying vec4 vFinish;
-varying vec2 vIs;  // skin, hair
+varying vec2 vIs;  // skin, hair with threads
+flat varying int vStuff;
+varying vec3 vWhere;
+varying vec3 vFacing;
+varying vec2 vStrand;
+varying vec4 vWay;
 #ifdef EYE
 varying vec3 vEye;  // across and up in radii of the iris, and the height in the opening of the eye
 #endif
@@ -102,9 +136,17 @@ vec3 painted = paints[int(paint.r * 255.0 + 0.5)];
 if ((is & HAIR) != 0) painted = mix(painted, paints[hairPaints.z], dot(streak, tint));
 painted = mix(painted, paints[int(paint.g * 255.0 + 0.5)], paint.a);
 if ((is & SKIN) != 0) painted = mix(mix(painted, paints[hairPaints.x], tint.r), paints[hairPaints.y], tint.g);
-vPaint = clamp(painted * paint.b * 2.0, 0.0, 1.0);
+vPaint = vec4(clamp(painted * max(paint.b * 2.0, 1.0), 0.0, 1.0), min(paint.b * 2.0, 1.0));
+vStuff = STUFFS[int((paint.a > 0.5 ? paint.g : paint.r) * 255.0 + 0.5)];
+float sureness = length(way);
+if (vStuff == HAIR_STUFF && sureness < 0.01) vStuff = CURLS_STUFF;
+if ((is & SKIN) != 0) vPaint.a *= pow(1.0 - 0.85 * tint.b, 0.4545);
+vWhere = position;
+vFacing = normal;
+vStrand = strand;
+vWay = vec4(sureness > 0.0 ? normalize(normalMatrix * way) : vec3(0.0), sureness);
 vFinish = vec4(finish.rg, (is & GLOWS) != 0 ? 1.0 : 0.0, tint.a);
-vIs = vec2((is & SKIN) != 0 ? 1.0 : 0.0, (is & HAIR) != 0 ? 1.0 : 0.0);
+vIs = vec2((is & SKIN) != 0 ? 1.0 : 0.0, vStuff == HAIR_STUFF ? 1.0 : 0.0);
 #define TWO_BYTES (vec2(65280.0, 255.0) / 65535.0)
 #ifdef EYE
 vEye = vec3((dot(tint.xy, TWO_BYTES) - 0.5) * 6.0, (dot(tint.zw, TWO_BYTES) - 0.5) * 6.0, dot(grip.xy, TWO_BYTES));
@@ -115,7 +157,7 @@ vPicture = vec2(dot(tint.xy, TWO_BYTES), dot(tint.zw, TWO_BYTES));
 `;
 
 export const fragmentStart = `
-varying vec3 vPaint;
+varying vec4 vPaint;
 varying vec4 vFinish;
 varying vec2 vIs;
 #ifdef EYE
@@ -134,15 +176,15 @@ float eased(float from, float to, float at) {
 varying vec2 vPicture;
 uniform sampler2D picture;
 #endif
-
+${surfaceStart}
 ${developShader}`;
 
 /** What each kind of piece is, at a point: its colour, how rough and metallic it is, how it shines by itself. */
 export const fragmentColor = `
-vec3 own = toLight(clamp(vPaint, 0.0, 1.0));
-float rough = vIs.x > 0.5 ? 0.62 : max(vFinish.x, vIs.y > 0.5 ? 0.48 : 0.4);
-// what is matt does not shine: coily hair, a beard, cloth
-float shiny = vIs.x > 0.5 ? 0.3 : 0.45 * (1.0 - 0.8 * smoothstep(0.45, 0.7, rough));
+vec3 own = toLight(clamp(vPaint.rgb, 0.0, 1.0));
+reached = pow(clamp(vPaint.a, 0.0, 1.0), 2.2);
+float rough = vIs.x > 0.5 ? 0.52 : vStuff == 0 ? max(vFinish.x, SHINES[0].x) : SHINES[vStuff].x;
+float shiny = vIs.x > 0.5 ? 0.34 : SHINES[vStuff].y;
 vec3 glow = own * vFinish.z * 0.35;
 #ifdef GLASS
 rough = clamp(vFinish.x, 0.06, 1.0);
@@ -152,6 +194,7 @@ diffuseColor.a = vFinish.w;
 #ifdef LOGO
 vec4 seen = texture2D(picture, vPicture);
 own = vec3(1.0);
+reached = 1.0;
 diffuseColor.a = seen.a;
 rough = 0.6;
 shiny = 0.3;
@@ -185,14 +228,6 @@ shiny = 0.3;
 diffuseColor.rgb = own;
 `;
 
-/** A thread of sky around the character, that keeps it apart from what is behind. */
-export const fragmentGlow = `
-#if !defined(EYE) && !defined(GLASS) && !defined(LOGO)
-glow += (own * 0.6 + 0.05) * vec3(0.55, 0.62, 0.78) * 0.55 * pow(clamp(1.0 - dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-#endif
-totalEmissiveRadiance = glow;
-`;
-
 /** How much of the light bounces off, as from a polished thing. */
 export const fragmentShine = `
 material.specularColor = vec3(0.16 * shiny * shiny);
@@ -206,19 +241,4 @@ outgoingLight = develop(outgoingLight);
 #ifdef LOGO
 outgoingLight *= seen.rgb;
 #endif
-`;
-
-/** How the light falls on it (Burley): some of it goes into the skin and comes out red, also on the side away from the light. */
-export const fragmentLight = `
-void RE_Direct_Character(const in IncidentLight light, const in vec3 at, const in vec3 facing, const in vec3 seen, const in vec3 coat, const in PhysicalMaterial material, inout ReflectedLight reflected) {
-  float fallen = saturate(dot(facing, light.direction));
-  float across = saturate(dot(light.direction, normalize(light.direction + seen)));
-  float grazing = 2.0 * across * across * material.roughness - 0.5;
-  float spread = RECIPROCAL_PI * fallen * (1.0 + grazing * pow(1.0 - saturate(dot(facing, seen)), 5.0)) * (1.0 + grazing * pow(1.0 - fallen, 5.0));
-  vec3 through = vIs.x * material.diffuseColor * vec3(0.26, 0.11, 0.07);
-  reflected.directDiffuse += light.color * material.diffuseContribution * (spread + (RECIPROCAL_PI - spread) * through);
-  reflected.directSpecular += light.color * fallen * BRDF_GGX(light.direction, seen, facing, material);
-}
-#undef RE_Direct
-#define RE_Direct RE_Direct_Character
 `;

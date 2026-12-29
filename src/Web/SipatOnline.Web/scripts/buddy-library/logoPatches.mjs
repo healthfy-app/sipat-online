@@ -1,5 +1,5 @@
 /**
- * The company's logo: a patch of its own on the hard hat, on the badge and on the chest of the clothes that have neither.
+ * The company's logo: a patch of its own on the hard hat, on the badge, on the chest and, large, on the back.
  *
  * No file carries a logo: the screen draws each company's own, on a patch that only says where it goes. A patch is a few
  * triangles lying just above the surface, pulled by the same bones as what is under them. Where a vertex of the rest
@@ -10,13 +10,26 @@ import { along, bodiesOf, cornerOf, cross, dot, minus, pullAt, touch, unit, with
 /** how far above the surface a patch lies */
 const lift = 0.004;
 
+/** The bones of each point, mostly those of the whole patch. */
+function stiffer(pulls, much = 0.7) {
+  const all = new Map(), total = pulls.reduce((sum, { weight }) => sum + weight.reduce((a, b) => a + b, 0), 0);
+  for (const { joint, weight } of pulls) joint.forEach((bone, slot) => { if (weight[slot]) all.set(bone, (all.get(bone) ?? 0) + weight[slot] / total); });
+  return pulls.map(({ joint, weight }) => {
+    const own = new Map([...all].map(([bone, share]) => [bone, share * much])), sum = weight.reduce((a, b) => a + b, 0) || 1;
+    joint.forEach((bone, slot) => { if (weight[slot]) own.set(bone, (own.get(bone) ?? 0) + weight[slot] / sum * (1 - much)); });
+    const strongest = [...own].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    return { joint: [0, 1, 2, 3].map(slot => strongest[slot]?.[0] ?? 0), weight: [0, 1, 2, 3].map(slot => strongest[slot]?.[1] ?? 0) };
+  });
+}
+
 function patchOf({ points, facings, places, corners, index }, piece) {
   const count = points.length;
   const place = value => { const whole = Math.round(Math.max(0, Math.min(1, value)) * 65535); return [whole >> 8, whole & 255]; };
   const patch = {
     position: Float32Array.from(points.flatMap((point, at) => along(point, facings[at], lift))),
     normal: Float32Array.from(facings.flat()),
-    paint: new Uint8Array(count * 4),
+    // it is printed on what is under it, and shows its threads
+    paint: Uint8Array.from(corners.flatMap(([corner]) => [...piece.paint.subarray(corner[0] * 4, corner[0] * 4 + 2), 128, piece.paint[corner[0] * 4 + 3]])),
     // it bends with what is under it
     finish: Uint8Array.from(corners.flatMap(([corner]) => [...piece.finish.subarray(corner[0] * 4, corner[0] * 4 + 4)])),
     tint: Uint8Array.from(places.flatMap(([across, down]) => [...place(across), ...place(down)])),
@@ -24,11 +37,47 @@ function patchOf({ points, facings, places, corners, index }, piece) {
     index: Uint32Array.from(index),
   };
   if (piece.joint) {
-    const pulls = corners.map(([corner, share]) => pullAt(piece, corner, share));
+    // a print is stiffer than the cloth: the bones of its middle pull all of it, or the logo would come out wavy when an arm goes up
+    const pulls = stiffer(corners.map(([corner, share]) => pullAt(piece, corner, share)));
     patch.joint = Uint8Array.from(pulls.flatMap(pull => pull.joint));
     patch.weight = Float32Array.from(pulls.flatMap(pull => pull.weight));
   }
   return patch;
+}
+
+/** The points of a grid as a stretched cloth would lie on them: over what is sewn there, and not down into what is between. */
+function taut(points, columns, out) {
+  const wide = columns + 1, tall = points.length / wide, under = points.map(point => dot(point, out));
+  let high = under;
+  for (let round = 0; round < 60; round += 1) high = high.map((value, place) => {
+    const column = place % wide, row = Math.floor(place / wide), across = column > 0 && column < columns, down = row > 0 && row < tall - 1;
+    // an edge follows what it lies on, and is not pulled up by the middle
+    const beside = [...(across && (down || row === 0 || row === tall - 1) ? [place - 1, place + 1] : []), ...(down && (across || column === 0 || column === columns) ? [place - wide, place + wide] : [])];
+    return beside.length ? Math.max(under[place], beside.reduce((sum, other) => sum + high[other], 0) / beside.length) : value;
+  });
+  return points.map((point, place) => along(point, out, high[place] - under[place]));
+}
+
+/** The number that each of these takes for their sum to be as near as it can to the values: the least squares, solved by elimination. */
+function fitted(rows, values) {
+  const size = rows[0].length, table = Array.from({ length: size }, (_, i) => [...Array.from({ length: size }, (_, j) => rows.reduce((sum, row) => sum + row[i] * row[j], 0)), rows.reduce((sum, row, at) => sum + row[i] * values[at], 0)]);
+  for (let i = 0; i < size; i += 1) {
+    const best = table.slice(i).reduce((most, row, at) => (Math.abs(row[i]) > Math.abs(table[most][i]) ? i + at : most), i);
+    [table[i], table[best]] = [table[best], table[i]];
+    for (let row = 0; row < size; row += 1) if (row !== i) { const much = table[row][i] / table[i][i]; table[row] = table[row].map((value, at) => value - much * table[i][at]); }
+  }
+  return table.map((row, i) => row[size] / row[i]);
+}
+
+/**
+ * The same points on one even curve, as a label that is stiffer than the cloth: laid on every fold, its edges would come
+ * out wavy and the logo with them. It stands just clear of the highest of what is under it.
+ */
+function even(points, places, out) {
+  const rows = places.map(([across, down]) => { const u = across - 0.5, v = down - 0.5; return [1, u, v, u * u, u * v, v * v, u * u * u, u * u * v, u * v * v, v * v * v]; });
+  const under = points.map(point => dot(point, out)), curve = fitted(rows, under), on = rows.map(row => row.reduce((sum, value, at) => sum + value * curve[at], 0));
+  const clear = Math.max(...under.map((value, at) => value - on[at]));
+  return points.map((point, at) => along(point, out, on[at] + clear - under[at]));
 }
 
 /**
@@ -42,8 +91,9 @@ export function dropPatch(piece, { middle, towards, wide, tall }) {
     return unit(cross(minus(c, a), minus(b, a)));
   })();
   const facing = minus([0, 0, 0], straight), across = unit(cross([0, 1, 0], facing)), up = cross(facing, across);
-  const columns = 10, rows = 6;
-  const points = [], corners = [], places = [];
+  const columns = Math.max(10, Math.min(18, Math.round(wide / 0.02))), rows = Math.max(6, Math.min(14, Math.round(tall / 0.02)));
+  let points = [];
+  const corners = [], places = [];
   for (let row = 0; row <= rows; row += 1) for (let column = 0; column <= columns; column += 1) {
     const over = along(along(along(middle, across, (column / columns - 0.5) * wide), up, (row / rows - 0.5) * tall), facing, 1);
     const there = touch(piece, over, straight);
@@ -52,6 +102,7 @@ export function dropPatch(piece, { middle, towards, wide, tall }) {
     corners.push([[0, 1, 2].map(k => piece.index[there.at + k]), there.share]);
     places.push([column / columns, 1 - row / rows]);
   }
+  points = even(taut(points, columns, facing), places, facing);
   const at = (column, row) => points[Math.max(0, Math.min(rows, row)) * (columns + 1) + Math.max(0, Math.min(columns, column))];
   // which way it faces at each point comes from the points around it: smooth, whatever the facets under it
   const facings = points.map((_, place) => {

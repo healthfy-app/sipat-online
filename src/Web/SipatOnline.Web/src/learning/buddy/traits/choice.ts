@@ -46,6 +46,8 @@ export interface Hair extends Choice {
   ears?: Side[];
   /** a cloth: it covers what goes on the head */
   covers?: boolean;
+  /** it leaves the top of the head in sight */
+  bare?: boolean;
   uses?: ColorField[];
 }
 

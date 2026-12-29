@@ -3,7 +3,7 @@ import type { Hair } from './choice';
 /** The hairs, and the cloths that cover one. The place of each in the list is what is kept of it (look.ts): a new one goes at the end. */
 
 export const hairs: Hair[] = [
-  { id: 'careca', label: 'Careca', group: 'curto' },
+  { id: 'careca', label: 'Careca', group: 'curto', bare: true },
   { id: 'raspado', label: 'Raspado', group: 'curto' },
   { id: 'militar', label: 'Militar', group: 'curto' },
   { id: 'repicado', label: 'Repicado', group: 'curto' },
@@ -13,10 +13,10 @@ export const hairs: Hair[] = [
   { id: 'topete-degrade', label: 'Topete com degradê', group: 'curto' },
   { id: 'social-degrade', label: 'Social com degradê', group: 'curto' },
   { id: 'para-tras', label: 'Para trás', group: 'curto' },
-  { id: 'moicano', label: 'Moicano', group: 'curto' },
+  { id: 'moicano', label: 'Moicano', group: 'curto', bare: true },
   { id: 'pixie', label: 'Pixie', group: 'curto' },
   { id: 'entradas', label: 'Entradas', group: 'curto' },
-  { id: 'coroa', label: 'Calvo no topo', group: 'curto' },
+  { id: 'coroa', label: 'Calvo no topo', group: 'curto', bare: true },
   { id: 'undercut', label: 'Lateral raspada', group: 'curto', ears: [1] },
   { id: 'cacheado-curto', label: 'Cacheado curto', group: 'curto' },
   { id: 'cacheado-topo', label: 'Cachos com degradê', group: 'curto' },

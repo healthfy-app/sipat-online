@@ -6,6 +6,7 @@ import { createBuddyArrival } from './buddyArrival';
 import { createBuddyGaze } from './buddyGaze';
 import { createBuddyStage } from './buddyStage';
 import { createCharacter, type Character } from '../body/character';
+import { isModest } from '../device';
 import type { Dress } from '../pieces/dress';
 import { takingPictures } from '../studio/photographer';
 import type { Look } from '../traits/fields';
@@ -35,6 +36,8 @@ interface SceneOptions {
    * motion. It is drawn only when something changes, and it neither waves, jumps nor cheers.
    */
   calm: boolean;
+  /** it sits down on its platform after a while with nothing to do */
+  sits: boolean;
   framing: Framing;
   turn: number;
   onReady(): void;
@@ -45,11 +48,11 @@ interface SceneOptions {
 /** the moment of its rest a still character is at */
 const restingAt = 0.6;
 
-export function createBuddyScene(container: HTMLElement, { look, brand, platform, calm, framing, turn, onReady, onFail }: SceneOptions): BuddyScene {
+export function createBuddyScene(container: HTMLElement, { look, brand, platform, calm, sits, framing, turn, onReady, onFail }: SceneOptions): BuddyScene {
   const stage = createBuddyStage(container, platform);
   const { stand, aim } = stage;
   const confetti = addConfetti(stage.scene);
-  const actor = createBuddyActor(calm, confetti);
+  const actor = createBuddyActor({ calm, sits }, confetti);
   const arrival = createBuddyArrival(stand, actor);
   const gaze = createBuddyGaze(stage.canvas, {
     calm,
@@ -74,6 +77,7 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
       actor.play('Idle');
       // standing still, the pose has to be already whole: past the fade that brings an animation in
       playing.update(restingAt);
+      whole.turnHands();
       arrival.settle();
     } else {
       actor.play('Jump_Idle');
@@ -97,7 +101,7 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
   };
   const wardrobe = createWardrobe({ onDress(next) { dress = next; put(); }, onNothing: fail });
   void wardrobe.ask(look, brand);
-  createCharacter().then(whole => {
+  createCharacter({ fine: !isModest() }).then(whole => {
     if (disposed) { whole.dispose(); return; }
     character = whole;
     put();
@@ -108,12 +112,14 @@ export function createBuddyScene(container: HTMLElement, { look, brand, platform
   const live = (whole: Character, playing: AnimationMixer, now: number, elapsed: number) => {
     gaze.release(whole.head);
     playing.update(elapsed);
+    whole.turnHands();
     arrival.advance(now, Math.min(elapsed, 0.033));
     actor.wait(now, arrival.settled);
     gaze.turn(whole.head, elapsed);
     whole.blink(actor.lids(elapsed));
   };
-  const pace = createPace({ busy: takingPictures, onBehind: stage.ease });
+  // a device that does not keep up gives up the triangles first, which cost it the most, and then some of the points
+  const pace = createPace({ busy: takingPictures, onBehind: () => { if (!character?.ease()) stage.ease(); } });
   let frame = 0;
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);

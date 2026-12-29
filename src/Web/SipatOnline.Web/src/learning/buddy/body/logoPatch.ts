@@ -23,7 +23,12 @@ interface Mark {
   ground: string | null;
   /** a light one, made to be seen on something dark */
   pale: boolean;
+  /** whether all of it is easily told from this colour */
+  standsOn(color: string): boolean;
 }
+
+/** how many times lighter or darker than what is behind it a part of a logo has to be, and how much of the logo may be less than that */
+const enough = 1.9, spared = 0.06;
 
 /** The one colour a picture has in its four corners; null when it is clear there, or a scene. */
 function groundOf(data: Uint8ClampedArray, wide: number, tall: number): number[] | null {
@@ -33,7 +38,7 @@ function groundOf(data: Uint8ClampedArray, wide: number, tall: number): number[]
 
 /** The logo without the empty margins around it. */
 function readLogo(logo: Logo): Mark {
-  const whole: Mark = { left: 0, top: 0, wide: logo.width, tall: logo.height, ground: null, pale: false };
+  const whole: Mark = { left: 0, top: 0, wide: logo.width, tall: logo.height, ground: null, pale: false, standsOn: () => false };
   const scale = measured / Math.max(logo.width, logo.height);
   const probe = document.createElement('canvas');
   const wide = probe.width = Math.max(1, Math.round(logo.width * scale));
@@ -46,13 +51,16 @@ function readLogo(logo: Logo): Mark {
     const ground = groundOf(data, wide, tall);
     const empty = (at: number) => (ground ? ground.every((value, part) => Math.abs(value - data[at + part]) < 26) : data[at + 3] < 24);
     let left = wide, right = -1, top = tall, bottom = -1, light = 0, seen = 0;
+    const parts: [bright: number, weight: number][] = [];
     for (let y = 0; y < tall; y += 1) for (let x = 0; x < wide; x += 1) {
       const at = (y * wide + x) * 4;
       if (empty(at)) continue;
       left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
       const weight = data[at + 3] / 255;
-      light += brightness(toLinear(data[at] / 255), toLinear(data[at + 1] / 255), toLinear(data[at + 2] / 255)) * weight;
+      const bright = brightness(toLinear(data[at] / 255), toLinear(data[at + 1] / 255), toLinear(data[at + 2] / 255));
+      light += bright * weight;
       seen += weight;
+      parts.push([bright, weight]);
     }
     if (right < left || !seen) return whole;
     return {
@@ -60,6 +68,11 @@ function readLogo(logo: Logo): Mark {
       ground: ground && writtenOf(ground),
       // a picture with something in every point of it brings its own contrast
       pale: !ground && seen < wide * tall * 0.97 && light / seen > 0.62,
+      standsOn(color) {
+        const [red, green, blue] = lightOf(color), behind = brightness(red, green, blue) + 0.05;
+        const lost = parts.reduce((sum, [bright, weight]) => (Math.max((bright + 0.05) / behind, behind / (bright + 0.05)) < enough ? sum + weight : sum), 0);
+        return !ground && lost < seen * spared;
+      },
     };
   } catch {
     // a picture from another address that does not let itself be read: it is drawn whole
@@ -96,13 +109,21 @@ function backing(color: string): string {
   return colorOf(light);
 }
 
+/** The colour of the label the logo is on; null where it is printed on what is under it. */
+function labelFor(found: Mark | null, kind: 'sticker' | 'card', brand: BuddyBrand, under: string | null): string | null {
+  const printed = kind === 'card' ? !found?.ground && !found?.pale : !!under && !!found?.standsOn(under);
+  if (printed) return null;
+  return found?.ground ?? (found?.pale ? backing(brand.primary) : colors.white);
+}
+
 /**
- * The picture that goes on a patch of the character: on the hard hat and on the chest, a sticker cut around the logo; on
+ * The picture that goes on a patch of the character: the logo printed on what is under it, which looks `under`, when all
+ * of it is easily seen there; when not, or when there is more than one colour there (null), on a label cut around it. On
  * the badge the logo alone (the card is already there, white). `shape` is how many times wider than tall the patch is. A
  * light logo, made to be seen on something dark, gets a dark shade of the company's colour behind it; one that brings its
  * own background is seen on it.
  */
-export function logoPatch(logo: Logo | null, kind: 'sticker' | 'card', shape: number, brand: BuddyBrand): HTMLCanvasElement {
+export function logoPatch(logo: Logo | null, kind: 'sticker' | 'card', shape: number, brand: BuddyBrand, under: string | null): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = Math.max(64, Math.round(512 / shape));
@@ -110,18 +131,20 @@ export function logoPatch(logo: Logo | null, kind: 'sticker' | 'card', shape: nu
   if (!context) return canvas;
   const { width: wide, height: tall } = canvas;
   const found = logo ? readLogo(logo) : null;
-  // the clear part of the picture is almost-clear white, not clear black: seen small, its edges would come out dark
-  context.fillStyle = 'rgb(255 255 255 / 0.4%)';
+  const label = labelFor(found, kind, brand, under);
+  // the clear part of the picture is the colour under it, almost clear, and not clear black: seen small, its edges would come out dark
+  context.globalAlpha = 0.004;
+  context.fillStyle = (!label && under) || colors.white;
   context.fillRect(0, 0, wide, tall);
-  const ground = found?.ground ?? (found?.pale ? backing(brand.primary) : null);
-  const edge = tall * (kind === 'sticker' ? 0.13 : ground ? 0.1 : 0.02);
+  context.globalAlpha = 1;
+  const edge = tall * (!label ? 0.02 : kind === 'sticker' ? 0.13 : 0.1);
   const mark = found ?? { left: 0, top: 0, wide: 1, tall: 1 };
   const fit = Math.min((wide - 2 * edge) / mark.wide, (tall - 2 * edge) / mark.tall);
   const drawn = { wide: mark.wide * fit, tall: mark.tall * fit };
   const left = (wide - drawn.wide) / 2, top = (tall - drawn.tall) / 2;
-  if (ground || kind === 'sticker') {
+  if (label) {
     const around: [number, number, number, number] = [left - edge, top - edge, drawn.wide + 2 * edge, drawn.tall + 2 * edge];
-    context.fillStyle = ground ?? colors.white;
+    context.fillStyle = label;
     context.beginPath();
     // an older browser has no rounded rectangle: there the sticker has square corners
     if (typeof context.roundRect === 'function') context.roundRect(...around, Math.min(around[2], around[3]) * 0.18); else context.rect(...around);
