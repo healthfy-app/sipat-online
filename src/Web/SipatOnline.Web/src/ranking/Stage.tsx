@@ -33,7 +33,7 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
           {back.label}
         </Link>
         {/* whose page this is, and the product it runs on */}
-        <div className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white/75">
+        <div className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white/75 max-sm:shrink-0">
           <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5" height={44} src="/favicon.svg" width={44} />
           <span aria-hidden="true" className={cn('h-6 w-px shrink-0 bg-white/20', !tenantLogo && 'max-sm:hidden')} />
           {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5" src={tenantLogo} />}
