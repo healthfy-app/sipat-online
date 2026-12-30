@@ -15,7 +15,7 @@ export function addScheduleSheet(workbook: Workbook, input: CompanyExcelReportIn
   const schedule = (input.schedule ?? []).filter(training => training.days.length > 0);
   if (schedule.length === 0) return;
   const sheet = workbook.addWorksheet('Programação', { views: [{ showGridLines: false }] });
-  sheet.columns = [{ width: 3 }, { width: 8 }, { width: 18 }, { width: 46 }, { width: 10 }, { width: 10 }, { width: 12 }, { width: 12 }, { width: 12 }, { width: 12 }];
+  sheet.columns = [{ width: 3 }, { width: 8 }, { width: 18 }, { width: 60 }, { width: 10 }, { width: 10 }, { width: 12 }, { width: 12 }, { width: 12 }, { width: 12 }];
 
   let row = 2;
   for (const training of schedule) {
@@ -29,15 +29,27 @@ export function addScheduleSheet(workbook: Workbook, input: CompanyExcelReportIn
 const videosOf = (day: ScheduleDay) => day.items.filter(item => item.kind === 'video');
 const lengthOf = (day: ScheduleDay) => videosOf(day).reduce((total, video) => total + (video.durationMilliseconds ?? 0), 0);
 const dateOf = (day: ScheduleDay) => (day.date ? excelDay(day.date) : '—');
+/** A title that only numbers the day ("SIPAT - Dia 1") says nothing the "Dia" column does not: then the subject, or nothing. */
+const themeOf = (day: ScheduleDay) => (new RegExp(`^(.*\\bdia\\s*0*${day.position})?$`, 'i').test(day.title.trim()) ? day.subject || '—' : day.title);
+/** How many lines a title takes in the content column. */
+const linesOf = (title: string) => Math.max(1, Math.ceil(title.length / 62));
+
+/** From the first day to the last, as they were held; a training with no dated day keeps its own period. */
+function periodOf(training: TrainingSchedule) {
+  const dates = training.days.flatMap(day => (day.date ? [day.date] : [])).sort();
+  if (dates.length > 0) return periodLabel(dates[0], new Date(Date.parse(dates[dates.length - 1]) + MS_PER_DAY).toISOString());
+  return training.startsAt ? periodLabel(training.startsAt, training.endsAt || training.startsAt) : '';
+}
 
 function addTitle(sheet: Worksheet, row: number, training: TrainingSchedule, input: CompanyExcelReportInput, brand: string) {
   const videos = training.days.reduce((total, day) => total + videosOf(day).length, 0);
   const games = training.days.reduce((total, day) => total + day.items.length, 0) - videos;
   const length = training.days.reduce((total, day) => total + lengthOf(day), 0);
+  const period = periodOf(training);
   const lines = [
     { text: `Programação · ${training.title}`, size: 18, bold: true, height: 36 },
     { text: [
-      input.companyName, training.startsAt && `Período: ${periodLabel(training.startsAt, training.endsAt || training.startsAt)}`,
+      input.companyName, period && `Período: ${period}`,
       `${training.days.length} ${training.days.length === 1 ? 'dia' : 'dias'}`, `${videos} ${videos === 1 ? 'vídeo' : 'vídeos'}`,
       games > 0 && `${games} ${games === 1 ? 'jogo' : 'jogos'}`, length > 0 && runtime(length),
     ].filter(Boolean).join('  ·  '), size: 11, bold: false, height: 24 },
@@ -64,7 +76,7 @@ function addDays(sheet: Worksheet, from: number, training: TrainingSchedule, inp
     const tracks = input.participation.filter(track => track.sipatEventId === training.trainingId && track.dayPosition === day.position);
     const videos = videosOf(day).length;
     writeRow(sheet, row, [
-      day.position, dateOf(day), day.title || `Dia ${day.position}`, videos, day.items.length - videos, lengthOf(day) / MS_PER_DAY,
+      day.position, dateOf(day), themeOf(day), videos, day.items.length - videos, lengthOf(day) / MS_PER_DAY,
       new Set(tracks.map(track => track.participantId)).size,
       new Set(tracks.filter(track => track.isCompleted || hasStarted(track)).map(track => track.participantId)).size,
       new Set(tracks.filter(track => track.isCompleted).map(track => track.participantId)).size,
@@ -100,6 +112,8 @@ function addContent(sheet: Worksheet, from: number, training: TrainingSchedule, 
       formatDay(sheet, row);
       sheet.getRow(row).getCell(7).numFmt = '[h]:mm:ss';
       sheet.getRow(row).getCell(7).alignment = { horizontal: 'right', vertical: 'middle', indent: 1 };
+      sheet.getRow(row).getCell(4).alignment = { horizontal: 'left', vertical: 'middle', indent: 1, wrapText: true };
+      sheet.getRow(row).height = Math.max(20, 14 * linesOf(item.title) + 6);
     });
   }
   return row;
