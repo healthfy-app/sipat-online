@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.81.3', date: '30/12/2026', title: 'Calendário abre no mês',
+    changes: [
+      { kind: 'melhoria', text: 'O Calendário da operação volta a abrir no mês, com os dias em semanas. A linha do tempo das empresas continua a um clique, no botão ao lado de “Mês”.' },
+    ],
+  },
+  {
     version: '1.81.2', date: '30/12/2026', title: 'Programação do relatório mais clara',
     changes: [
       { kind: 'melhoria', text: 'Na aba Programação do relatório em Excel, o período mostra do primeiro ao último dia do treinamento, e não mais a data limite.' },

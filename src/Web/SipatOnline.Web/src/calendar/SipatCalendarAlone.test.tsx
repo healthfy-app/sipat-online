@@ -39,7 +39,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('a company alone on the calendar of trainings', () => {
   it('stays on the timeline of a month it is only open in, as its line there says', async () => {
-    show('?mes=2027-01&empresa=aurora');
+    show('?mes=2027-01&empresa=aurora&ver=linha');
     expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
     expect((await screen.findByRole('link', { name: 'SIPAT 2026' })).closest('li')).toHaveAttribute('title', 'Sem dia de treinamento neste mês, no calendário até 06/01/2027');
     // the training that ended in December is not of January, and nothing says the company has nothing there
@@ -49,7 +49,7 @@ describe('a company alone on the calendar of trainings', () => {
 
   it('gives its place on the timeline to what a name written in the search finds, once that has come', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-12&empresa=aurora');
+    show('?mes=2026-12&empresa=aurora&ver=linha');
     expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
     // alone, nothing draws the lines of the month: they are not asked for
     expect(api.getCalendarPeriods).not.toHaveBeenCalled();
@@ -70,7 +70,7 @@ describe('a company alone on the calendar of trainings', () => {
 
   it('leaves the lines of the month whole when it is left, after the pointer chose it in their key', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-12&ver=mes');
+    show('?mes=2026-12');
     const chip = within(await screen.findByRole('list', { name: 'Empresas do mês' })).getByRole('button', { name: 'Aurora' });
     await user.hover(chip);
     // the pointer on a name leaves its line alone in sight: the other one steps back
@@ -89,7 +89,7 @@ describe('a company alone on the calendar of trainings', () => {
     vi.mocked(api.getCalendarPeriods).mockImplementation((month, _choice, page) => (page.limit === 1
       ? new Promise(resolve => { answer = resolve; })
       : Promise.resolve(calendarPeriods(month, lines))));
-    show('?mes=2026-12');
+    show('?mes=2026-12&ver=linha');
     await button(/^Boreal/);
     await user.type(screen.getByRole('searchbox', { name: 'Buscar empresa' }), 'aur{Enter}');
     await user.click(await button(/^Boreal/));
@@ -105,7 +105,7 @@ describe('a company alone on the calendar of trainings', () => {
     const user = userEvent.setup();
     let total = 120;
     vi.mocked(api.getCalendarPeriods).mockImplementation(async (month, _choice, page) => calendarPeriods(month, page.offset < total ? lines : [], { total, offset: page.offset }));
-    show('?mes=2026-12');
+    show('?mes=2026-12&ver=linha');
     expect(await screen.findByText('Mostrando 1–100 de 120')).toBeInTheDocument();
 
     total = 80;

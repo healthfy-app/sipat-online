@@ -35,8 +35,8 @@ const tuesday = 'terça-feira, 08/12: 2 empresas em treinamento';
 function Address() {
   return <output data-testid="address">{useLocation().search}</output>;
 }
-/** The month in weeks, unless told: the plain address is the timeline. */
-const show = (query = '?mes=2026-12&ver=mes') => render(<MemoryRouter initialEntries={[`/platform/calendario${query}`]}><SipatCalendarPage /><Address /></MemoryRouter>);
+/** The month in weeks, unless told: it is what the plain address opens. */
+const show = (query = '?mes=2026-12') => render(<MemoryRouter initialEntries={[`/platform/calendario${query}`]}><SipatCalendarPage /><Address /></MemoryRouter>);
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 /** What is beside the month: the day chosen, with who is in training on it. */
 const beside = (title: string) => within(screen.getByRole('heading', { name: title }).closest('section')!);
@@ -78,7 +78,7 @@ describe('the operation\'s calendar of trainings', () => {
 
   it('leaves alone on the calendar the company that was searched, in the month it has training, and shows every one again', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-03&ver=mes');
+    show('?mes=2026-03');
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar empresa' }), 'auro');
     await user.click(await button(/^Aurora/));
     // the search looks among what the calendar shows
@@ -128,7 +128,7 @@ describe('the operation\'s calendar of trainings', () => {
 
   it('chooses the first company found with Enter, and holds its name where the search was', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-03&ver=mes');
+    show('?mes=2026-03');
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar empresa' }), 'auro{Enter}');
 
     expect(await button('Aurora: buscar outra empresa')).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('the operation\'s calendar of trainings', () => {
 
   it('opens a month from the bars of the year', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-03&ver=mes');
+    show('?mes=2026-03');
     await user.click(await button('dezembro de 2026: 2 empresas'));
     expect(await screen.findByRole('grid', { name: 'dezembro de 2026' })).toBeInTheDocument();
   });
@@ -172,8 +172,8 @@ describe('the operation\'s calendar of trainings', () => {
     expect(api.getSipatCalendar).not.toHaveBeenCalled();
   });
 
-  it('opens on the timeline: a line for each company, from the day it comes to the calendar to the day it leaves it', async () => {
-    show('?mes=2026-12');
+  it('draws on the timeline a line for each company, from the day it comes to the calendar to the day it leaves it', async () => {
+    show('?mes=2026-12&ver=linha');
     const [first, second] = [await button(/^Aurora/), await button(/^Boreal/)].map(lead => lead.closest('li'));
     expect(first).toHaveTextContent('Auroraaté 06/01/2027');
     expect(first).toHaveAttribute('title', 'Treinamento de 07/12 a 09/12, no calendário até 06/01/2027, 2 treinamentos');
@@ -191,12 +191,12 @@ describe('the operation\'s calendar of trainings', () => {
 
   it('leaves alone on the timeline the company of the line that was clicked, with a line for each training it has in the month', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-12');
+    show('?mes=2026-12&ver=linha');
     await user.click(await button(/^Aurora/));
 
     expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
-    // the timeline is the plain address
-    expect(screen.getByTestId('address').textContent).toBe('?empresa=aurora');
+    // the current month is left out of the address, and the timeline is said in it
+    expect(screen.getByTestId('address').textContent).toBe('?empresa=aurora&ver=linha');
     expect(screen.getByText('Empresa aberta até 06/01/2027')).toBeInTheDocument();
     // its line goes to the day the company closes, as the line of the company did
     expect(screen.getByRole('link', { name: 'SIPAT 2026' }).closest('li')).toHaveAttribute('title', 'Treinamento de 07/12 a 09/12, no calendário até 06/01/2027');
@@ -210,7 +210,7 @@ describe('the operation\'s calendar of trainings', () => {
   it('searches the lines of the month by name, and goes through them a page at a time', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getCalendarPeriods).mockImplementation(async (month, _choice, page) => calendarPeriods(month, page.offset === 0 ? lines : [lines[1]], { total: 120, offset: page.offset }));
-    show('?mes=2026-12');
+    show('?mes=2026-12&ver=linha');
     expect(await screen.findByText('Mostrando 1–100 de 120')).toBeInTheDocument();
     await user.click(await button('Próxima página'));
     await waitFor(() => expect(api.getCalendarPeriods).toHaveBeenLastCalledWith('2026-12', everything, { offset: 100, limit: 100, search: '' }));
@@ -224,30 +224,30 @@ describe('the operation\'s calendar of trainings', () => {
   it('chooses with Enter, on the timeline, the first line the name leaves in the month, and stays in it', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getCalendarCompany).mockResolvedValue({ company: boreal, trainings: [heights] });
-    show('?mes=2026-12');
+    show('?mes=2026-12&ver=linha');
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar empresa' }), 'bor{Enter}');
 
     expect(await button('Boreal: buscar outra empresa')).toBeInTheDocument();
     expect(api.getCalendarCompany).toHaveBeenCalledWith('boreal', everything);
     // the company is the one of the line that was seen, not the first of that name in the whole calendar
     expect(api.findCalendarCompanies).not.toHaveBeenCalled();
-    expect(screen.getByTestId('address').textContent).toBe('?empresa=boreal');
+    expect(screen.getByTestId('address').textContent).toBe('?empresa=boreal&ver=linha');
   });
 
   it('looks with Enter, on the timeline, in the other months when the month has no line of that name', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-03');
+    show('?mes=2026-03&ver=linha');
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar empresa' }), 'auro{Enter}');
 
     expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
     expect(api.findCalendarCompanies).toHaveBeenCalledWith('auro', everything);
     // the calendar went from March to the month in which the company has training, which is the current one
-    expect(screen.getByTestId('address').textContent).toBe('?empresa=aurora');
+    expect(screen.getByTestId('address').textContent).toBe('?empresa=aurora&ver=linha');
   });
 
   it('says so when a month has no company, with the way to the nearest one that has', async () => {
     const user = userEvent.setup();
-    show('?mes=2026-03');
+    show('?mes=2026-03&ver=linha');
     expect(await screen.findByText('Nenhuma empresa em março de 2026.')).toBeInTheDocument();
     await user.click(await button('Ir para dezembro de 2026'));
     expect(await button(/^Aurora/)).toBeInTheDocument();
