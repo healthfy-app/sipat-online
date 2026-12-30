@@ -147,4 +147,16 @@ describe('company Excel report with the schedule', () => {
     expect([sheet.getCell('D8').value, sheet.getCell('D9').value]).toEqual(['—', 'Saúde mental']);
     expect([sheet.getCell('D15').value, sheet.getCell('D16').value]).toEqual(['Ergonomia', 'NR35 - Trabalho em altura']);
   });
+
+  it('leaves the theme column out when no day has a theme', async () => {
+    const days = scheduleDays([{ title: 'SIPAT Acme - Dia 1', date: '2026-12-14', subject: null, videoIds: [], gameIds: [] }], { videos: [], games: [] });
+    const workbook = await buildCompanyExcelReport({
+      companyName: 'Acme', overview: summarizeCompanyProgress(participants, participation), rows: toParticipantRows(summarizeParticipants(participants, participation)),
+      participation, schedule: [{ trainingId: 's1', title: 'SIPAT 2026', startsAt: '2026-12-14T00:00:00Z', endsAt: '2026-12-15T00:00:00Z', days }],
+    });
+    const sheet = workbook.getWorksheet('Programação')!;
+    expect((sheet.getRow(7).values as unknown[]).includes('Tema do dia')).toBe(false);
+    expect([sheet.getCell('D7').master.address, sheet.getCell('D8').master.address]).toEqual(['C7', 'C8']);
+    expect(sheet.getCell('C8').value).toEqual(new Date('2026-12-14T00:00:00Z'));
+  });
 });
