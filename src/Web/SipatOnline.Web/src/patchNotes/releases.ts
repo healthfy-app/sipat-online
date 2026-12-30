@@ -16,7 +16,7 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.82.1', date: '30/12/2026', title: 'Vídeo toca em celular com a hora errada',
+    version: '1.82.4', date: '30/12/2026', title: 'Vídeo toca em celular com a hora errada',
     changes: [
       { kind: 'correcao', text: 'Em celular com a data ou a hora adiantada, o vídeo parava ao tocar em play e dizia que a sessão tinha expirado. Agora toca normalmente.' },
       { kind: 'correcao', text: 'No celular, o botão grande de play não some mais antes de o vídeo começar.' },
