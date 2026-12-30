@@ -8,7 +8,9 @@ export type View = 'timeline' | 'month' | 'list';
 
 /**
  * What the address asks for, so that a view can be linked to and survives a reload: the month (none is the current one),
- * the day opened beside it, the company alone on the calendar, and the way to see it.
+ * the day opened beside it, the company alone on the calendar, and the way to see it. An address that says a day and no
+ * month is of the month of that day: the current month is left out of the address, and a link to a day of it would
+ * open another month once the month turned.
  */
 export interface Ask { month: string | null; day: string | null; company: string | null; view: View }
 
@@ -25,7 +27,7 @@ export function askOf(params: URLSearchParams): Ask {
   const day = isDay(asked) ? asked : null;
   // a day is opened beside the month: an address that asks for one and says no view, as the ones of before did, means the month
   const view = named.get(params.get('ver') ?? '') ?? (day ? 'month' : 'timeline');
-  return { month: isMonth(month) ? month : null, day, company: params.get('empresa') || null, view };
+  return { month: isMonth(month) ? month : day ? monthOf(day) : null, day, company: params.get('empresa') || null, view };
 }
 
 /**

@@ -20,6 +20,8 @@ describe('the address of the calendar', () => {
 
   it('opens a day beside the month, also in an address of before the timeline, and keeps no day in the timeline', () => {
     expect(read('dia=2026-12-07').view).toBe('month');
+    // the month of a day is said by the day: a link made in December still opens December in January
+    expect([read('dia=2026-12-07').month, read('mes=2027-01&dia=2026-12-07').month]).toEqual(['2026-12', '2027-01']);
     expect(paramsOf({ month: null, day: '2026-12-07', company: null, view: 'month' })).toEqual({ dia: '2026-12-07', ver: 'mes' });
     expect(paramsOf({ month: null, day: '2026-12-07', company: null, view: 'timeline' })).toEqual({});
   });
