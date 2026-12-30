@@ -64,7 +64,7 @@ export default function SipatCalendarPage() {
   // the lines of the companies: the timeline is made of them, and the month has them over its weeks while they are few
   const inTraining = numbers ? numbers.months[Number(month.slice(5, 7)) - 1] : null;
   const onTimeline = ask.view === 'timeline';
-  const lines = useMonthLines({ month, choice, view: ask.view, alone, inTraining, typed, search }, { page, size });
+  const lines = useMonthLines({ month, choice, view: ask.view, alone, inTraining, typed, search }, { page, size, setPage });
 
   // what was clicked to choose a company, or to leave it, went away with what it was in: the title of what came takes the focus
   const focused = useRef(ask.company);

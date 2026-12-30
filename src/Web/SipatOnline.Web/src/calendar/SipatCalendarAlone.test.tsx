@@ -100,4 +100,16 @@ describe('a company alone on the calendar of trainings', () => {
     expect(api.getCalendarCompany).not.toHaveBeenCalledWith('aurora', everything);
     expect(screen.getByRole('heading', { name: 'Boreal' })).toBeInTheDocument();
   });
+
+  it('gives the place of a page past the end of the lines, which got fewer, to the last page there is', async () => {
+    const user = userEvent.setup();
+    let total = 120;
+    vi.mocked(api.getCalendarPeriods).mockImplementation(async (month, _choice, page) => calendarPeriods(month, page.offset < total ? lines : [], { total, offset: page.offset }));
+    show('?mes=2026-12');
+    expect(await screen.findByText('Mostrando 1–100 de 120')).toBeInTheDocument();
+
+    total = 80;
+    await user.click(await button('Próxima página'));
+    expect(await screen.findByText('Mostrando 1–80 de 80')).toBeInTheDocument();
+  });
 });
