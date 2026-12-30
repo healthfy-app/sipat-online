@@ -25,6 +25,8 @@ const everything = { drafts: true, demos: false };
 
 const show = (query: string) => render(<MemoryRouter initialEntries={[`/platform/calendario${query}`]}><SipatCalendarPage /></MemoryRouter>);
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
+/** What is still to be done, done: an answer that came is followed to its end. */
+const settled = () => new Promise(resolve => { window.setTimeout(resolve, 0); });
 
 beforeEach(() => {
   vi.mocked(api.getCalendarYear).mockImplementation(async year => (year === 2026 ? calendarYear({ '2026-12-07': 1, '2026-12-08': 2, '2026-12-09': 1 }) : calendarYear({}, { year })));
@@ -78,5 +80,24 @@ describe('a company alone on the calendar of trainings', () => {
     await user.click(await button('Mostrar todas'));
     expect(await screen.findByRole('list', { name: 'Empresas do mês' })).toBeInTheDocument();
     expect(document.querySelectorAll('.opacity-20')).toHaveLength(0);
+  });
+
+  it('is not taken away by what Enter was still looking for when it was chosen', async () => {
+    const user = userEvent.setup();
+    let answer: (found: api.CalendarPeriods) => void = () => undefined;
+    // the first line of a name, which Enter asks for, takes its time; the lines on the screen come at once
+    vi.mocked(api.getCalendarPeriods).mockImplementation((month, _choice, page) => (page.limit === 1
+      ? new Promise(resolve => { answer = resolve; })
+      : Promise.resolve(calendarPeriods(month, lines))));
+    show('?mes=2026-12');
+    await button(/^Boreal/);
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar empresa' }), 'aur{Enter}');
+    await user.click(await button(/^Boreal/));
+    expect(await screen.findByRole('heading', { name: 'Boreal' })).toBeInTheDocument();
+
+    answer(calendarPeriods('2026-12', [lines[0]]));
+    await settled();
+    expect(api.getCalendarCompany).not.toHaveBeenCalledWith('aurora', everything);
+    expect(screen.getByRole('heading', { name: 'Boreal' })).toBeInTheDocument();
   });
 });

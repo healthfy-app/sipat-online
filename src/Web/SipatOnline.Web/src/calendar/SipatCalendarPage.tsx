@@ -105,16 +105,22 @@ export default function SipatCalendarPage() {
    * Enter chooses the first company the search finds, also when it is pressed before the companies are on the screen. On
    * the timeline that is the first of the lines the name leaves in the month, which is the one seen, and the calendar
    * stays in the month; with no line of that name in it, it is the first there is in the whole calendar.
+   *
+   * Looking takes time, and the last thing asked for is the one that counts: a company chosen while the name was looked
+   * for is not taken away by what the name finds, and a company that was on its way when Enter came no longer comes.
    */
   const chooseFirst = async () => {
     const name = typed.trim();
+    const stillWanted = seeks.ask();
+    setSeeking(false);
     if (onTimeline) {
       const seen = lines.searched === name && !lines.behind ? lines.periods?.companies : null;
       const [line] = seen ?? await getCalendarPeriods(month, choice, { offset: 0, limit: 1, search: name }).then(found => found.companies, () => []);
+      if (!stillWanted()) return;
       if (line) return chooseCompany(line.company.id);
     }
     const [first] = await findCalendarCompanies(name, choice).then(found => found.companies, () => []);
-    if (first) await chooseCompany(first.id, true);
+    if (first && stillWanted()) await chooseCompany(first.id, true);
   };
   const leave = () => go({ company: null });
   const actions: ToolbarActions = {
