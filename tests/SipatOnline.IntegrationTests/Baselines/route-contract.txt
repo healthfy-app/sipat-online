@@ -153,7 +153,7 @@ GET /api/platform/companies/{companyId:guid}/learning/participants/{participantI
 GET /api/platform/companies/{companyId:guid}/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{companyId:guid}/playback-quality/summary.pdf | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{tenantId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
-GET /api/platform/companies/{tenantId:guid}/employees | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,unitId:Query:Guid?,unplaced:Query:Boolean?,search:Query:String,includeInactive:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?
+GET /api/platform/companies/{tenantId:guid}/employees | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,unitId:Query:Guid?,unplaced:Query:Boolean?,search:Query:String,includeInactive:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?,sort:Query:String,descending:Query:Boolean?
 GET /api/platform/companies/{tenantId:guid}/features | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/companies/{tenantId:guid}/renewals | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/company-letters | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-

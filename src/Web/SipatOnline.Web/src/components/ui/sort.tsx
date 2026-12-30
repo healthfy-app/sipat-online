@@ -34,3 +34,24 @@ export function SortHead<Key extends string>({ children, column, sort, className
     </TableHead>
   );
 }
+
+/** What a column puts a row by. Nothing (null, undefined or an empty text) is shown as a dash and comes last in both directions. */
+export type SortValue = string | number | boolean | null | undefined;
+
+const byText = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+
+/**
+ * A copy of the rows in the order of one column. Rows with the same value keep the order they came in, so the list's own
+ * order (by name, by what needs attention) goes on deciding the draws.
+ */
+export function sorted<Row>(rows: readonly Row[], value: (row: Row) => SortValue, direction: SortDirection): Row[] {
+  const sign = direction === 'ascending' ? 1 : -1;
+  return rows
+    .map(row => { const key = value(row); return { row, key: key === undefined || key === '' ? null : key }; })
+    .sort((left, right) => {
+      const [a, b] = [left.key, right.key];
+      if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+      return sign * (typeof a === 'string' ? byText.compare(a, String(b)) : Number(a) - Number(b));
+    })
+    .map(item => item.row);
+}
