@@ -41,7 +41,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const { people, rows, profiles, registry, setRegistry, error, setError, reload } = useCompanyPeople(unitScope.place);
   // the list of people opens on all the trainings; one chosen shows who receives it
   const training = useTrainingFilter(rows, { startOnAll: true });
-  const listed = useListedCollaborators({ people, rows, profiles, training, filters });
+  const listed = useListedCollaborators({ people, rows, profiles, registry: registry ?? null, training, filters });
   const { trainingRows, visible, list, counts, reported } = listed;
   const { selected, setSelected } = list;
   const { busy, setStatus } = useStatusChange({ people, selected, setSelected, closed: dialogs.closed, setError, setNotice, reload });
@@ -90,7 +90,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
 
     <CollaboratorsList canAppoint={canAppoint} delegable={delegable} failed={!!error} onAdd={dialogs.add} onEdit={dialogs.edit} onPage={list.setPage} onRowAction={rowAccountAction}
       onSize={list.setSize} onToggle={list.toggle} onToggleAll={list.toggleAll} onView={dialogs.setViewing} page={list.page} people={people?.length ?? null}
-      placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={dialogs.readOnly} rows={list.rows} selected={selected} size={list.size} total={list.total} visible={visible} />
+      placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={dialogs.readOnly} rows={list.rows} selected={selected} size={list.size} sort={listed.order} total={list.total} visible={visible} />
 
     <CollaboratorDialogs canDelegate={canDelegate} chosen={chosen} delegable={delegable} dialogs={dialogs} me={me} onAccountsChanged={accountsChanged}
       onMoved={async message => { setNotice(message); await reload(); }} onPlaced={changedChosen} onRefresh={refreshWith} onRegistryChanged={setRegistry}

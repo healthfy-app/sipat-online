@@ -19,9 +19,9 @@ public static class PlatformDirectoryEndpoints
         companies.MapGet("/{tenantId:guid}", async (Guid tenantId, IUseCase<GetPlatformCompanyQuery, PlatformCompanyOverview> get, CancellationToken cancellationToken) =>
                 (await get.HandleAsync(new GetPlatformCompanyQuery(tenantId), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .WithName("GetPlatformCompany");
-        companies.MapGet("/{tenantId:guid}/employees", async (Guid tenantId, Guid? unitId, bool? unplaced, string? search, bool? includeInactive, int? offset, int? limit,
+        companies.MapGet("/{tenantId:guid}/employees", async (Guid tenantId, Guid? unitId, bool? unplaced, string? search, bool? includeInactive, int? offset, int? limit, string? sort, bool? descending,
                 IUseCase<ListPlatformEmployeesQuery, PlatformCompanyEmployeePage> list, CancellationToken cancellationToken) =>
-                (await list.HandleAsync(new ListPlatformEmployeesQuery(tenantId, PeopleScope.Asked(unitId, unplaced), search, includeInactive ?? false, offset ?? 0, limit ?? 50),
+                (await list.HandleAsync(new ListPlatformEmployeesQuery(tenantId, PeopleScope.Asked(unitId, unplaced), search, includeInactive ?? false, offset ?? 0, limit ?? 50, sort, descending),
                     cancellationToken)).ToHttp(page => TypedResults.Ok(CompanyEmployeesResponse.Of(page))))
             .WithName("ListPlatformCompanyEmployees");
         companies.MapPut("/{tenantId:guid}/employees/status", async (Guid tenantId, ChangeEmployeesStatusRequest request,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getPlatformCompanyEmployees, type Place, type PlatformCompanyEmployeePage } from '@/api';
+import { getPlatformCompanyEmployees, type Place, type PlatformCompanyEmployeePage, type PlatformEmployeeColumn } from '@/api';
 import { usePageSize } from '@/components/ui/pagination';
+import { useSort } from '@/components/ui/sort';
 import { usePlaceReset } from '@/trainings/audience/unitScope';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
@@ -17,6 +18,10 @@ export function useCompanyEmployees(companyId: string, place: Place | undefined,
   const [search, setSearch] = useState(initialSearch);
   const [includeInactive, setIncludeInactive] = useState(false);
   const [offset, setOffset] = useState(0);
+  // it opens by who went furthest; a name, a login and a unit start from A, the rest from the most
+  const order = useSort<PlatformEmployeeColumn>('progress', 'descending', key => (key === 'name' || key === 'login' || key === 'unit' ? 'ascending' : 'descending'));
+  // another order is another list: it is read from its first page
+  const sort = { ...order, by: (key: PlatformEmployeeColumn) => { setOffset(0); order.by(key); } };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -37,7 +42,7 @@ export function useCompanyEmployees(companyId: string, place: Place | undefined,
     let current = true;
     setIsLoading(true);
     setError('');
-    getPlatformCompanyEmployees(companyId, { offset, limit: size, search, includeInactive, place })
+    getPlatformCompanyEmployees(companyId, { offset, limit: size, search, includeInactive, place, sort: order.key, descending: order.direction === 'descending' })
       .then((result) => { if (current) setPage(result); })
       .catch((loadError) => {
         if (!current) return;
@@ -46,7 +51,7 @@ export function useCompanyEmployees(companyId: string, place: Place | undefined,
       })
       .finally(() => { if (current) setIsLoading(false); });
     return () => { current = false; };
-  }, [companyId, includeInactive, offset, size, search, reload, place]);
+  }, [companyId, includeInactive, offset, size, search, reload, place, order.key, order.direction]);
 
   /** Everyone the list has with this search, the other pages too, added to who is already selected. */
   async function everyone() {
@@ -60,7 +65,7 @@ export function useCompanyEmployees(companyId: string, place: Place | undefined,
   }
 
   return {
-    page, size, setSize, searchInput, setSearchInput, search, includeInactive, setIncludeInactive, offset, setOffset,
+    page, size, setSize, sort, searchInput, setSearchInput, search, includeInactive, setIncludeInactive, offset, setOffset,
     isLoading, error, setError, reload: () => setReload((value) => value + 1), selected, setSelected, everyone,
   };
 }

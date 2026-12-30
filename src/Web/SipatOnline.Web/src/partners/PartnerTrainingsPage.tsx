@@ -2,6 +2,7 @@ import { useState } from 'react';
 import OpenCompany from '@/companies/OpenCompany';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
+import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { sayError } from '@/lib/errorMessage';
 import { calendarDay, lastCalendarDay, whole } from '@/lib/format';
@@ -9,6 +10,16 @@ import { useLoaded } from '@/lib/useLoaded';
 import LoadingState from '@/components/LoadingState';
 import { getPartnerTrainings, type PartnerTrainingLine } from './api';
 import { CompanyFilter, CompanyName } from './partnerLists';
+
+type Column = 'title' | 'company' | 'period' | 'finished';
+
+const values: Record<Column, (line: PartnerTrainingLine) => SortValue> = {
+  title: line => line.title,
+  company: line => line.companyName,
+  period: line => Date.parse(line.startsAt),
+  // nobody received it: there is no share to compare
+  finished: line => (line.received === 0 ? null : line.finished / line.received),
+};
 
 /** How far the people went: who finished of who received it, in a bar. */
 function Progress({ line }: { line: PartnerTrainingLine }) {
@@ -31,10 +42,13 @@ export default function PartnerTrainingsPage() {
   const [companyId, setCompanyId] = useState('');
   const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
+  // it opens by the newest; another order is another list, read from its first page
+  const order = useSort<Column>('period', 'descending', key => (key === 'title' || key === 'company' ? 'ascending' : 'descending'));
+  const sort = { ...order, by: (key: Column) => { order.by(key); setPage(0); } };
   const lines = trainings ?? [];
   const companies = [...new Map(lines.map(line => [line.companyId, { id: line.companyId, name: line.companyName }])).values()]
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-  const shown = companyId ? lines.filter(line => line.companyId === companyId) : lines;
+  const shown = sorted(companyId ? lines.filter(line => line.companyId === companyId) : lines, values[order.key], order.direction);
 
   return (
     <Page>
@@ -49,10 +63,10 @@ export default function PartnerTrainingsPage() {
           </div>
           <div><Table panel aria-label="Treinamentos das suas empresas">
             <TableHeader><TableRow>
-              <TableHead scope="col">Treinamento</TableHead>
-              <TableHead className="max-md:hidden" scope="col">Empresa</TableHead>
-              <TableHead className="max-lg:hidden" scope="col">Período</TableHead>
-              <TableHead scope="col">Concluíram</TableHead>
+              <SortHead column="title" sort={sort}>Treinamento</SortHead>
+              <SortHead className="max-md:hidden" column="company" sort={sort}>Empresa</SortHead>
+              <SortHead className="max-lg:hidden" column="period" sort={sort}>Período</SortHead>
+              <SortHead column="finished" sort={sort}>Concluíram</SortHead>
               <TableHead scope="col"><span className="sr-only">Abrir</span></TableHead>
             </TableRow></TableHeader>
             <TableBody>{shown.slice(page * size, (page + 1) * size).map(line => <TableRow key={line.trainingId}>

@@ -109,9 +109,13 @@ export interface PartnerPeoplePage { total: number; page: number; pageSize: numb
 export const getPartnerTrainings = (): Promise<PartnerTrainingLine[]> => requestJson<PartnerTrainingLine[]>('/api/partner/trainings', { cache: 'no-store' });
 
 /** The people of the partner's companies, a page at a time; `page` starts at 0, as the lists' foot counts it. */
-export function getPartnerPeople(filter: { companyId: string; search: string; page: number; size: number }): Promise<PartnerPeoplePage> {
+/** The columns the partner's list of people is put in order by, on the server. */
+export type PartnerPeopleColumn = 'name' | 'unit' | 'status';
+
+export function getPartnerPeople(filter: { companyId: string; search: string; page: number; size: number; sort?: PartnerPeopleColumn; descending?: boolean }): Promise<PartnerPeoplePage> {
   const query = new URLSearchParams({ page: String(filter.page + 1), size: String(filter.size) });
   if (filter.companyId) query.set('companyId', filter.companyId);
   if (filter.search.trim()) query.set('q', filter.search.trim());
+  if (filter.sort) { query.set('sort', filter.sort); query.set('descending', String(filter.descending ?? false)); }
   return requestJson<PartnerPeoplePage>(`/api/partner/people?${query}`, { cache: 'no-store' });
 }

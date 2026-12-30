@@ -1,23 +1,38 @@
 import type { CompanyRankingGroup } from '@/api';
 import { EmptyState } from '@/components/ui/page';
+import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
 import { cn } from '@/lib/utils';
 import { Panel, Place } from './RankingParts';
 import { percent } from './companyRankingText';
 import { whole } from '@/lib/format';
 
+type Column = 'position' | 'name' | 'within' | 'members' | 'players' | 'points' | 'average';
+
+const values: Record<Column, (group: CompanyRankingGroup) => SortValue> = {
+  position: group => group.position,
+  name: group => group.name,
+  within: group => group.within,
+  members: group => group.members,
+  players: group => group.players,
+  points: group => group.points,
+  average: group => group.average,
+};
+
 export default function Groups({ groups, kind, empty, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; empty: string; showWithin?: boolean; highlight?: string | null }) {
   const best = Math.max(1, ...groups.map(group => group.average));
+  // it opens in the order of the dispute; the position of each stays the one it has in it
+  const sort = useSort<Column>('position', 'ascending', key => (key === 'position' || key === 'name' || key === 'within' ? 'ascending' : 'descending'));
   if (groups.length === 0) return <EmptyState description="Coloque os colaboradores em unidades e setores para ver esta disputa." title={empty} />;
   return <>
     <Panel>
       <table className="m-0 w-full min-w-[38rem] border-collapse text-sm">
         <thead><tr className="text-left text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase [&>th]:px-4 [&>th]:py-2.5">
-          <th scope="col">Posição</th><th scope="col">{kind}</th>{showWithin && <th scope="col">Unidade</th>}
-          <th className="text-right" scope="col">Pessoas</th><th className="text-right" scope="col">Jogaram</th>
-          <th className="text-right" scope="col">Total de pontos</th><th className="w-52" scope="col">Média por pessoa</th>
+          <SortHead column="position" sort={sort}>Posição</SortHead><SortHead column="name" sort={sort}>{kind}</SortHead>{showWithin && <SortHead column="within" sort={sort}>Unidade</SortHead>}
+          <SortHead className="text-right" column="members" sort={sort}>Pessoas</SortHead><SortHead className="text-right" column="players" sort={sort}>Jogaram</SortHead>
+          <SortHead className="text-right" column="points" sort={sort}>Total de pontos</SortHead><SortHead className="w-52" column="average" sort={sort}>Média por pessoa</SortHead>
         </tr></thead>
         <tbody>
-          {groups.map(group => <tr className={cn('border-t border-border [&>td]:px-4 [&>td]:py-2.5', highlight && group.unitId === highlight && 'bg-accent')} key={`${group.unitId}-${group.sectorId}`}>
+          {sorted(groups, values[sort.key], sort.direction).map(group => <tr className={cn('border-t border-border [&>td]:px-4 [&>td]:py-2.5', highlight && group.unitId === highlight && 'bg-accent')} key={`${group.unitId}-${group.sectorId}`}>
             <td><Place position={group.position} /></td>
             <td className="font-semibold" data-no-translate>{group.name}</td>
             {showWithin && <td className="text-muted-foreground" data-no-translate>{group.within ?? '—'}</td>}

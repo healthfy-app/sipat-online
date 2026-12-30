@@ -169,14 +169,14 @@ describe('Platform company employees', () => {
     expect(await screen.findByText('Nenhum colaborador encontrado. Tente outro nome ou login.')).toBeInTheDocument();
     expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 0, limit: 100, search: 'MAT-002', includeInactive: false, place: null },
+      { offset: 0, limit: 100, search: 'MAT-002', includeInactive: false, place: null, sort: 'progress', descending: true },
     );
 
     await user.click(screen.getByLabelText('Incluir inativos'));
     expect(await screen.findByText('Bruno Lima')).toBeInTheDocument();
     await waitFor(() => expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 0, limit: 100, search: 'MAT-002', includeInactive: true, place: null },
+      { offset: 0, limit: 100, search: 'MAT-002', includeInactive: true, place: null, sort: 'progress', descending: true },
     ));
   });
 
@@ -218,7 +218,7 @@ describe('Platform company employees', () => {
     expect(await screen.findByText('Zoe Costa')).toBeInTheDocument();
     expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 100, limit: 100, search: '', includeInactive: false, place: null },
+      { offset: 100, limit: 100, search: '', includeInactive: false, place: null, sort: 'progress', descending: true },
     );
   });
 

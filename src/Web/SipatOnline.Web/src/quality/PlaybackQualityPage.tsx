@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/components/LoadingState';
 import { BarList, HourChart } from './QualityCharts';
 import { connectionLabel, dayLabel, deliveryLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
@@ -35,6 +36,41 @@ const asItems = (items: QualityBreakdownItem[], label: (key: string | null) => s
   items.map(item => ({ label: label(item.key), percent: item.indicators.stalledSessionsPercent.value, sessions: item.indicators.sessions }));
 
 const percentOrDash = (value: number | null) => (value === null ? '—' : formatPercent(value));
+
+type Video = CompanyPlaybackQuality['videos'][number];
+type VideoColumn = 'title' | 'sessions' | 'stalled' | 'level';
+const levels: readonly string[] = ['Good', 'Attention', 'Poor'];
+
+const videoValues: Record<VideoColumn, (video: Video) => SortValue> = {
+  title: video => video.title,
+  sessions: video => video.indicators.sessions,
+  stalled: video => video.indicators.stalledSessionsPercent.value,
+  // the worst is the furthest; a video without enough sessions has no light to compare
+  level: video => (video.indicators.stalledSessionsPercent.level ? levels.indexOf(video.indicators.stalledSessionsPercent.level) : null),
+};
+
+/** The videos that stall the most, the worst first until a title asks for another order. */
+function StallingVideos({ videos }: { videos: Video[] }) {
+  const sort = useSort<VideoColumn>('stalled', 'descending', key => (key === 'title' ? 'ascending' : 'descending'));
+  return (
+    <Table>
+      <TableHeader><TableRow>
+        <SortHead column="title" sort={sort}>Vídeo</SortHead><SortHead column="sessions" sort={sort}>Sessões</SortHead>
+        <SortHead column="stalled" sort={sort}>Com travamento</SortHead><SortHead column="level" sort={sort}>Situação</SortHead>
+      </TableRow></TableHeader>
+      <TableBody>
+        {sorted(videos, videoValues[sort.key], sort.direction).map(video => (
+          <TableRow key={video.videoId ?? video.title}>
+            <TableCell data-no-translate>{video.title}</TableCell>
+            <TableCell>{video.indicators.sessions}</TableCell>
+            <TableCell>{percentOrDash(video.indicators.stalledSessionsPercent.value)}</TableCell>
+            <TableCell><Light level={video.indicators.stalledSessionsPercent.level} /></TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
 
 export default function PlaybackQualityPage() {
   const { companyId = '' } = useParams<{ companyId: string }>();
@@ -103,19 +139,7 @@ export default function PlaybackQualityPage() {
             <Card>
               <CardHeader><CardTitle as="h2">Vídeos que mais travam</CardTitle></CardHeader>
               <CardContent>
-                <Table>
-                  <TableHeader><TableRow><TableHead>Vídeo</TableHead><TableHead>Sessões</TableHead><TableHead>Com travamento</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {data.videos.map(video => (
-                      <TableRow key={video.videoId ?? video.title}>
-                        <TableCell data-no-translate>{video.title}</TableCell>
-                        <TableCell>{video.indicators.sessions}</TableCell>
-                        <TableCell>{percentOrDash(video.indicators.stalledSessionsPercent.value)}</TableCell>
-                        <TableCell><Light level={video.indicators.stalledSessionsPercent.level} /></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <StallingVideos videos={data.videos} />
               </CardContent>
             </Card>
             <Card>

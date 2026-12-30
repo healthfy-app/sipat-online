@@ -13,9 +13,9 @@ public sealed class ReadQuoteRequestPage(ICurrentActor actor, ITenantContext ten
     public async Task<Result<QuoteRequestPage>> HandleAsync(ReadQuoteRequestPageQuery query, CancellationToken cancellationToken)
     {
         if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.QuotesForbidden;
-        if (!query.Page.IsValid) return TenancyErrors.PageInvalid;
+        if (!query.Page.IsValid || ReadQuoteRequestPageQuery.Newest.Or(query.Sort, query.Descending) is not { } order) return TenancyErrors.PageInvalid;
 
-        var found = await store.PageAsync(query.Search, query.Page, cancellationToken);
+        var found = await store.PageAsync(query.Search, query.Page, order, cancellationToken);
         var totals = await store.TotalsAsync(query.Search, clock.GetUtcNow().AddDays(-RecentDays), cancellationToken);
         return Result<QuoteRequestPage>.Success(new QuoteRequestPage(found, totals));
     }

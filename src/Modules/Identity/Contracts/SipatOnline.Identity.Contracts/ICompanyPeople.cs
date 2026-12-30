@@ -12,6 +12,6 @@ public interface ICompanyPeople
     /// <summary>The first account ever opened at each of them: of a partner that asked on the site, who asked.</summary>
     Task<IReadOnlyDictionary<Guid, AccountContact>> FirstAsync(IReadOnlyCollection<Guid> companies, CancellationToken cancellationToken);
 
-    /// <summary>A stretch of the people of these companies, by name, and how many there are in all.</summary>
+    /// <summary>A stretch of the people of these companies, in the order asked (by name inside it), and how many there are in all.</summary>
     Task<PeopleFound> FindAsync(PeopleSearch search, CancellationToken cancellationToken);
 }

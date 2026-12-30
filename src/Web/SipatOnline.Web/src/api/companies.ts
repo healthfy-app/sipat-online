@@ -123,9 +123,12 @@ export async function changePlatformCompanyEmployeesStatus(companyId: string, us
   }));
 }
 
+/** The columns the operation's list of a company's people is put in order by, on the server. */
+export type PlatformEmployeeColumn = 'progress' | 'name' | 'login' | 'unit' | 'level' | 'status';
+
 export function getPlatformCompanyEmployees(
   companyId: string,
-  options: { offset?: number; limit?: number; search?: string; includeInactive?: boolean; place?: Place } = {},
+  options: { offset?: number; limit?: number; search?: string; includeInactive?: boolean; place?: Place; sort?: PlatformEmployeeColumn; descending?: boolean } = {},
 ): Promise<PlatformCompanyEmployeePage> {
   const query = new URLSearchParams({
     offset: String(options.offset ?? 0),
@@ -134,6 +137,8 @@ export function getPlatformCompanyEmployees(
   if (options.search?.trim()) query.set('search', options.search.trim());
   if (options.includeInactive) query.set('includeInactive', 'true');
   for (const [name, value] of Object.entries(placeParams(options.place))) query.set(name, value);
+  // unasked, the server brings who went furthest first
+  if (options.sort) { query.set('sort', options.sort); query.set('descending', String(options.descending ?? false)); }
   return requestJson<PlatformCompanyEmployeePage>(
     `/api/platform/companies/${encodeURIComponent(companyId)}/employees?${query.toString()}`,
   );

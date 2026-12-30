@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom';
 import { NO_UNIT } from '@/api';
 import { PlaceUnplaced } from '@/collaborators/UnplacedNotice';
+import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/audience/unitScope';
 import type { byUnit, UnitGroup } from './byUnit';
 import DashboardPanel from '@/dashboard/DashboardPanel';
 import { pluralize } from '@/dashboard/dashboardText';
+
+type Column = 'name' | 'coordinator' | 'people' | 'ok' | 'behind' | 'notStarted' | 'percent';
+type Row = ReturnType<typeof byUnit>[number];
 
 /** How each unit that receives the training is doing, with who coordinates it. */
 export default function UnitBoard({ unitRows, labels: unitLabels, pendingColumn, coordinators, onError, onPlaced }: {
@@ -14,23 +18,35 @@ export default function UnitBoard({ unitRows, labels: unitLabels, pendingColumn,
   pendingColumn: string; coordinators: ReadonlyMap<string, string[]>; onError: (message: string) => void; onPlaced: (message: string) => Promise<void>;
 }) {
   const unitScope = useUnitScope();
+  // it opens by the unit that needs the most attention; whatever the order, the people with no unit come last
+  const sort = useSort<Column>('percent', 'ascending', key => (key === 'name' || key === 'coordinator' ? 'ascending' : 'descending'));
+  const values: Record<Column, (row: Row) => SortValue> = {
+    name: row => row.name,
+    coordinator: row => (row.unitId ? coordinators.get(row.unitId)?.join(', ') : null),
+    people: row => row.people,
+    ok: row => row.ok,
+    behind: row => row.behind,
+    notStarted: row => row.notStarted,
+    percent: row => row.okPercent,
+  };
+  const shown = [...sorted(unitRows.filter(row => row.unitId !== null), values[sort.key], sort.direction), ...unitRows.filter(row => row.unitId === null)];
   return (
     <DashboardPanel count={pluralize(unitRows.filter(row => row.unitId !== null).length, 'unidade', 'unidades')} id="by-unit-title" title="Por unidade">
       <div className="overflow-x-auto">
         <table aria-labelledby="by-unit-title" className="m-0 w-full min-w-[34rem] border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold text-muted-foreground [&>th]:px-2 [&>th]:pb-2">
-              <th scope="col">Unidade</th>
-              {!unitScope.mine && <th scope="col">Coordenador</th>}
-              <th className="text-right" scope="col">Pessoas</th>
-              <th className="text-right" scope="col">{unitLabels.ok}</th>
-              <th className="text-right" scope="col">{pendingColumn}</th>
-              <th className="text-right" scope="col">{unitLabels['not-started']}</th>
-              <th className="w-40" scope="col">{unitLabels.ok === 'Em dia' ? '% em dia' : '% concluído'}</th>
+              <SortHead column="name" sort={sort}>Unidade</SortHead>
+              {!unitScope.mine && <SortHead column="coordinator" sort={sort}>Coordenador</SortHead>}
+              <SortHead className="text-right" column="people" sort={sort}>Pessoas</SortHead>
+              <SortHead className="text-right" column="ok" sort={sort}>{unitLabels.ok}</SortHead>
+              <SortHead className="text-right" column="behind" sort={sort}>{pendingColumn}</SortHead>
+              <SortHead className="text-right" column="notStarted" sort={sort}>{unitLabels['not-started']}</SortHead>
+              <SortHead className="w-40" column="percent" sort={sort}>{unitLabels.ok === 'Em dia' ? '% em dia' : '% concluído'}</SortHead>
             </tr>
           </thead>
           <tbody>
-            {unitRows.map(row => <tr className={cn('border-t border-border [&>td]:px-2 [&>td]:py-2.5', row.unitId === null && 'border-t-2 bg-warning-soft/50')} key={row.unitId ?? 'none'}>
+            {shown.map(row => <tr className={cn('border-t border-border [&>td]:px-2 [&>td]:py-2.5', row.unitId === null && 'border-t-2 bg-warning-soft/50')} key={row.unitId ?? 'none'}>
               <td>
                 {/* the row is the way into the unit: it chooses it on the switch at the top (one put away is not there to be chosen) */}
                 {row.unitId === null || unitScope.units.some(unit => unit.id === row.unitId)

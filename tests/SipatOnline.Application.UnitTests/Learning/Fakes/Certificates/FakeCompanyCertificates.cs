@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.CompanyCertificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes.Certificates;
 
@@ -19,7 +20,7 @@ internal sealed class FakeCompanyCertificates(int certificates) : ICompanyCertif
         return Task.FromResult<IReadOnlyList<CompanyCertificate>>([]);
     }
 
-    public Task<CertificatePeople> PeopleAsync(Guid tenantId, CertificateFilter filter, int skip, CancellationToken token)
+    public Task<CertificatePeople> PeopleAsync(Guid tenantId, CertificateFilter filter, ColumnOrder<CertificatePeopleColumn> order, int skip, CancellationToken token)
     {
         (Filter, Scope) = (filter, filter.Scope);
         return Task.FromResult(new CertificatePeople([], 0, certificates, false, null));

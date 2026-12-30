@@ -33,9 +33,9 @@ public static class RankingEndpoints
 
         // the people come a page at a time (skip, take) and can be searched by name (q)
         company.MapGet("", async (
-            Guid? unitId, bool? unplaced, Guid? sectorId, string? period, string? q, int? skip, int? take,
+            Guid? unitId, bool? unplaced, Guid? sectorId, string? period, string? q, int? skip, int? take, string? sort, bool? descending,
             IUseCase<GetCompanyRankingQuery, CompanyRanking> get, CancellationToken cancellationToken) =>
-            (await get.HandleAsync(new GetCompanyRankingQuery(PeopleScope.Asked(unitId, unplaced), sectorId, period, q, skip, take), cancellationToken))
+            (await get.HandleAsync(new GetCompanyRankingQuery(PeopleScope.Asked(unitId, unplaced), sectorId, period, q, skip, take, sort, descending), cancellationToken))
                 .ToHttp(ranking => TypedResults.Ok(ranking)));
 
         company.MapGet("/settings", async (IUseCase<GetRankingSettingsQuery, RankingSettings> get, CancellationToken cancellationToken) =>
