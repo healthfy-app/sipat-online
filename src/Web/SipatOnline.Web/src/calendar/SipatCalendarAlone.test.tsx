@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,7 @@ const branch = training('branch', 'aurora', '2026-12-07', '2026-12-08', { title:
 const heights = training('nr', 'boreal', '2026-12-08', '2026-12-08', { title: 'Trabalho em altura' });
 const details: Record<string, api.CalendarCompanyDetail> = { aurora: { company: aurora, trainings: [sipat, branch] }, boreal: { company: boreal, trainings: [heights] } };
 const lines = [period(aurora, ['2026-12-07', '2026-12-08', '2026-12-09'], '2027-01-06', { trainings: 2 }), period(boreal, ['2026-12-08'], '2026-12-08')];
+const everything = { drafts: true, demos: false };
 
 const show = (query: string) => render(<MemoryRouter initialEntries={[`/platform/calendario${query}`]}><SipatCalendarPage /></MemoryRouter>);
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
@@ -42,6 +43,27 @@ describe('a company alone on the calendar of trainings', () => {
     // the training that ended in December is not of January, and nothing says the company has nothing there
     expect(screen.queryByRole('link', { name: 'SIPAT da filial' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Nada desta empresa/)).not.toBeInTheDocument();
+  });
+
+  it('gives its place on the timeline to what a name written in the search finds, once that has come', async () => {
+    const user = userEvent.setup();
+    show('?mes=2026-12&empresa=aurora');
+    expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
+    // alone, nothing draws the lines of the month: they are not asked for
+    expect(api.getCalendarPeriods).not.toHaveBeenCalled();
+
+    let answer: (found: api.CalendarPeriods) => void = () => undefined;
+    vi.mocked(api.getCalendarPeriods).mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+    await user.click(await button('Aurora: buscar outra empresa'));
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar empresa' }), 'bor');
+    await waitFor(() => expect(api.getCalendarPeriods).toHaveBeenCalledWith('2026-12', everything, { offset: 0, limit: 100, search: 'bor' }));
+    // the company stays until what the name finds comes: nothing is emptied on the way
+    expect(screen.getByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
+
+    answer(calendarPeriods('2026-12', [lines[1]]));
+    await user.click(await button(/^Boreal/));
+    expect(await screen.findByRole('heading', { name: 'Boreal' })).toBeInTheDocument();
+    expect(await button('Boreal: buscar outra empresa')).toBeInTheDocument();
   });
 
   it('leaves the lines of the month whole when it is left, after the pointer chose it in their key', async () => {
