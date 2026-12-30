@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarPeriod } from '@/api';
 import { calendarCompany as company, calendarPeriods, calendarTraining as training } from '@/test/calendarSample';
-import { dayIn, heldIn, linesOver, monthBarsOf, monthLinesOf, periodOf, untilOf, weekPiecesOf } from './periodModel';
+import { dayIn, heldIn, linesOver, monthBarsOf, monthLinesOf, periodOf, untilOf, weekPiecesOf, writtenOnAPhone } from './periodModel';
 import { weeksOf } from './months';
 
 const period = (id: string, first: string, last: string, held: string[] = []): CalendarPeriod => ({
@@ -29,6 +29,14 @@ describe('a period in a month', () => {
   it('of a training goes to the last day it can be taken on, or to the day its company closes', () => {
     expect(periodOf(training('a', 'x', '2026-12-07', '2026-12-18')).stretches).toEqual([{ first: '2026-12-07', last: '2026-12-18' }]);
     expect(periodOf(training('a', 'x', '2026-12-07', '2026-12-18', { companyOpenUntil: '2027-01-06' })).stretches).toEqual([{ first: '2026-12-07', last: '2027-01-06' }]);
+  });
+
+  it('writes on a phone one day a week, the first of the month among them, and today with room around it', () => {
+    const written = (today: number) => Array.from({ length: 31 }, (_, place) => place).filter(place => writtenOnAPhone(place, today)).map(place => place + 1);
+    // today is of another month: the first day is written as the others are
+    expect(written(-1)).toEqual([1, 8, 15, 22, 29]);
+    expect(written(1)).toEqual([2, 8, 15, 22, 29]);
+    expect(written(29)).toEqual([1, 8, 15, 22, 30]);
   });
 
   it('writes a day with its year only when the year is another', () => {

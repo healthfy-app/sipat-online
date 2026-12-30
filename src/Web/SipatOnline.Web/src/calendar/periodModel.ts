@@ -39,6 +39,14 @@ export function monthBarsOf(period: Period, month: string): MonthBar[] {
 export const lastOnCalendar = (training: CalendarTraining): string =>
   (training.companyOpenUntil && training.companyOpenUntil > training.lastDay ? training.companyOpenUntil : training.lastDay);
 
+/**
+ * On a phone a day of the timeline is too narrow for its number: only one a week is written, the first of the month among
+ * them, and today, with room around it. `place` is where the day is in the month, from 0, and `today` where today is;
+ * under 0 when today is of another month, which takes the place of no number.
+ */
+export const writtenOnAPhone = (place: number, today: number): boolean =>
+  place === today || (place % 7 === 0 && (today < 0 || Math.abs(place - today) > 1));
+
 /** A training as a period: from its first day to the last it is on the calendar. */
 export const periodOf = (training: CalendarTraining): Period => ({ held: training.heldOn, stretches: [{ first: training.firstDay, last: lastOnCalendar(training) }] });
 

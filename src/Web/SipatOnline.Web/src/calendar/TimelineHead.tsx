@@ -4,13 +4,14 @@ import { cn } from '@/lib/utils';
 import { fullestOf, toneOf, type Tone } from './calendarModel';
 import { weekdayAndDay } from './calendarWords';
 import { weekdayOf } from './months';
+import { writtenOnAPhone } from './periodModel';
 
 /**
  * The columns every line of the timeline is on: who it is of, the days of the month, until when it goes.
  *
  * They stand side by side while a day has room for its number and its count, which is from 57rem of timeline on (a
  * window of about 1250px). Narrower than that, the days take the whole width and the name goes over them; under 40rem,
- * a phone, a day is too narrow for a number, and only one a week is written.
+ * a phone, a day is too narrow for a number, and only one a week is written (see `writtenOnAPhone`).
  */
 export const timelineColumns = 'grid grid-cols-[var(--name)_minmax(0,1fr)_var(--tip)] items-center gap-x-(--gap) px-(--pad)';
 
@@ -23,9 +24,6 @@ const fills: Record<Tone, string> = { 0: '', 1: 'bg-primary/10', 2: 'bg-primary/
 
 /** A count is written as large as the room of a day lets it. */
 const sizeOf = (count: number): string => (count > 999 ? 'text-[0.5625rem]' : count > 99 ? 'text-[0.625rem]' : 'text-[0.6875rem]');
-
-/** On a phone a day is too narrow for its number: only one a week is written, and today, with room around it. */
-const fitsAPhone = (place: number, today: number): boolean => place === today || (place % 7 === 0 && Math.abs(place - today) > 1);
 
 const saidOf = (count: number): string => (count === 1 ? '1 empresa em treinamento' : `${count} empresas em treinamento`);
 
@@ -51,7 +49,7 @@ export function TimelineHead({ days, today, year, counting }: {
         <span className="@max-[57rem]:hidden" />
         <div aria-hidden="true" className="grid" style={columns}>
           {days.map((day, place) => (
-            <span className={cn('grid h-6 place-items-center rounded-t-[5px] text-[0.6875rem] tabular-nums text-muted-foreground', dayWash(day, today), !fitsAPhone(place, todayAt) && '@max-[40rem]:text-transparent')} key={day}>
+            <span className={cn('grid h-6 place-items-center rounded-t-[5px] text-[0.6875rem] tabular-nums text-muted-foreground', dayWash(day, today), !writtenOnAPhone(place, todayAt) && '@max-[40rem]:text-transparent')} key={day}>
               {day === today ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1 font-bold text-white">{place + 1}</span> : place + 1}
             </span>
           ))}
