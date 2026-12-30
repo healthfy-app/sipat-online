@@ -56,7 +56,7 @@ export interface ToolbarActions {
 
 /**
  * The bar that moves the calendar, in one line: a month back or forward, the month by name, the way back to today, the
- * search of a company, and the way to see the month: its timeline, its weeks or its list. What is rarely changed (drafts,
+ * search of a company, and the way to see the month: its weeks, its timeline or its list. What is rarely changed (drafts,
  * demonstrations) waits in a menu. On a phone it is two lines, the month over the search.
  */
 export function CalendarToolbar({ month, search, view, drafts, demos, isCurrent, alone, chosen, actions }: {
@@ -83,7 +83,7 @@ export function CalendarToolbar({ month, search, view, drafts, demos, isCurrent,
       <div className="flex min-w-0 items-center gap-2 max-sm:w-full">
         <CompanySearch alone={alone} chosen={chosen} onEnter={actions.onEnter} onLeave={actions.onLeave} onSearch={actions.onSearch} search={search} />
         <Segments<View>
-          choices={[{ value: 'timeline', label: 'Linha do tempo', icon: ChartNoAxesGantt }, { value: 'month', label: 'Mês', icon: CalendarDays }, { value: 'list', label: 'Lista', icon: List }]}
+          choices={[{ value: 'month', label: 'Mês', icon: CalendarDays }, { value: 'timeline', label: 'Linha do tempo', icon: ChartNoAxesGantt }, { value: 'list', label: 'Lista', icon: List }]}
           label="Como ver"
           onChange={actions.onView}
           value={view}
