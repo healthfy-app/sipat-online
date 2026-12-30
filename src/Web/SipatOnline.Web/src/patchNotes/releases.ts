@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.82.0', date: '30/12/2026', title: 'Tabelas que ordenam por qualquer coluna',
+    changes: [
+      { kind: 'novo', text: 'A lista de colaboradores, na operação e na empresa, abre por quem concluiu mais, e um clique no título de qualquer coluna (nome, login, unidade, papel, conclusão, status) põe a lista inteira naquela ordem, não só a página.' },
+      { kind: 'melhoria', text: 'As outras tabelas seguem o mesmo padrão de título clicável: comentários por empresa, quadro por unidade da Visão geral, ranking por unidade e por setor, treinamentos do parceiro, vídeos que mais travam, superusuários e a tabela mês a mês do Financeiro.' },
+    ],
+  },
+  {
     version: '1.81.0', date: '30/12/2026', title: 'Calendário com o período de cada empresa',
     changes: [
       { kind: 'novo', text: 'O Calendário da operação abre numa linha do tempo do mês: uma linha por empresa, forte nos dias de treinamento e clara enquanto a empresa continua aberta, com a data final na ponta.' },
