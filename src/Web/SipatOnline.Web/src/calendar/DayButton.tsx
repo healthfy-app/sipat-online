@@ -8,7 +8,9 @@ import { weekdayAndDay } from './calendarWords';
 /** The greens of a day, from nobody to the fullest. */
 const tones: Record<Tone, string> = { 0: 'hover:bg-muted', 1: 'bg-primary/10 hover:bg-primary/16', 2: 'bg-primary/22 hover:bg-primary/28', 3: 'bg-primary/36 hover:bg-primary/42', 4: 'bg-primary/52 hover:bg-primary/58' };
 
-const marked = { held: 'bg-primary text-primary-foreground', open: 'bg-primary/14 hover:bg-primary/20' } as const;
+/** A day of a company alone: strong when it has training; light while a training is open, and after it until the company closes. */
+const light = 'bg-primary/14 hover:bg-primary/20';
+const marked = { held: 'bg-primary text-primary-foreground', open: light, kept: light } as const;
 
 /** The day that is chosen, in a month that draws lines: they cross it, so it is a light ground with a thin line around, not a strong ring. */
 const chosenUnderLines = 'bg-primary/7 ring-[1.5px] ring-forest/55';
@@ -32,7 +34,7 @@ const aroundOf = (isChosen: boolean, lined: Density | null, empty: boolean): str
 /** What the day says to who cannot see it. */
 function dayLabel(day: string, count: number, mark: Mark | null): string {
   const said = mark
-    ? [mark.kind === 'held' && 'Dia de treinamento', mark.kind === 'open' && 'Treinamento aberto', mark.closes && 'Último dia aberto da empresa'].filter(Boolean).join(', ')
+    ? [mark.kind === 'held' && 'Dia de treinamento', mark.kind === 'open' && 'Treinamento aberto', mark.kind === 'kept' && 'Empresa aberta', mark.closes && 'Último dia aberto da empresa'].filter(Boolean).join(', ')
     : count > 0 && (count === 1 ? '1 empresa em treinamento' : `${count} empresas em treinamento`);
   return said ? `${weekdayAndDay(day)}: ${said}` : weekdayAndDay(day);
 }

@@ -173,6 +173,28 @@ public sealed class GetSipatCalendarTests
     }
 
     [Fact]
+    public async Task A_company_alone_is_on_the_calendar_until_the_day_it_closes_as_its_line_in_the_month_is()
+    {
+        var closes = new DateOnly(2027, 1, 6);
+        var rows = new SipatCalendarRows(
+            [new(Aurora, "Aurora", null, false, closes)],
+            [
+                Row(Aurora, "Integração", SipatEventStatus.Published, (2026, 12, 1), (2026, 12, 4)),
+                Row(Aurora, "SIPAT 2026", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 19)),
+                Row(Aurora, "Reciclagem", SipatEventStatus.Draft, (2027, 2, 1), (2027, 2, 6)),
+            ]);
+        var reading = new Reading(rows);
+
+        var alone = (await new GetCalendarCompany(FakeCurrentActor.Operator, new FakeTenantContext(null), reading).HandleAsync(new(Aurora, new(Drafts: true, Demos: false)), default)).Value;
+        var january = (await Periods(reading, new(new DateOnly(2027, 1, 1), CalendarChoice.Everything, null, new PageRequest(0, 100)))).Value;
+
+        // the last training it has out carries the day, and no other: in January, where it is only open, it is still there
+        Assert.Equal([("Integração", null), ("SIPAT 2026", closes), ("Reciclagem", null)], alone.Trainings.Select(training => (training.Title, training.CompanyOpenUntil)));
+        Assert.Equal(closes, alone.Trainings[1].Until);
+        Assert.Equal([new CalendarStretch(new DateOnly(2026, 12, 7), closes)], Assert.Single(january.Lines.Items).Period.Stretches);
+    }
+
+    [Fact]
     public async Task A_company_is_found_without_the_accents_of_its_name()
     {
         var reading = new Reading(new SipatCalendarRows([new(Aurora, "Dônima", null, false, null), new(Boreal, "Boreal", null, false, null)], []));

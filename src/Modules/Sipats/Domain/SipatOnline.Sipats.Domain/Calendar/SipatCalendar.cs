@@ -10,19 +10,18 @@ public static class SipatCalendar
     /// <summary>The trainings with a day in the months, or with their company still open in them, in the order they start.</summary>
     /// <param name="trainings">Every training of a company that is still open when the months start: the last one is among them.</param>
     /// <param name="terms">The last open day of each company that has one.</param>
-    public static IReadOnlyList<CalendarTraining> Of(CalendarSpan span, IEnumerable<CalendarTraining> trainings, IReadOnlyDictionary<Guid, DateOnly> terms)
-    {
-        var all = trainings.ToList();
-        var closing = all
-            .GroupBy(training => training.CompanyId)
-            .Where(company => terms.ContainsKey(company.Key))
-            .Select(company => LastOf(company).Id)
-            .ToHashSet();
+    public static IReadOnlyList<CalendarTraining> Of(CalendarSpan span, IEnumerable<CalendarTraining> trainings, IReadOnlyDictionary<Guid, DateOnly> terms) =>
+        InOrder(WithClosingDays(trainings, terms).Where(training => span.Touches(training.When.First, training.Until)));
 
-        return InOrder(all
-            .Select(training => closing.Contains(training.Id) ? training with { CompanyOpenUntil = terms[training.CompanyId] } : training)
-            .Where(training => span.Touches(training.When.First, training.Until)));
-    }
+    /// <summary>
+    /// The same trainings whole, of any month, in the order they start: what a company alone on the calendar shows. The
+    /// last one it has out carries the day it closes here too, so the company is on its own calendar for as long as the
+    /// months say it is on theirs.
+    /// </summary>
+    /// <param name="trainings">Every training there is to show of the companies.</param>
+    /// <param name="terms">The last open day of each company that has one.</param>
+    public static IReadOnlyList<CalendarTraining> Whole(IEnumerable<CalendarTraining> trainings, IReadOnlyDictionary<Guid, DateOnly> terms) =>
+        InOrder(WithClosingDays(trainings, terms));
 
     /// <summary>
     /// The trainings with a day of their own from <paramref name="first"/> to <paramref name="last"/>, in the order they
@@ -37,6 +36,19 @@ public static class SipatCalendar
         .OrderBy(training => training.When.First)
         .ThenBy(training => training.Title, StringComparer.Ordinal)
         .ThenBy(training => training.Id)];
+
+    /// <summary>The trainings, with the day its company closes on the last one of each company that has a term.</summary>
+    private static IEnumerable<CalendarTraining> WithClosingDays(IEnumerable<CalendarTraining> trainings, IReadOnlyDictionary<Guid, DateOnly> terms)
+    {
+        var all = trainings.ToList();
+        var closing = all
+            .GroupBy(training => training.CompanyId)
+            .Where(company => terms.ContainsKey(company.Key))
+            .Select(company => LastOf(company).Id)
+            .ToHashSet();
+
+        return all.Select(training => closing.Contains(training.Id) ? training with { CompanyOpenUntil = terms[training.CompanyId] } : training);
+    }
 
     /// <summary>One that is out before a draft; then the one that ends last and, between two that end together, the one that started later.</summary>
     private static CalendarTraining LastOf(IEnumerable<CalendarTraining> ofOneCompany) => ofOneCompany

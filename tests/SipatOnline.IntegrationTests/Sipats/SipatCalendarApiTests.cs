@@ -60,6 +60,8 @@ public sealed class SipatCalendarApiTests
         Assert.Equal("Empresa Boreal", Of(day, "companies", boreal.TenantId).GetProperty("name").GetString());
         var alone = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/companies/{boreal.TenantId:D}");
         Assert.Equal([training], alone.GetProperty("trainings").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()));
+        // alone, its training carries the day the company closes, as it does in the months
+        Assert.Equal(closes, alone.GetProperty("trainings")[0].GetProperty("companyOpenUntil").GetString());
         var searched = await operation.GetFromJsonAsync<JsonElement>($"{Calendar}/companies?search=boreal");
         Assert.Equal((1, boreal.TenantId), (searched.GetProperty("total").GetInt32(), searched.GetProperty("companies")[0].GetProperty("id").GetGuid()));
 

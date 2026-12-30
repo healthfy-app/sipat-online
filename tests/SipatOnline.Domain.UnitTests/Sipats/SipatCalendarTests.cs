@@ -63,6 +63,21 @@ public sealed class SipatCalendarTests
     }
 
     [Fact]
+    public void A_company_alone_has_every_training_whole_with_the_day_it_closes_on_the_one_the_months_have_it_on()
+    {
+        var first = Training(Aurora, "Integração", true, (12, 1), (12, 3));
+        var last = Training(Aurora, "SIPAT 2026", true, (12, 7), (12, 11));
+        var terms = new Dictionary<Guid, DateOnly> { [Aurora] = new(2027, 1, 10) };
+
+        var whole = SipatCalendar.Whole([last, first], terms);
+
+        // nothing is left out for the months it is in: the one that ended before January is there too
+        Assert.Equal([("Integração", null), ("SIPAT 2026", new DateOnly(2027, 1, 10))], whole.Select(training => (training.Title, training.CompanyOpenUntil)));
+        Assert.Equal(whole[1].Until, Assert.Single(SipatCalendar.Of(January, [last, first], terms)).Until);
+        Assert.All(SipatCalendar.Whole([last, first], new Dictionary<Guid, DateOnly>()), training => Assert.Null(training.CompanyOpenUntil));
+    }
+
+    [Fact]
     public void A_company_that_closes_before_its_training_ends_does_not_shorten_it()
     {
         var training = Training(Aurora, "SIPAT 2026", true, (12, 7), (12, 11));

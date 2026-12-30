@@ -19,6 +19,8 @@ const boreal = company('boreal', { name: 'Boreal' });
 const sipat = training('sipat', 'aurora', '2026-12-07', '2026-12-18', { title: 'SIPAT 2026', heldOn: ['2026-12-07', '2026-12-08', '2026-12-09'] });
 const branch = training('branch', 'aurora', '2026-12-07', '2026-12-08', { title: 'SIPAT da filial', heldOn: ['2026-12-07', '2026-12-08'] });
 const heights = training('nr', 'boreal', '2026-12-08', '2026-12-08', { title: 'Trabalho em altura', isOut: false });
+/** Aurora alone: the last training it has out carries the day the company closes, as the server says it. */
+const alone = { company: aurora, trainings: [{ ...sipat, companyOpenUntil: aurora.openUntil }, branch] };
 
 /** The same as lines of December: Aurora on the calendar until it closes, in January; Boreal, a draft of one day. */
 const lines = [
@@ -44,7 +46,7 @@ beforeEach(() => {
   vi.mocked(api.getCalendarDay).mockImplementation(async day => (day === '2026-12-08'
     ? { day, companies: [aurora, boreal], trainings: [sipat, branch, heights], onlyOpen: 0 }
     : { day, companies: [], trainings: [], onlyOpen: 1 }));
-  vi.mocked(api.getCalendarCompany).mockResolvedValue({ company: aurora, trainings: [sipat, branch] });
+  vi.mocked(api.getCalendarCompany).mockResolvedValue(alone);
   vi.mocked(api.findCalendarCompanies).mockResolvedValue({ companies: [aurora], total: 1 });
   vi.mocked(api.getSipatCalendar).mockResolvedValue(sipatCalendar([aurora, boreal], [sipat, heights]));
   vi.mocked(api.getCalendarPeriods).mockImplementation(async (month, _choice, page) => calendarPeriods(month, month === '2026-12' ? lines.filter(line => line.company.name.toLowerCase().includes(page.search ?? '')) : []));
@@ -196,12 +198,22 @@ describe('the operation\'s calendar of trainings', () => {
     // the timeline is the plain address
     expect(screen.getByTestId('address').textContent).toBe('?empresa=aurora');
     expect(screen.getByText('Empresa aberta até 06/01/2027')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SIPAT 2026' }).closest('li')).toHaveAttribute('title', 'Treinamento de 07/12 a 09/12, no calendário até 18/12/2026');
+    // its line goes to the day the company closes, as the line of the company did
+    expect(screen.getByRole('link', { name: 'SIPAT 2026' }).closest('li')).toHaveAttribute('title', 'Treinamento de 07/12 a 09/12, no calendário até 06/01/2027');
     expect(screen.getByRole('link', { name: 'SIPAT da filial' })).toHaveAttribute('href', '/platform/companies/aurora/treinamentos/branch');
     expect(api.getCalendarCompany).toHaveBeenCalledTimes(1);
 
     await user.click(await button('Mostrar todas'));
     expect(await button(/^Boreal/)).toBeInTheDocument();
+  });
+
+  it('keeps a company alone on the timeline of a month it is only open in, as its line there says', async () => {
+    show('?mes=2027-01&empresa=aurora');
+    expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
+    expect((await screen.findByRole('link', { name: 'SIPAT 2026' })).closest('li')).toHaveAttribute('title', 'Sem dia de treinamento neste mês, no calendário até 06/01/2027');
+    // the training that ended in December is not of January, and nothing says the company has nothing there
+    expect(screen.queryByRole('link', { name: 'SIPAT da filial' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nada desta empresa/)).not.toBeInTheDocument();
   });
 
   it('searches the lines of the month by name, and goes through them a page at a time', async () => {

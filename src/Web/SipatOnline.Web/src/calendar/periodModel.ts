@@ -35,11 +35,12 @@ export function monthBarsOf(period: Period, month: string): MonthBar[] {
   }));
 }
 
-/** A training as a period: from its first day to the last it can be taken on, or to the day its company closes. */
-export const periodOf = (training: CalendarTraining): Period => ({
-  held: training.heldOn,
-  stretches: [{ first: training.firstDay, last: training.companyOpenUntil && training.companyOpenUntil > training.lastDay ? training.companyOpenUntil : training.lastDay }],
-});
+/** The last day a training is on the calendar: the last it can be taken on or, on the one that carries it, the day its company closes. */
+export const lastOnCalendar = (training: CalendarTraining): string =>
+  (training.companyOpenUntil && training.companyOpenUntil > training.lastDay ? training.companyOpenUntil : training.lastDay);
+
+/** A training as a period: from its first day to the last it is on the calendar. */
+export const periodOf = (training: CalendarTraining): Period => ({ held: training.heldOn, stretches: [{ first: training.firstDay, last: lastOnCalendar(training) }] });
 
 /** Until when a period goes, from what it has in a month: `later` when that day is after the month. */
 export function untilOf(period: Period, month: string): { day: string; later: boolean } | null {

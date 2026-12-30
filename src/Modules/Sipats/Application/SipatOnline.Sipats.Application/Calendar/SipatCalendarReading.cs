@@ -10,9 +10,12 @@ public static class SipatCalendarReading
         this ISipatCalendarQueries calendar, CalendarSpan span, CalendarChoice choice, CancellationToken cancellationToken)
     {
         var rows = await calendar.ReadAsync(span, cancellationToken);
-        var terms = rows.Companies.Where(company => company.AccessUntil is not null).ToDictionary(company => company.Id, company => company.AccessUntil!.Value);
-        return (SipatCalendar.Of(span, Shown(rows, choice), terms), rows);
+        return (SipatCalendar.Of(span, Shown(rows, choice), rows.Terms()), rows);
     }
+
+    /// <summary>The last open day of each company that has one.</summary>
+    public static IReadOnlyDictionary<Guid, DateOnly> Terms(this SipatCalendarRows rows) =>
+        rows.Companies.Where(company => company.AccessUntil is not null).ToDictionary(company => company.Id, company => company.AccessUntil!.Value);
 
     /// <summary>
     /// The trainings with a day of their own from <paramref name="first"/> to <paramref name="last"/>, as they are shown,

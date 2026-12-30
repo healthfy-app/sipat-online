@@ -8,8 +8,8 @@ export interface CalendarTrainingDay { date: string; title: string }
 /**
  * A training on the operation's calendar. Its days are yyyy-MM-dd: from `firstDay` to `lastDay` people can take it, and
  * `days` are the ones marked with a date. `heldOn` are the days it is held on: the dated ones or, with none, its first.
- * `companyOpenUntil` comes only on the training that carries the company's last
- * open day; on the others it is null.
+ * `companyOpenUntil` comes only on the training that carries the company's last open day, in the months and in the
+ * company alone; on the others it is null, and so it is on every training of a day.
  */
 export interface CalendarTraining {
   id: string; companyId: string; title: string;

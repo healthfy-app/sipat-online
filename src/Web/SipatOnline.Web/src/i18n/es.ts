@@ -2393,6 +2393,7 @@ const es: Dictionary = {
   "Emitir certificado": "Emitir certificado",
   "empresa": "empresa",
   "Empresa": "Empresa",
+  "Empresa aberta": "Empresa abierta",
   "Empresa aberta até": "Empresa abierta hasta",
   "Empresa aberta até {}": "Empresa abierta hasta {}",
   "empresa ativa": "empresa activa",
