@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.81.2', date: '30/12/2026', title: 'Programação do relatório mais clara',
+    changes: [
+      { kind: 'melhoria', text: 'Na aba Programação do relatório em Excel, o período mostra do primeiro ao último dia do treinamento, e não mais a data limite.' },
+      { kind: 'melhoria', text: 'Os vídeos aparecem só com o título, sem o código do acervo na frente, e os títulos longos cabem na coluna.' },
+      { kind: 'correcao', text: 'A coluna "Tema do dia" mostra o assunto do dia; um dia que só tem o número no nome fica sem tema, em vez de repetir "Dia 1".' },
+    ],
+  },
+  {
     version: '1.81.0', date: '30/12/2026', title: 'Calendário com o período de cada empresa',
     changes: [
       { kind: 'novo', text: 'O Calendário da operação abre numa linha do tempo do mês: uma linha por empresa, forte nos dias de treinamento e clara enquanto a empresa continua aberta, com a data final na ponta.' },
