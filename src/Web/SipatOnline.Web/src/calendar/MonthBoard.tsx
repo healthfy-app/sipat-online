@@ -6,6 +6,7 @@ import { CompanyPanel } from './CompanyPanel';
 import { DayPanel } from './DayPanel';
 import { MonthGrid } from './MonthGrid';
 import { monthOf } from './months';
+import type { MonthLines } from './periodModel';
 import { SearchPanel } from './SearchPanel';
 import { SidePanel } from './SidePanel';
 
@@ -21,7 +22,7 @@ export interface AloneOnBoard {
  * search found. On a computer the two fit the window, whatever its height: the page does not scroll, the names of a full
  * day do, inside the panel. On a phone the panel is under the month, and choosing a day takes the page to it.
  */
-export function MonthBoard({ month, today, year, behind, choice, day, search, alone, onOpen, onMonth, onCompany }: {
+export function MonthBoard({ month, today, year, behind, choice, day, search, alone, lines, onOpen, onMonth, onCompany }: {
   month: string; today: string;
   /** The year of the month in numbers; null until it comes. */
   year: CalendarYear | null;
@@ -31,6 +32,8 @@ export function MonthBoard({ month, today, year, behind, choice, day, search, al
   search: string;
   /** The company alone on the calendar; null with every company on it. */
   alone: AloneOnBoard | null;
+  /** The lines of the companies over the weeks: see `MonthGrid`. */
+  lines: MonthLines | null | undefined;
   onOpen: (day: string) => void;
   onMonth: (month: string) => void;
   /** A company was chosen; `byName` when a search found it, and it may have nothing in this month. */
@@ -56,7 +59,7 @@ export function MonthBoard({ month, today, year, behind, choice, day, search, al
 
   return (
     <div className="grid items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_22rem] @min-[860px]:items-stretch">
-      <MonthGrid behind={behind} chosen={alone ? null : chosen} company={alone?.detail ?? null} month={month}
+      <MonthGrid behind={behind} chosen={alone ? null : chosen} company={alone?.detail ?? null} lines={alone ? null : lines} month={month} onCompany={id => onCompany(id)}
         onOpen={open} onSeek={sought => onMonth(monthOf(sought))} today={today} year={alone ? null : year} />
       <div className={cn('relative min-w-0 scroll-mt-20', search && '@max-[860px]:order-first')} ref={side}>
         <div className="@min-[860px]:absolute @min-[860px]:inset-0 @min-[860px]:flex @min-[860px]:flex-col">{panel()}</div>

@@ -247,6 +247,28 @@ describe('the operation\'s calendar of trainings', () => {
     expect(await button(/^Aurora/)).toBeInTheDocument();
   });
 
+  it('draws in the weeks of a month of few companies a line for each one, which the key names', async () => {
+    const user = userEvent.setup();
+    show();
+    const key = within(await screen.findByRole('list', { name: 'Empresas do mês' }));
+    expect(key.getAllByRole('button').map(chip => chip.textContent)).toEqual(['Aurora', 'Boreal']);
+    // the days still say how many are in training to who does not see the lines
+    expect(await button(tuesday)).toBeInTheDocument();
+    expect(screen.queryByText('Menos empresas')).not.toBeInTheDocument();
+
+    await user.click(key.getByRole('button', { name: 'Aurora' }));
+    expect(await button('segunda-feira, 07/12: Dia de treinamento')).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent('empresa=aurora');
+  });
+
+  it('keeps the numbers in a month of more companies than there are lines to tell apart, and asks for no line', async () => {
+    vi.mocked(api.getCalendarYear).mockResolvedValue(calendarYear({ '2026-12-07': 6, '2026-12-08': 2 }));
+    show();
+    expect(await button('segunda-feira, 07/12: 6 empresas em treinamento')).toHaveTextContent('76');
+    expect(screen.getByText('Menos empresas')).toBeInTheDocument();
+    expect(api.getCalendarPeriods).not.toHaveBeenCalled();
+  });
+
   it('says why when the calendar does not come, and reads it again when asked', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getCalendarYear).mockRejectedValueOnce(new Error('O calendário não respondeu.'));

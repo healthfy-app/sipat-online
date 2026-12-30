@@ -17,6 +17,7 @@ import { CompanyTimeline } from './CompanyTimeline';
 import { MonthBoard } from './MonthBoard';
 import { MonthList } from './MonthList';
 import { monthOf } from './months';
+import { linesOver, mostLines } from './periodModel';
 import { useCalendarData, type Handed } from './useCalendarData';
 import { useCalendarPeriods } from './useCalendarPeriods';
 import { YearStrip } from './YearStrip';
@@ -24,9 +25,10 @@ import { YearStrip } from './YearStrip';
 /**
  * The operation's calendar of trainings, made to be read the same with five companies and with a thousand. Over it, the
  * year in twelve bars. Under them, the month in one of three ways: the timeline, with a line for each company from the day
- * it comes to the calendar to the day it leaves it; the month in weeks, whose days say how many companies are in training,
- * with who they are beside it; and the list of trainings. A company found by its name, or chosen from a line or a day,
- * stays alone on the calendar until it is left.
+ * it comes to the calendar to the day it leaves it; the month in weeks, whose days say how many companies are in training
+ * or, while the companies are few, with the line of each one over the weeks, and with who they are beside it; and the
+ * list of trainings. A company found by its name, or chosen from a line or a day, stays alone on the calendar until it
+ * is left.
  *
  * What is shown is in the address, so a view can be linked to and survives a reload. The calendar reads numbers a year at
  * a time, and names only for what is on the screen: a page of the lines, a day, a company, the list.
@@ -59,9 +61,11 @@ export default function SipatCalendarPage() {
   const { lastYear, numbers, behind, down, load, company, companyDown, loadCompany, today, bars } = useCalendarData(month, ask.company, choice, handed);
   useResetOn([month, choice, search, size], () => setPage(0));
 
-  // the lines of the companies, which the timeline is made of
+  // the lines of the companies: the timeline is made of them, and the month has them over its weeks while they are few
+  const inTraining = numbers ? numbers.months[Number(month.slice(5, 7)) - 1] : null;
   const onTimeline = ask.view === 'timeline';
-  const lines = useCalendarPeriods({ month, choice, search, offset: page * size, limit: size }, onTimeline && !alone);
+  const wanted = !alone && (onTimeline || (ask.view === 'month' && inTraining !== null && inTraining <= mostLines));
+  const lines = useCalendarPeriods({ month, choice, search: onTimeline ? search : '', offset: onTimeline ? page * size : 0, limit: size }, wanted);
 
   // what was clicked to choose a company, or to leave it, went away with what it was in: the title of what came takes the focus
   const focused = useRef(ask.company);
@@ -129,7 +133,7 @@ export default function SipatCalendarPage() {
     if (ask.view === 'month') {
       return (
         <MonthBoard alone={alone ? { detail: company, down: companyDown, onRetry: loadCompany, onLeave: leave } : null} behind={(behind && numbers !== null) || seeking} choice={choice} day={ask.day}
-          month={month} onCompany={(id, byName) => void chooseCompany(id, byName)}
+          lines={linesOver(month, inTraining, { periods: lines.periods, searched: lines.searched, failed: lines.down !== '' })} month={month} onCompany={(id, byName) => void chooseCompany(id, byName)}
           onMonth={goToMonth} onOpen={openDay} search={search} today={today} year={numbers} />
       );
     }
