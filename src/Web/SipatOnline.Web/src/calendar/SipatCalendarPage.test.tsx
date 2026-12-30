@@ -175,6 +175,9 @@ describe('the operation\'s calendar of trainings', () => {
     const [first, second] = [await button(/^Aurora/), await button(/^Boreal/)].map(lead => lead.closest('li'));
     expect(first).toHaveTextContent('Auroraaté 06/01/2027');
     expect(first).toHaveAttribute('title', 'Treinamento de 07/12 a 09/12, no calendário até 06/01/2027, 2 treinamentos');
+    // the period is only drawn: the line says it in words too, to who does not see it
+    expect(within(first as HTMLElement).getByText('Treinamento de 07/12 a 09/12, no calendário até 06/01/2027, 2 treinamentos')).toHaveClass('sr-only');
+    expect(within(first as HTMLElement).getByText('até 06/01/2027').parentElement).toHaveAttribute('aria-hidden', 'true');
     expect(second).toHaveTextContent('BorealRascunhoaté 08/12');
     expect(screen.getByText('Em treinamento')).toBeInTheDocument();
     expect(screen.getByText('Mostrando 1–2 de 2')).toBeInTheDocument();
