@@ -3,10 +3,21 @@ import CompanyAvatar from '@/companies/CompanyAvatar';
 import OpenCompany from '@/companies/OpenCompany';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/page';
+import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { commentTime } from '@/comments/commentText';
 
 const waitingIn = (company: CompanyComments) => company.questions + company.reported;
+
+type Column = 'name' | 'questions' | 'reported' | 'comments' | 'last';
+
+const values: Record<Column, (company: CompanyComments) => SortValue> = {
+  name: company => company.name,
+  questions: company => company.questions,
+  reported: company => company.reported,
+  comments: company => company.comments,
+  last: company => (company.lastAt ? Date.parse(company.lastAt) : null),
+};
 
 /** What waits for someone, in yellow; nothing waiting is a quiet zero. */
 function Waiting({ count }: { count: number }) {
@@ -15,18 +26,21 @@ function Waiting({ count }: { count: number }) {
 
 /** Every company with its comments in numbers, the ones with something waiting first; reading and answering is inside each one. */
 export function CompanyCommentsList({ companies }: { companies: CompanyComments[] }) {
+  const sort = useSort<Column>('questions', 'descending', key => (key === 'name' ? 'ascending' : 'descending'));
   if (companies.length === 0) return <EmptyState title="Nenhuma empresa cadastrada" />;
-  const sorted = [...companies].sort((a, b) => waitingIn(b) - waitingIn(a) || b.comments - a.comments || a.name.localeCompare(b.name, 'pt-BR'));
+  // what waits for someone decides the draws of any column
+  const waiting = [...companies].sort((a, b) => waitingIn(b) - waitingIn(a) || b.comments - a.comments || a.name.localeCompare(b.name, 'pt-BR'));
+  const shown = sorted(waiting, values[sort.key], sort.direction);
   return <div><Table panel aria-label="Comentários por empresa">
     <TableHeader><TableRow>
-      <TableHead scope="col">Empresa</TableHead>
-      <TableHead className="text-right" scope="col">Sem resposta</TableHead>
-      <TableHead className="text-right" scope="col">Denunciados</TableHead>
-      <TableHead className="text-right max-md:hidden" scope="col">Comentários</TableHead>
-      <TableHead className="max-lg:hidden" scope="col">Último</TableHead>
+      <SortHead column="name" sort={sort}>Empresa</SortHead>
+      <SortHead className="text-right" column="questions" sort={sort}>Sem resposta</SortHead>
+      <SortHead className="text-right" column="reported" sort={sort}>Denunciados</SortHead>
+      <SortHead className="text-right max-md:hidden" column="comments" sort={sort}>Comentários</SortHead>
+      <SortHead className="max-lg:hidden" column="last" sort={sort}>Último</SortHead>
       <TableHead scope="col"><span className="sr-only">Abrir</span></TableHead>
     </TableRow></TableHeader>
-    <TableBody>{sorted.map(company => <TableRow key={company.id}>
+    <TableBody>{shown.map(company => <TableRow key={company.id}>
       <TableCell><span className="flex min-w-0 items-center gap-3">
         <CompanyAvatar className="max-sm:hidden" name={company.name} />
         <span className="grid justify-items-start gap-1">

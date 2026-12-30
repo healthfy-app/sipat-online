@@ -3,10 +3,19 @@ import { listPlatformOperators, type PlatformOperator } from '@/api';
 import { Button } from '@/components/ui/button';
 import { ErrorNote } from '@/components/ui/note';
 import { SettingsSection, settingsNote } from '@/components/ui/settings';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import { brasiliaDay } from '@/lib/format';
 import AddOperatorDialog from './AddOperatorDialog';
 import { getErrorMessage } from '@/lib/errorMessage';
+
+type Column = 'name' | 'login' | 'since';
+
+const values: Record<Column, (operator: PlatformOperator) => SortValue> = {
+  name: operator => operator.displayName,
+  login: operator => operator.loginIdentifier,
+  since: operator => Date.parse(operator.createdAt),
+};
 
 /** Who has the whole platform, and giving it to someone else. */
 export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
@@ -14,6 +23,7 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const sort = useSort<Column>('name');
 
   useEffect(() => {
     let current = true;
@@ -39,10 +49,10 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
       {operators && (
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Nome</TableHead><TableHead>Login</TableHead><TableHead>Desde</TableHead></TableRow>
+            <TableRow><SortHead column="name" sort={sort}>Nome</SortHead><SortHead column="login" sort={sort}>Login</SortHead><SortHead column="since" sort={sort}>Desde</SortHead></TableRow>
           </TableHeader>
           <TableBody>
-            {operators.map((operator) => (
+            {sorted(operators, values[sort.key], sort.direction).map((operator) => (
               <TableRow key={operator.id}>
                 <TableCell className="font-medium">
                   <span data-no-translate>{operator.displayName}</span>
