@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { lineColors } from './lineColors';
 import { mostLines, weekPiecesOf, type MonthLine } from './periodModel';
@@ -89,12 +89,16 @@ export function WeekLines({ lines, week, lit, density }: {
  * month is as tall with lines as with numbers: where there is no room for every name, they are cut. What strong and light
  * mean is written only where it fits beside every name whole (the timeline always says it): it is in a line that wraps,
  * after a first thing of no width, and out of sight when it has wrapped.
+ *
+ * A click takes the key away with the pointer still on the name, and nothing says the pointer left: the key says so
+ * itself when it goes, so no line is still stepped back when the month has its lines again.
  */
 export function LinesKey({ lines, onLit, onCompany }: {
   lines: MonthLine[];
   onLit: (company: string | null) => void;
   onCompany: (id: string) => void;
 }) {
+  useEffect(() => () => onLit(null), [onLit]);
   return (
     <div className="flex h-4 min-w-0 items-center text-xs leading-4 text-muted-foreground max-sm:h-auto">
       <ul aria-label="Empresas do mês" className="m-0 flex min-w-0 list-none items-center gap-x-3.5 p-0 max-sm:flex-wrap max-sm:gap-y-1.5">

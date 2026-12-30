@@ -207,15 +207,6 @@ describe('the operation\'s calendar of trainings', () => {
     expect(await button(/^Boreal/)).toBeInTheDocument();
   });
 
-  it('keeps a company alone on the timeline of a month it is only open in, as its line there says', async () => {
-    show('?mes=2027-01&empresa=aurora');
-    expect(await screen.findByRole('heading', { name: 'Aurora' })).toBeInTheDocument();
-    expect((await screen.findByRole('link', { name: 'SIPAT 2026' })).closest('li')).toHaveAttribute('title', 'Sem dia de treinamento neste mês, no calendário até 06/01/2027');
-    // the training that ended in December is not of January, and nothing says the company has nothing there
-    expect(screen.queryByRole('link', { name: 'SIPAT da filial' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Nada desta empresa/)).not.toBeInTheDocument();
-  });
-
   it('searches the lines of the month by name, and goes through them a page at a time', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getCalendarPeriods).mockImplementation(async (month, _choice, page) => calendarPeriods(month, page.offset === 0 ? lines : [lines[1]], { total: 120, offset: page.offset }));

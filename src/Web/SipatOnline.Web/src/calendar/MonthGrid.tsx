@@ -150,6 +150,8 @@ export function MonthGrid({ month, year, behind, today, chosen, company, lines, 
   const counts = new Map(year?.days.map(day => [day.date, day.companies]));
   const fullest = fullestOf(year);
   const { drawn, lined } = company ? numbers : overDays(lines, weekHeight);
+  // the company the pointer was on may not be among the lines any more, in another month: then no line steps back
+  const litLine = drawn?.lines.some(line => line.period.company.id === lit) ? lit : null;
   // while the numbers of the year have not come nothing says what the month will draw: only the dates are there
   const ruled = lined !== null && year !== null;
 
@@ -203,7 +205,7 @@ export function MonthGrid({ month, year, behind, today, chosen, company, lines, 
                   </div>
                 );
               })}
-              {drawn && lined && <WeekLines density={lined} lines={drawn.lines} lit={lit} week={days} />}
+              {drawn && lined && <WeekLines density={lined} lines={drawn.lines} lit={litLine} week={days} />}
             </div>
           ))}
         </div>
