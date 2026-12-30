@@ -132,4 +132,19 @@ describe('company Excel report with the schedule', () => {
     expect(sheet.getRow(15).getCell(4).value).toBe('Postura');
     expect(sheet.getRow(18).getCell(4).value).toBe('Vídeo removido');
   });
+
+  it('shows the days as held, a theme only when there is one, and the titles without the shelf code', async () => {
+    const days = scheduleDays([
+      { title: 'SIPAT Acme - Dia 1', date: '2026-12-14', subject: null, videoIds: ['v1'], gameIds: [] },
+      { title: 'SIPAT Acme - Dia 2', date: '2026-12-18', subject: 'Saúde mental', videoIds: ['v2'], gameIds: [] },
+    ], { videos: [{ video: { id: 'v1', title: 'A1V4 - Ergonomia', durationMilliseconds: 60_000 } }, { video: { id: 'v2', title: 'NR35 - Trabalho em altura', durationMilliseconds: 60_000 } }] as never, games: [] });
+    const workbook = await buildCompanyExcelReport({
+      companyName: 'Acme', overview: summarizeCompanyProgress(participants, participation), rows: toParticipantRows(summarizeParticipants(participants, participation)),
+      participation, schedule: [{ trainingId: 's1', title: 'SIPAT 2026', startsAt: '2026-12-14T00:00:00Z', endsAt: '2027-01-01T00:00:00Z', days }],
+    });
+    const sheet = workbook.getWorksheet('Programação')!;
+    expect(sheet.getCell('B3').value).toContain('Período: 14/12 a 18/12');
+    expect([sheet.getCell('D8').value, sheet.getCell('D9').value]).toEqual(['—', 'Saúde mental']);
+    expect([sheet.getCell('D15').value, sheet.getCell('D16').value]).toEqual(['Ergonomia', 'NR35 - Trabalho em altura']);
+  });
 });
