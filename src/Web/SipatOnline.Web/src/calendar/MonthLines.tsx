@@ -127,7 +127,7 @@ export function LinesKey({ lines, onLit, onCompany }: {
         <span aria-hidden="true" className="h-4 w-px" />
         <ul aria-label="Como ler o calendário" className="m-0 flex h-4 shrink-0 list-none items-center gap-x-3.5 p-0 pl-4">
           <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/60" />Dia de treinamento</li>
-          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/20" />Treinamento aberto</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/20" />Período aberto</li>
         </ul>
       </div>
     </div>

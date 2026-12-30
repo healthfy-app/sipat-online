@@ -37,12 +37,15 @@ function ToneKey() {
   );
 }
 
-/** What the days say of a company alone on the calendar. */
+/**
+ * What the days say of a company alone on the calendar. A light day is one of the open period: a training is still open
+ * on it, or its trainings are over and the company has not closed yet.
+ */
 function CompanyKey({ closes }: { closes: boolean }) {
   return (
     <ul aria-label="Como ler o calendário" className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0 text-xs text-muted-foreground">
       <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-[4px] bg-primary" />Dia de treinamento</li>
-      <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-[4px] bg-primary/14" />Treinamento aberto</li>
+      <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-[4px] bg-primary/14" />Período aberto</li>
       {closes && <li className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-full border-2 border-foreground" />Último dia aberto da empresa</li>}
     </ul>
   );

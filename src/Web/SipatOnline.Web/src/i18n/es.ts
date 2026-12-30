@@ -4772,6 +4772,7 @@ const es: Dictionary = {
   "Perguntas, atividades e jogos estão disponíveis {}.": "Las preguntas, actividades y juegos están disponibles {}.",
   "Perguntas, atividades e jogos estão disponíveis no plano {}.": "Preguntas, actividades y juegos están disponibles en el plan {}.",
   "Período": "Período",
+  "Período aberto": "Período abierto",
   "Permitir que colegas comentem os vídeos e conversem, com respeito.": "Permitir que los compañeros comenten los videos y conversen, con respeto.",
   "Personagem": "Personaje",
   "Personagem {}": "Personaje {}",

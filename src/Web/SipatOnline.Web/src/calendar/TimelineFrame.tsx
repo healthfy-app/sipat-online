@@ -8,14 +8,15 @@ import { daysOf } from './months';
 import { dayWash, TimelineHead } from './TimelineHead';
 
 /**
- * The ways a line is drawn, in words: the same ones the month uses for a company alone. A draft is in outline, and the
+ * The ways a line is drawn, in words: the same ones the month uses for a company alone. The light part is the open
+ * period, which goes on after the trainings until the company closes. A draft is in outline, and the
  * key says so when one is among the lines (`drafts`): the line itself is the only mark of it, so the name has all its room.
  */
 export function TimelineKey({ drafts }: { drafts: boolean }) {
   return (
     <ul aria-label="Como ler a linha do tempo" className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0 text-xs text-muted-foreground">
       <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-5 rounded-full bg-primary" />Dia de treinamento</li>
-      <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-5 rounded-full bg-primary/20" />Treinamento aberto</li>
+      <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-5 rounded-full bg-primary/20" />Período aberto</li>
       {drafts && <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-5 rounded-full border border-dashed border-primary/55" />Rascunho</li>}
     </ul>
   );
