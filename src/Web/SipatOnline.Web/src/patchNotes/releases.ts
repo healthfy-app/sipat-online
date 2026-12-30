@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.81.2', date: '30/12/2026', title: 'Calendário abre no mês',
+    changes: [
+      { kind: 'melhoria', text: 'O Calendário da operação volta a abrir no mês, com os dias em semanas. A linha do tempo das empresas continua a um clique, no botão ao lado de “Mês”.' },
+    ],
+  },
+  {
     version: '1.81.0', date: '30/12/2026', title: 'Calendário com o período de cada empresa',
     changes: [
       { kind: 'novo', text: 'O Calendário da operação abre numa linha do tempo do mês: uma linha por empresa, forte nos dias de treinamento e clara enquanto a empresa continua aberta, com a data final na ponta.' },

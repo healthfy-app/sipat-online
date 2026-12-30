@@ -24,11 +24,11 @@ import { YearStrip } from './YearStrip';
 
 /**
  * The operation's calendar of trainings, made to be read the same with five companies and with a thousand. Over it, the
- * year in twelve bars. Under them, the month in one of three ways: the timeline, with a line for each company from the day
- * it comes to the calendar to the day it leaves it; the month in weeks, whose days say how many companies are in training
- * or, while the companies are few, with the line of each one over the weeks, and with who they are beside it; and the
- * list of trainings. A company found by its name, or chosen from a line or a day, stays alone on the calendar until it
- * is left, or until another name is written: the search looks among every company again.
+ * year in twelve bars. Under them, the month in one of three ways: in weeks, which is how the calendar opens, whose days
+ * say how many companies are in training or, while the companies are few, with the line of each one over the weeks, and
+ * with who they are beside it; the timeline, with a line for each company from the day it comes to the calendar to the day
+ * it leaves it; and the list of trainings. A company found by its name, or chosen from a line or a day, stays alone on the
+ * calendar until it is left, or until another name is written: the search looks among every company again.
  *
  * What is shown is in the address, so a view can be linked to and survives a reload. The calendar reads numbers a year at
  * a time, and names only for what is on the screen: a page of the lines, a day, a company, the list.
