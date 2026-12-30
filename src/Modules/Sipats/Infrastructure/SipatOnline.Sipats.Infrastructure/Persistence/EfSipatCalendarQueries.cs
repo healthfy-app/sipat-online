@@ -30,6 +30,17 @@ public sealed class EfSipatCalendarQueries(PlatformDbContext db) : ISipatCalenda
             cancellationToken);
     }
 
+    public Task<SipatCalendarRows> ReadBetweenAsync(DateOnly first, DateOnly last, CancellationToken cancellationToken)
+    {
+        var (start, after) = (MidnightOf(first), MidnightOf(last.AddDays(1)));
+        return ReadAsync(
+            from training in Kept
+            join company in Companies on training.TenantId equals company.Id
+            where training.StartsAt < after && training.EndsAt > start
+            select training,
+            cancellationToken);
+    }
+
     public Task<SipatCalendarRows> ReadCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         ReadAsync(
             from training in Kept
@@ -37,9 +48,9 @@ public sealed class EfSipatCalendarQueries(PlatformDbContext db) : ISipatCalenda
             select training,
             cancellationToken);
 
-    public async Task<IReadOnlyList<CalendarCompanyRow>> ListCompaniesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CalendarCompanyRow>> ListCompaniesAsync(bool withDrafts, CancellationToken cancellationToken)
     {
-        var owners = Kept.Select(training => training.TenantId);
+        var owners = (withDrafts ? Kept : Kept.Where(training => training.Status == SipatEventStatus.Published)).Select(training => training.TenantId);
         return await Companies
             .Where(company => owners.Contains(company.Id))
             .OrderBy(company => company.Name).ThenBy(company => company.Id)

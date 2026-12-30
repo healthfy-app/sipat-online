@@ -9,7 +9,8 @@ import { whileBehind } from '@/ui/motion';
 /**
  * The top of the calendar: its year in numbers and, under them, the bar that moves it (its `children`), in the same white
  * box. The numbers of the year before stay while the ones of another year come, and run from one to the other. In a low
- * window the box gives up some of its air, so that the month under it fits.
+ * window the box gives up some of its air, so that the month under it fits. The bar is never wider than the box: on a
+ * phone, the name of a company alone on the calendar is cut to leave room for what is beside it.
  */
 export function CalendarHero({ year, behind, children }: {
   /** The last year that came; null while none has. */
@@ -30,7 +31,7 @@ export function CalendarHero({ year, behind, children }: {
           <li>{`em ${year.year}`}</li>
         </HeroStats>}
       </HeroCopy>
-      <div className="flex flex-[0_0_100%] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-edge pt-[0.9rem] short:pt-2.5">{children}</div>
+      <div className="flex min-w-0 flex-[0_0_100%] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-edge pt-[0.9rem] short:pt-2.5">{children}</div>
     </Hero>
   );
 }

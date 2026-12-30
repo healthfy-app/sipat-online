@@ -12,9 +12,18 @@ public interface ISipatCalendarQueries
     /// </summary>
     Task<SipatCalendarRows> ReadAsync(CalendarSpan span, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The same trainings, only the ones with a day of their own from <paramref name="first"/> to <paramref name="last"/>:
+    /// what is asked of the days themselves, where the day a company closes changes nothing.
+    /// </summary>
+    Task<SipatCalendarRows> ReadBetweenAsync(DateOnly first, DateOnly last, CancellationToken cancellationToken);
+
     /// <summary>Every training of one company that was not called off; nothing when it has none, or when it is off.</summary>
     Task<SipatCalendarRows> ReadCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
-    /// <summary>The companies that are on and have some training that was not called off, by name.</summary>
-    Task<IReadOnlyList<CalendarCompanyRow>> ListCompaniesAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// The companies that are on and have some training that was not called off, by name. Without drafts, only the ones
+    /// with some training out.
+    /// </summary>
+    Task<IReadOnlyList<CalendarCompanyRow>> ListCompaniesAsync(bool withDrafts, CancellationToken cancellationToken);
 }

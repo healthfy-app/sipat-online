@@ -1,5 +1,6 @@
 import type { CalendarChoice, CalendarCompany, CalendarCompanyDetail, CalendarDayDetail, CalendarTraining, CalendarYear, SipatCalendar } from '@/api';
 import { monthOf, monthsFrom, monthStart } from './months';
+import { lastOnCalendar } from './periodModel';
 
 /** A training and its company, as a line of the list. */
 export interface Entry { training: CalendarTraining; company: CalendarCompany }
@@ -27,13 +28,18 @@ export const fullestOf = (year: CalendarYear | null): number => (year?.days ?? [
 /** How many companies the year says are in training on a day; null while the year has not come. */
 export const companiesOn = (year: CalendarYear | null, day: string): number | null => (year ? year.days.find(one => one.date === day)?.companies ?? 0 : null);
 
-/** What a day is to a company alone on the calendar: one of its training, one on which a training is only open, or neither. */
-export interface Mark { kind: 'held' | 'open' | null; closes: boolean }
+/**
+ * What a day is to a company alone on the calendar: one of its training, one on which a training is only open, one on
+ * which its trainings are over and the company is still open (`kept`), or none of these.
+ */
+export interface Mark { kind: 'held' | 'open' | 'kept' | null; closes: boolean }
 
 export function markOf({ company, trainings }: CalendarCompanyDetail, day: string): Mark {
   const held = trainings.some(training => training.heldOn.includes(day));
   const open = trainings.some(training => training.isOut && training.firstDay <= day && day <= training.lastDay);
-  return { kind: held ? 'held' : open ? 'open' : null, closes: company.openUntil === day };
+  // the company stays on the calendar after its trainings, until it closes: its line in the month goes that far too
+  const kept = trainings.some(training => training.isOut && training.firstDay <= day && day <= lastOnCalendar(training));
+  return { kind: held ? 'held' : open ? 'open' : kept ? 'kept' : null, closes: company.openUntil === day };
 }
 
 /** The first of the fullest days of a month; null when nobody is in training in it. */

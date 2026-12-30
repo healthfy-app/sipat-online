@@ -55,7 +55,9 @@ export function CompanyPanel({ detail, down, onRetry, onDay, onLeave }: {
       note={company.openUntil ? `Empresa aberta até ${dayLabel(company.openUntil)}` : 'Empresa sem prazo'}
       title={<span data-no-translate>{company.name}</span>}
     >
-      <ul className="m-0 grid list-none p-0">{trainings.map(training => <TrainingLine key={training.id} onDay={onDay} training={training} />)}</ul>
+      {trainings.length === 0
+        ? <p className="m-0 text-sm text-muted-foreground">Nenhum treinamento desta empresa para mostrar.</p>
+        : <ul className="m-0 grid list-none p-0">{trainings.map(training => <TrainingLine key={training.id} onDay={onDay} training={training} />)}</ul>}
     </SidePanel>
   );
 }
