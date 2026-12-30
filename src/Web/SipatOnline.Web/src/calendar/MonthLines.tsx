@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
-import { lineHues, mostLines, weekPiecesOf, type MonthLine } from './periodModel';
+import { lineColors } from './lineColors';
+import { mostLines, weekPiecesOf, type MonthLine } from './periodModel';
 
-const hueOf = (line: MonthLine) => ({ '--hue': lineHues[line.hue] }) as CSSProperties;
+const hueOf = (line: MonthLine) => ({ '--hue': lineColors[line.hue] }) as CSSProperties;
 
 /**
  * How the lines of a month are drawn, in pixels: what the date of the day takes over them, how thick a line is, the air

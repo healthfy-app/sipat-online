@@ -1,6 +1,7 @@
 import type { CalendarPeriod, CalendarPeriods, CalendarStretch, CalendarTraining } from '@/api';
 import { dayLabel } from '@/access/dates';
 import { shortDay } from './calendarWords';
+import { lineColors } from './lineColors';
 import { monthEnd, monthOf, monthStart } from './months';
 
 /*
@@ -56,17 +57,10 @@ export function heldIn(period: Period, month: string): { first: string; last: st
   return days.length > 0 ? { first: days[0], last: days[days.length - 1] } : null;
 }
 
-/**
- * The colours of the lines of a month, one for each company. Any two of them may be side by side, and these five are the
- * most that are still told apart then, also by who does not see every colour (measured: the least alike are 8,3 apart for
- * who sees no red, 8,8 for who sees no blue, 17,2 with every colour). A sixth company has no colour: the month goes back
- * to its numbers, and the timeline has a line for each.
- */
-export const lineHues = ['#00b894', '#f2a600', '#008a17', '#6a4ce2', '#ec4647'];
-/** How many companies a month can have a line each. */
-export const mostLines = lineHues.length;
+/** How many companies a month can have a line each: as many as there are colours to tell them apart. */
+export const mostLines = lineColors.length;
 
-/** A company's line in the weeks of a month: the lane it keeps, and which colour is its own. */
+/** A company's line in the weeks of a month: the lane it keeps, and which of the colours is its own (see `lineColors`). */
 export interface MonthLine { period: CalendarPeriod; bars: MonthBar[]; lane: number; hue: number }
 
 /** The lines of a month, and how many lanes they take, one under the other. */
@@ -128,7 +122,7 @@ export function linesOver(month: string, inTraining: number | null, { periods, s
 }
 
 /** A piece of a line in a week: from which of the seven places to which, and the places with training, as runs. */
-export interface WeekPiece { from: number; to: number; starts: boolean; ends: boolean; held: { from: number; to: number }[] }
+interface WeekPiece { from: number; to: number; starts: boolean; ends: boolean; held: { from: number; to: number }[] }
 
 /** Days in a row made runs: 7, 8, 9 and 11 are 7 to 9, and 11. */
 function runsOf(places: number[]): { from: number; to: number }[] {

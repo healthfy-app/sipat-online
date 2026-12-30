@@ -39,7 +39,7 @@ function CompanyLead({ company, draft, onCompany }: { company: CalendarCompany; 
 }
 
 /** How many lines there are, which of them these are, and the way to the others. */
-export interface TimelinePaging { page: number; size: number; onPage: (page: number) => void; onSize: (size: number) => void }
+interface TimelinePaging { page: number; size: number; onPage: (page: number) => void; onSize: (size: number) => void }
 
 /**
  * The timeline of every company of a month: one line each, from the day it comes to the calendar to the day it leaves it,

@@ -3,7 +3,7 @@ import { getCalendarPeriods, type CalendarChoice, type CalendarPeriods } from '@
 import { useKeptAnswers } from '@/lib/useKeptAnswers';
 
 /** What was read of the lines of a month, and the search they were asked with; with none wanted, nothing. */
-export interface ReadPeriods { periods: CalendarPeriods | null; search: string }
+interface ReadPeriods { periods: CalendarPeriods | null; search: string }
 const nothing: ReadPeriods = { periods: null, search: '' };
 
 /**

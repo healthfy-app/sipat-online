@@ -11,7 +11,7 @@ import { SearchPanel } from './SearchPanel';
 import { SidePanel } from './SidePanel';
 
 /** The company alone on the calendar, as the month and its panel need it. */
-export interface AloneOnBoard {
+interface AloneOnBoard {
   /** Null while it has not come. */
   detail: CalendarCompanyDetail | null;
   down: string; onRetry: () => unknown; onLeave: () => void;
