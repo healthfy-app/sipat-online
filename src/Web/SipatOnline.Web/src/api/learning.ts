@@ -1,5 +1,6 @@
 import type { GameModule } from './games';
-import { okJson, requestJson, takeBoot } from './http';
+import { asOffline } from './apiError';
+import { okJson, request, requestJson, takeBoot } from './http';
 import { participationRows, type ParticipationTable } from './participationTable';
 import { type LearningParticipantProgress, type Place, placeQuery } from './people';
 import type { LearningPlaybackSession } from './session';
@@ -127,14 +128,22 @@ export function getAssignedLearningTrack(trackId: string): Promise<LearningExper
   return requestJson<LearningExperience>(`/api/learning/tracks/${trackId}`);
 }
 
-export function startLearningPlayback(
+/**
+ * Opens the playback session of a video. Its end comes in the time of this device: a phone with the wrong hour would
+ * take a session just opened as over, and no video would play on it.
+ */
+export async function startLearningPlayback(
   trackId: string,
   lessonId: string,
 ): Promise<LearningPlaybackSession> {
-  return requestJson<LearningPlaybackSession>(
+  const response = await request(
     `/api/learning/tracks/${trackId}/lessons/${lessonId}/playback`,
     { method: 'POST', body: JSON.stringify({}) },
   );
+  const serverNow = Date.parse(response.headers.get('Date') ?? '');
+  const ahead = Number.isNaN(serverNow) ? 0 : Date.now() - serverNow;
+  const session = await response.json().catch((error: unknown) => { throw asOffline(error); }) as LearningPlaybackSession;
+  return { ...session, expiresAt: new Date(Date.parse(session.expiresAt) + ahead).toISOString() };
 }
 
 /**

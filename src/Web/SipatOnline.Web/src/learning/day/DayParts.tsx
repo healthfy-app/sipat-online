@@ -14,8 +14,8 @@ import { useJustDone } from './useJustDone';
 const control = cn('group/control inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-solid px-[1.1rem] py-0 text-[1rem]! font-bold!',
   'transition-[background-color,border-color,opacity] duration-160 ease-[ease] disabled:cursor-default disabled:opacity-40 motion-safe:not-disabled:active:[transform:scale(0.97)]', dayRing);
 // on a phone one slim row: a round back arrow, the status as quiet text, a compact "Próximo"
-const backControl = 'border-white/22 bg-white/6 text-white not-disabled:hover:border-white/55 not-disabled:hover:bg-white/12 max-[641px]:min-h-10! max-[641px]:w-10 max-[641px]:rounded-full max-[641px]:border-white/16 max-[641px]:bg-transparent max-[641px]:p-0';
-const nextControl = 'border-signal bg-signal text-forest not-disabled:hover:border-white not-disabled:hover:bg-gold-94 max-[641px]:min-h-10! max-[641px]:rounded-full max-[641px]:pr-[0.9rem] max-[641px]:pl-[1.1rem] max-[641px]:text-[0.9375rem]!';
+const backControl = 'border-white/22 bg-white/6 text-white not-disabled:hover:border-white/55 not-disabled:hover:bg-white/12 max-[641px]:min-h-9! max-[641px]:w-9 max-[641px]:rounded-full max-[641px]:border-white/16 max-[641px]:bg-transparent max-[641px]:p-0';
+const nextControl = 'border-signal bg-signal text-forest not-disabled:hover:border-white not-disabled:hover:bg-gold-94 max-[641px]:min-h-9! max-[641px]:rounded-full max-[641px]:gap-1.5 max-[641px]:pr-3 max-[641px]:pl-3.5 max-[641px]:text-[0.875rem]!';
 const controlArrow = 'size-[1.2rem] transition-[transform] duration-200 ease-out max-[641px]:size-[1.05rem]';
 const status = 'inline-flex min-h-9 items-center justify-center gap-[0.45rem] justify-self-center rounded-full bg-white/8 px-[0.9rem] py-0 text-center text-[0.9375rem] font-semibold text-white/85 max-[641px]:min-h-0 max-[641px]:bg-transparent max-[641px]:p-0 max-[641px]:text-[0.8125rem] max-[641px]:text-white/65';
 const completeStatus = 'bg-mint font-extrabold text-forest motion-safe:animate-day-status max-[641px]:bg-transparent max-[641px]:text-mint';
@@ -24,8 +24,8 @@ const liveStatus = "relative after:absolute after:right-0 after:bottom-[-0.45rem
 /** The name of the video on stage, under "Vídeo 2 de 5" (or the mark of an extra). Give it the lesson as `key`. */
 export function DayStageHead({ lesson, standing, className }: { lesson: LearningLessonProgress; standing: DayStanding; className?: string }) {
   return <header className={cn('motion-safe:animate-day-swap', className)}>
-    <p className="m-0 mb-1 text-[0.8125rem] font-extrabold tracking-[0.08em] text-signal uppercase">{lesson.isBonus ? extraLabel(lesson) : `Vídeo ${standing.numberOf(lesson)} de ${standing.counted.length}`}</p>
-    <h2 className="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance text-white wrap-anywhere max-[641px]:text-[1.125rem]" data-no-translate>{lesson.title}</h2>
+    <p className="m-0 mb-1 text-[0.8125rem] max-[641px]:mb-0.5 max-[641px]:text-[0.6875rem] font-extrabold tracking-[0.08em] text-signal uppercase">{lesson.isBonus ? extraLabel(lesson) : `Vídeo ${standing.numberOf(lesson)} de ${standing.counted.length}`}</p>
+    <h2 className="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance text-white wrap-anywhere max-[641px]:text-[1rem]" data-no-translate>{lesson.title}</h2>
   </header>;
 }
 

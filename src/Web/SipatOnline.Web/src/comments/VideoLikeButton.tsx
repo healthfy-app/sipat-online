@@ -27,7 +27,7 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
         aria-label={state.liked ? 'Você curtiu este vídeo. Tocar desfaz a curtida' : 'Curtir este vídeo'}
         aria-pressed={state.liked}
         className={cn(
-          'relative m-0 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-solid px-4 text-[0.9375rem] font-bold transition-colors duration-150',
+          'relative m-0 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-solid px-4 text-[0.9375rem] font-bold transition-colors duration-150 max-[641px]:min-h-9! max-[641px]:gap-1.5 max-[641px]:px-3 max-[641px]:text-[0.8125rem]!',
           'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
           state.liked ? 'border-white bg-white text-forest' : 'border-white/25 bg-white/6 text-white hover:border-white/55 hover:bg-white/12',
         )}

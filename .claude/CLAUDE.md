@@ -89,3 +89,4 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 - Respostas em português, diretas, com evidência.
 - Mudanças de código pedidas pelo cliente são feitas, sem debate de escopo.
 - Antes de tarefa de tela (front), avisar para usar o modelo indicado.
+- Botões discretos em todo o sistema: desenho e ícone pequenos, sem cobrir o conteúdo; no celular a área de toque continua confortável (36 a 40 px). Referência de espaçamento no celular: o YouTube (vídeo de ponta a ponta, controles sem caixa, botões finos). Vale para tela nova e para tela que for mexida.

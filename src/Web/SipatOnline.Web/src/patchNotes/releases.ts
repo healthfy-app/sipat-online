@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.82.4', date: '30/12/2026', title: 'Vídeo toca em celular com a hora errada',
+    changes: [
+      { kind: 'correcao', text: 'Em celular com a data ou a hora adiantada, o vídeo parava ao tocar em play e dizia que a sessão tinha expirado. Agora toca normalmente.' },
+      { kind: 'correcao', text: 'No celular, o botão grande de play não some mais antes de o vídeo começar.' },
+      { kind: 'melhoria', text: 'No celular, o vídeo ocupa a tela de ponta a ponta, com o nome logo abaixo, botões menores e menos espaço vazio. O botão do chat não cobre mais o “Próximo” ao abrir o vídeo.' },
+      { kind: 'correcao', text: 'No celular, o botão "Tentar novamente" aparece inteiro quando o vídeo não abre.' },
+    ],
+  },
+  {
     version: '1.82.0', date: '30/12/2026', title: 'Tabelas que ordenam por qualquer coluna',
     changes: [
       { kind: 'novo', text: 'A lista de colaboradores, na operação e na empresa, abre por quem concluiu mais, e um clique no título de qualquer coluna (nome, login, unidade, papel, conclusão, status) põe a lista inteira naquela ordem, não só a página.' },
