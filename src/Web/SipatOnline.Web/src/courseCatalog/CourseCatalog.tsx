@@ -131,6 +131,7 @@ export default function CourseCatalog({
           {body ?? <GamesTab busy={isDeleting} gameType={gameType} metrics={gameMetrics} modules={modules} onBackToTypes={() => patchParams({ tipo: null, q: null, assunto: null })}
             onClearFilters={clearFilters} onCreate={() => setDialog({ kind: 'game', module: null, type: gameType?.value })} onDelete={(module) => void removeGame(module)}
             onEdit={(module) => setDialog({ kind: 'game', module })} onMarkRanking={(games, counts) => void markRanking(games, counts)} onPickType={(type) => patchParams({ tipo: type })}
+            onRemake={(start) => setDialog({ kind: 'game', module: null, start })}
             onVersion={(module, level) => void createVersion(module, level)} showGameTypes={showGameTypes} shownModules={shownModules} subjectNames={subjectNames} typeModules={typeModules} />}
         </TabsContent>
       </Tabs>

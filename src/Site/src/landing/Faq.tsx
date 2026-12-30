@@ -17,6 +17,7 @@ const questions = [
   { q: 'Posso usar os vídeos da minha empresa?', a: `Pode, no plano ${planWith.ownVideos}: envie o arquivo (até 20 GB no total) ou cole o link do YouTube ou do Vimeo. Dá para criar jogos com as perguntas da empresa também.` },
   { q: 'Tem legenda, espanhol e Libras?', a: 'Tem. A legenda em português sai da fala do vídeo e a tradução para o espanhol vem em seguida, com componentes de IA aplicada. O vídeo também tem dublagem em espanhol, com voz feminina ou masculina, e a Libras entra no player pelo VLibras, o tradutor do governo.' },
   { q: 'Preciso instalar alguma coisa?', a: 'Não. A plataforma abre no navegador do computador e do celular.' },
+  { q: 'Os jogos usam a câmera?', a: 'Só se a pessoa quiser. Em quatro jogos dá para responder com gestos: os dedos, a cabeça ou a mão. A imagem é lida no próprio aparelho, sem gravar nem enviar, e quem joga no toque ganha os mesmos pontos.' },
   { q: 'Como as pessoas entram?', a: 'Você cadastra pela planilha do RH ou abre o autocadastro pelo link da empresa. Ninguém entra sem alguém liberar.' },
   { q: 'Tem certificado?', a: `Tem. Cada pessoa recebe o certificado em PDF, que fica guardado na plataforma. No ${planWith.brand} e no ${topPlan}, com a cara da empresa.` },
   { q: 'Posso mudar de plano depois?', a: 'Pode. O que é de um plano acima aparece na plataforma com um cadeado e o caminho para mudar.' },

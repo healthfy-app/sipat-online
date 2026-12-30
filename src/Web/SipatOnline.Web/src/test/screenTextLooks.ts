@@ -28,7 +28,7 @@ const notWords = [
   /^\([a-z-]+:/, // a media query
   /\[[\w-]+[\]=^]|:not\(|^\S*:[a-z-]+\(/, // a selector
   /\b(sans-serif|monospace)\b/, // a font
-  /^(-?[\d.]+(px|rem|em|%|vh|vw|m?s)?\s?)+$/, // measures
+  /^((-?[\d.]+|\{\})(px|rem|em|%|vh|vw|m?s)?\s?)+$/, // measures
   /^;|\w=\S*;/, // a cookie
   /^(https?:\/)?\/\S*$|^\S+\.com(\.br)?(\/\S*)?$/, // an address
   /^[a-z]+\/[\w.+-]+$/, // the type of a file
@@ -39,6 +39,7 @@ const notWords = [
 const known: Record<string, string> = {
   'ABCDEFGHJKLMNPQRSTUVWXYZ': 'the letters a made up password takes',
   'noindex, nofollow': 'a word to the search engines',
+  'CPU': 'where the camera is read, a word to MediaPipe',
 };
 
 /** One letter is an initial, a unit or a sign ("15 s", "3º"), unless it is one of the words of one letter Portuguese has. */

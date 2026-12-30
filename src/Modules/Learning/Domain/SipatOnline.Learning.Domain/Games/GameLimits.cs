@@ -31,6 +31,21 @@ public static class GameLimits
     public const int MinimumCards = 3;
     public const int MaximumCards = 20;
 
+    /// <summary>What is read at a glance: the name of a group, and the word missing in a sentence.</summary>
+    public const int MaximumShortLength = 40;
+
+    /// <summary>The groups of "Separa certo", the cards all of them may have, and how many are dealt in one try.</summary>
+    public const int MinimumGroups = 2;
+    public const int MaximumGroups = 4;
+    public const int MaximumGroupCards = 60;
+    public const int DealtCards = 16;
+
+    /// <summary>The letters of a word on a board, how many words are hidden in one square and how many are guessed in one try.</summary>
+    public const int MinimumLetters = 3;
+    public const int MaximumLetters = 12;
+    public const int HiddenWords = 8;
+    public const int GuessedWords = 5;
+
     /// <summary>The games one request puts in a training or a video.</summary>
     public const int MaximumItems = 50;
 

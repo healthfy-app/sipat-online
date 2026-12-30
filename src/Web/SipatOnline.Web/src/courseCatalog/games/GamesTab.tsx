@@ -6,13 +6,14 @@ import GameModulesPanel from './GameModulesPanel';
 import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
 
 /** The games of the library: the kinds of game first, then the games of one kind (or of a search). */
-export default function GamesTab({ showGameTypes, gameType, modules, typeModules, shownModules, subjectNames, metrics: gameMetrics, busy, onPickType, onBackToTypes, onClearFilters, onCreate, onDelete, onEdit, onMarkRanking, onVersion }: {
+export default function GamesTab({ showGameTypes, gameType, modules, typeModules, shownModules, subjectNames, metrics: gameMetrics, busy, onPickType, onBackToTypes, onClearFilters, onCreate, onDelete, onEdit, onMarkRanking, onRemake, onVersion }: {
   showGameTypes: boolean; gameType?: (typeof gameTypeOptions)[number];
   modules: GameModule[]; typeModules: GameModule[]; shownModules: GameModule[];
   subjectNames: Map<string, string[]>; metrics?: ReadonlyMap<string, LibraryGameMetric>; busy: boolean;
   onPickType: (type: GamificationGameType) => void; onBackToTypes: () => void; onClearFilters: () => void; onCreate: () => void;
   onDelete: (module: GameModule) => void; onEdit: (module: GameModule) => void;
   onMarkRanking: (games: GameModule[], counts: boolean) => void; onVersion: (module: GameModule, level: GameDifficulty) => void;
+  onRemake: (start: GameModule) => void;
 }) {
   const rankedShown = shownModules.filter(module => module.countsForRanking).length;
   return (
@@ -50,6 +51,7 @@ export default function GamesTab({ showGameTypes, gameType, modules, typeModules
           onCreate={onCreate}
           onDelete={onDelete}
           onEdit={onEdit}
+          onRemake={onRemake}
           onToggleRanking={(module) => onMarkRanking([module], !module.countsForRanking)}
           onVersion={onVersion}
           ownerLabel={(module) => module.companyName}

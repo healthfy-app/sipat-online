@@ -35,13 +35,14 @@ export default function CatalogDialogs({ dialog, categories, subjects, gameSubje
           <GameModuleForm
             initialType={dialog.type}
             module={dialog.module}
+            start={dialog.start}
             onBusyChange={setDialogBusy}
             onCancel={onClose}
             onSaved={async (message) => {
               onClose();
               await onGameSaved(message);
             }}
-            subjectIds={dialog.module ? gameSubjects.get(dialog.module.id) ?? [] : []}
+            subjectIds={gameSubjects.get((dialog.module ?? dialog.start)?.id ?? '') ?? []}
             subjects={subjects}
           />
         </Dialog>

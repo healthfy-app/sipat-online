@@ -1,4 +1,4 @@
-import { CircleHelp, Layers, ListOrdered, Puzzle, Route, ScanSearch, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { CircleHelp, Layers, Lightbulb, ListOrdered, PackageOpen, Puzzle, Route, ScanSearch, Scissors, ShieldAlert, TextCursorInput, TextSearch, type LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import type { GameModule, GamificationGameType } from '@/api';
 import { pluralize } from '@/courseEditor/courseFormat';
@@ -15,6 +15,11 @@ export const gameTypeLook: Record<GamificationGameType, { icon: LucideIcon; warm
   Memory: { icon: Layers, warm: false, short: 'Achar os pares que combinam.' },
   Scenario: { icon: Route, warm: true, short: 'Escolher a melhor atitude numa situação.' },
   Ordering: { icon: ListOrdered, warm: false, short: 'Pôr os passos na ordem certa.' },
+  RiskCut: { icon: Scissors, warm: true, short: 'Cortar os riscos e deixar passar o que é seguro.' },
+  Sorting: { icon: PackageOpen, warm: false, short: 'Levar cada carta para a caixa certa.' },
+  FillGap: { icon: TextCursorInput, warm: false, short: 'Pôr na frase a palavra que falta.' },
+  WordSearch: { icon: TextSearch, warm: false, short: 'Achar palavras escondidas entre as letras.' },
+  SecretWord: { icon: Lightbulb, warm: false, short: 'Descobrir a palavra letra por letra, pela dica.' },
 };
 
 /** The picture of a kind of game, in its tone. */

@@ -20,6 +20,7 @@ export default function GameModulesPanel({
   canChange = () => true,
   onDuplicate,
   onVersion,
+  onRemake,
   onToggleRanking,
   metrics,
   ownerLabel = () => null,
@@ -40,6 +41,8 @@ export default function GameModulesPanel({
   onDuplicate?: (module: GameModule) => void;
   /** Makes the same game at another level, beside this one. */
   onVersion?: (module: GameModule, level: GameDifficulty) => void;
+  /** Starts a new game of another kind with what this one has. */
+  onRemake?: (start: GameModule) => void;
   /** How each game goes with the participants (who played, stars, likes), by game; absent, the rows do not say. */
   metrics?: ReadonlyMap<string, LibraryGameMetric>;
   /** Turns "Vale para o ranking" on or off for a game, from its row (offered on the games that can be changed). */
@@ -59,7 +62,7 @@ export default function GameModulesPanel({
       ) : (
         <ul className={cn('m-0 grid list-none overflow-hidden rounded-lg bg-card p-0 shadow-card', cascade)}>
           {modules.map((module) => <GameModuleRow busy={busy} canChange={canChange(module)} key={module.id} metric={metrics?.get(module.id)} module={module} onDelete={onDelete} onDuplicate={onDuplicate}
-            onEdit={onEdit} onTest={setTesting} onToggleRanking={onToggleRanking} onVersion={onVersion} owner={ownerLabel(module)} showType={showType} subjects={(subjectNames.get(module.id) ?? []).join(', ')} />)}
+            onEdit={onEdit} onRemake={onRemake} onTest={setTesting} onToggleRanking={onToggleRanking} onVersion={onVersion} owner={ownerLabel(module)} showType={showType} subjects={(subjectNames.get(module.id) ?? []).join(', ')} />)}
         </ul>
       )}
       {testing && <GameStage label={testing.title} onClose={() => setTesting(null)}>

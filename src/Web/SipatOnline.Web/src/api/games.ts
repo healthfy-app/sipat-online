@@ -1,7 +1,8 @@
 import { editorBase } from './catalog';
 import { request, requestJson, trainingEditor } from './http';
 
-export type GamificationGameType = 'Quiz' | 'RiskSpotting' | 'Puzzle' | 'Memory' | 'Scenario' | 'Ordering' | 'SafeOrRisky';
+export type GamificationGameType = 'Quiz' | 'RiskSpotting' | 'Puzzle' | 'Memory' | 'Scenario' | 'Ordering' | 'SafeOrRisky'
+  | 'Sorting' | 'FillGap' | 'WordSearch' | 'SecretWord' | 'RiskCut';
 
 /** How hard a game plays; medium is how every game was before the levels. */
 export type GameDifficulty = 'Easy' | 'Medium' | 'Hard';
@@ -36,12 +37,17 @@ export interface GameModule {
 export interface GameContent {
   imageUrl: string | null;
   items: string[] | null;
-  pairs: { first: string; second: string }[] | null;
+  /** In the memory game, a pair with a picture shows it on the first card and the text on the other. */
+  pairs: { first: string; second: string; imageUrl?: string | null }[] | null;
   risks: { label: string; x: number; y: number; width: number; height: number }[] | null;
   columns: number;
-  /** Seguro ou arriscado: situations the participant judges. */
+  /** Seguro ou arriscado and Corta o risco: situations the participant judges. */
   cards?: GameCard[] | null;
+  /** Separa certo: the groups, each with its cards. */
+  groups?: GameGroup[] | null;
 }
+
+export interface GameGroup { label: string; items: string[] }
 
 export interface GameCard { text: string; safe: boolean; explanation: string | null; number?: number | null }
 
