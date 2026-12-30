@@ -1,35 +1,39 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { findCalendarCompanies, getCalendarCompany, type CalendarChoice } from '@/api';
+import { findCalendarCompanies, getCalendarCompany, getCalendarPeriods, type CalendarChoice } from '@/api';
 import { brasiliaToday } from '@/access/dates';
-import { cn } from '@/lib/utils';
 import { ErrorNote } from '@/components/ui/note';
 import { Page, PageContent } from '@/components/ui/page';
+import { usePageSize } from '@/components/ui/pagination';
+import { latestOnly } from '@/lib/latestOnly';
 import { useDebounced } from '@/lib/useDebounced';
+import { useResetOn } from '@/lib/useResetOn';
 import { CalendarHero } from './CalendarHero';
 import { CalendarToolbar, type ToolbarActions } from './CalendarToolbar';
-import { dayBeside, dayToShow } from './calendarModel';
+import { dayToShow } from './calendarModel';
 import { askOf, paramsOf, type Ask } from './calendarView';
-import { CompanyPanel } from './CompanyPanel';
-import { DayPanel } from './DayPanel';
-import { MonthGrid } from './MonthGrid';
+import { CompaniesTimeline } from './CompaniesTimeline';
+import { CompanyTimeline } from './CompanyTimeline';
+import { MonthBoard } from './MonthBoard';
 import { MonthList } from './MonthList';
 import { monthOf } from './months';
-import { SearchPanel } from './SearchPanel';
-import { SidePanel } from './SidePanel';
-import { useCalendarData } from './useCalendarData';
+import { useCalendarData, type Handed } from './useCalendarData';
+import { useCalendarPeriods } from './useCalendarPeriods';
 import { YearStrip } from './YearStrip';
 
 /**
- * The operation's calendar of trainings, made to be read the same with five companies and with a thousand: the year in
- * twelve bars, the month in days that say how many companies are in training, and beside it who they are on the day
- * chosen. A company found by its name, or chosen from a day, stays alone on the calendar until it is left.
+ * The operation's calendar of trainings, made to be read the same with five companies and with a thousand. Over it, the
+ * year in twelve bars. Under them, the month in one of three ways: the timeline, with a line for each company from the day
+ * it comes to the calendar to the day it leaves it; the month in weeks, whose days say how many companies are in training,
+ * with who they are beside it; and the list of trainings. A company found by its name, or chosen from a line or a day,
+ * stays alone on the calendar until it is left.
  *
- * What is shown is in the address, so a view can be linked to and survives a reload. The calendar reads only numbers, a
- * year at a time: the names come with the day, the company or the list that is opened.
+ * What is shown is in the address, so a view can be linked to and survives a reload. The calendar reads numbers a year at
+ * a time, and names only for what is on the screen: a page of the lines, a day, a company, the list.
  *
- * On a computer the month and its panel fit the window, whatever its height: the page does not scroll, the names of a
- * full day do, inside the panel. On a phone the panel is under the month, and choosing a day takes the page to it.
+ * On a computer the month with its panel fits the window, whatever its height, and the page does not scroll. The timeline
+ * is as long as its lines: the page scrolls, with the days of the month kept at the top. On a phone everything is one
+ * under the other.
  */
 export default function SipatCalendarPage() {
   const [params, setParams] = useSearchParams();
@@ -37,86 +41,116 @@ export default function SipatCalendarPage() {
   const [choice, setChoice] = useState<CalendarChoice>({ drafts: true, demos: false });
   const [typed, setTyped] = useState('');
   const search = useDebounced(typed.trim());
+  const [page, setPage] = useState(0);
+  const [size, setSize] = usePageSize();
+  const [handed, setHanded] = useState<Handed | null>(null);
+  const [seeking, setSeeking] = useState(false);
+  const [seeks] = useState(latestOnly);
+  useEffect(() => seeks.forget, [seeks]);
 
-  const side = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  // what is asked now, for what is answered later: a company that comes after the month was changed stays in that month
+  const asked = useRef(ask);
+  useEffect(() => { asked.current = ask; }, [ask]);
 
   const current = monthOf(brasiliaToday());
   const month = ask.month ?? current;
   const alone = ask.company !== null;
-  const { lastYear, numbers, behind, down, load, company, companyDown, loadCompany, today, bars } = useCalendarData(month, ask.company, choice);
+  const { lastYear, numbers, behind, down, load, company, companyDown, loadCompany, today, bars } = useCalendarData(month, ask.company, choice, handed);
+  useResetOn([month, choice, search, size], () => setPage(0));
 
-  // what was clicked to choose a company, or to leave it, went away with its panel: the title of the new one takes the focus
+  // the lines of the companies, which the timeline is made of
+  const onTimeline = ask.view === 'timeline';
+  const lines = useCalendarPeriods({ month, choice, search, offset: page * size, limit: size }, onTimeline && !alone);
+
+  // what was clicked to choose a company, or to leave it, went away with what it was in: the title of what came takes the focus
   const focused = useRef(ask.company);
   useEffect(() => {
     if (focused.current === ask.company) return;
     focused.current = ask.company;
-    if (document.activeElement === document.body) side.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) stage.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [ask.company]);
 
   /** The current month is the plain address: asking for it by name is the same as asking for nothing. */
   const go = (next: Partial<Ask>) => {
-    const wanted = { ...ask, ...next };
-    setParams(paramsOf({ ...wanted, month: wanted.month === current ? null : wanted.month }), { replace: true });
+    const to = { ...asked.current, ...next };
+    asked.current = to;
+    setParams(paramsOf({ ...to, month: to.month === current ? null : to.month }), { replace: true });
   };
-  const goToMonth = (wanted: string | null) => go({ month: wanted, day: null });
+  const goToMonth = (to: string | null) => go({ month: to, day: null });
   const openDay = (day: string) => {
     setTyped('');
-    go({ month: monthOf(day), day, company: null });
-    // on a phone what the day has is under the calendar: the page goes to it, at once, as drawing the day stops a smooth way there
-    window.requestAnimationFrame(() => {
-      const under = side.current;
-      if (under && under.getBoundingClientRect().top > window.innerHeight - 160) under.scrollIntoView({ behavior: 'instant', block: 'start' });
-    });
+    go({ month: monthOf(day), day, company: null, view: 'month' });
   };
-  /** A company found by its name may have nothing in the month on the screen: the calendar goes to where it has. */
-  const findCompany = async (id: string) => {
+  /**
+   * A company takes the calendar once what it has is in hand: until then the screen stays as it is, so nothing is emptied
+   * on the way, and the company is read only once. One found by its name may have nothing in the month on the screen: the
+   * calendar goes to where it has.
+   */
+  const chooseCompany = async (id: string, byName = false) => {
+    const stillWanted = seeks.ask();
+    setSeeking(true);
+    const detail = await getCalendarCompany(id, choice).catch(() => null);
+    if (!stillWanted()) return;
+    setSeeking(false);
     setTyped('');
-    const day = await getCalendarCompany(id).then(found => dayToShow(found.trainings, today), () => null);
+    if (detail) setHanded({ detail, choice });
+    const day = byName && detail ? dayToShow(detail.trainings, today) : null;
     go({ company: id, day: null, ...(day ? { month: monthOf(day) } : {}) });
   };
-  /** Enter chooses the first company the search finds, also when it is pressed before the companies are on the screen. */
+  /**
+   * Enter chooses the first company the search finds, also when it is pressed before the companies are on the screen. On
+   * the timeline that is the first of the lines the name leaves in the month, which is the one seen, and the calendar
+   * stays in the month; with no line of that name in it, it is the first there is in the whole calendar.
+   */
   const chooseFirst = async () => {
-    const [first] = await findCalendarCompanies(typed.trim()).then(found => found.companies, () => []);
-    if (first) await findCompany(first.id);
+    const name = typed.trim();
+    if (onTimeline) {
+      const seen = lines.searched === name && !lines.behind ? lines.periods?.companies : null;
+      const [line] = seen ?? await getCalendarPeriods(month, choice, { offset: 0, limit: 1, search: name }).then(found => found.companies, () => []);
+      if (line) return chooseCompany(line.company.id);
+    }
+    const [first] = await findCalendarCompanies(name, choice).then(found => found.companies, () => []);
+    if (first) await chooseCompany(first.id, true);
   };
+  const leave = () => go({ company: null });
   const actions: ToolbarActions = {
     onMonth: goToMonth,
     onSearch: setTyped,
     // in the list there is nobody to choose: the search only filters it
-    onEnter: () => { if (!ask.list) void chooseFirst(); },
-    onLeave: () => go({ company: null }),
-    onList: list => go({ list }),
+    onEnter: () => { if (ask.view !== 'list') void chooseFirst(); },
+    onLeave: leave,
+    onView: view => go({ view }),
     onDrafts: drafts => setChoice(was => ({ ...was, drafts })),
     onDemos: demos => setChoice(was => ({ ...was, demos })),
   };
 
-  const chosen = dayBeside(month, ask.day, today, numbers);
-
-  const panel = () => {
-    if (search) return <SearchPanel onCompany={id => void findCompany(id)} search={search} />;
-    if (alone) return <CompanyPanel detail={company} down={companyDown} onDay={day => goToMonth(monthOf(day))} onLeave={actions.onLeave} onRetry={loadCompany} />;
-    if (chosen) return <DayPanel choice={choice} day={chosen} onCompany={id => go({ company: id, day: null, month })} onDay={openDay} today={today} year={numbers} />;
-    return <SidePanel note="Escolha um dia para ver as empresas." title="Dia" />;
+  const view = () => {
+    if (ask.view === 'month') {
+      return (
+        <MonthBoard alone={alone ? { detail: company, down: companyDown, onRetry: loadCompany, onLeave: leave } : null} behind={(behind && numbers !== null) || seeking} choice={choice} day={ask.day}
+          month={month} onCompany={(id, byName) => void chooseCompany(id, byName)}
+          onMonth={goToMonth} onOpen={openDay} search={search} today={today} year={numbers} />
+      );
+    }
+    if (alone) return <CompanyTimeline behind={seeking} detail={company} down={companyDown} month={month} onLeave={leave} onMonth={goToMonth} onRetry={loadCompany} today={today} />;
+    return (
+      <CompaniesTimeline behind={lines.behind || seeking} down={lines.down} month={month} onCompany={id => void chooseCompany(id)} onMonth={goToMonth} onRetry={lines.load}
+        paging={{ page, size, onPage: setPage, onSize: setSize }} periods={lines.periods} search={search} today={today} year={lastYear} />
+    );
   };
 
   return (
     <PageContent>
       <Page className="short:gap-3">
         <CalendarHero behind={behind} year={lastYear}>
-          <CalendarToolbar actions={actions} alone={alone} chosen={company?.company ?? null} demos={lastYear?.hasDemos ? choice.demos : null} drafts={choice.drafts} isCurrent={month === current} list={ask.list} month={month} search={typed} />
+          <CalendarToolbar actions={actions} alone={alone} chosen={company?.company ?? null} demos={lastYear?.hasDemos ? choice.demos : null} drafts={choice.drafts} isCurrent={month === current} month={month} search={typed} view={ask.view} />
         </CalendarHero>
         <ErrorNote retry={load}>{down}</ErrorNote>
         <YearStrip alone={alone} counts={bars} month={month} onMonth={goToMonth} year={month.slice(0, 4)} />
-        {ask.list
+        {ask.view === 'list'
           ? <MonthList choice={choice} company={ask.company} month={month} search={search} />
-          : <div className="@container">
-            <div className="grid items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_22rem] @min-[860px]:items-stretch">
-              <MonthGrid behind={behind && numbers !== null} chosen={alone ? null : chosen} company={alone ? company : null} month={month} onOpen={openDay} onSeek={day => goToMonth(monthOf(day))} today={today} year={alone ? null : numbers} />
-              <div className={cn('relative min-w-0 scroll-mt-20', search && '@max-[860px]:order-first')} ref={side}>
-                <div className="@min-[860px]:absolute @min-[860px]:inset-0 @min-[860px]:flex @min-[860px]:flex-col">{panel()}</div>
-              </div>
-            </div>
-          </div>}
+          : <div className="@container" ref={stage}>{view()}</div>}
       </Page>
     </PageContent>
   );

@@ -44,16 +44,36 @@ export interface CalendarYear {
 /** Who is in training on a day. `onlyOpen` counts the other companies, with a training open and none held on it. */
 export interface CalendarDayDetail { day: string; companies: CalendarCompany[]; trainings: CalendarTraining[]; onlyOpen: number }
 
-/** One company with every training it has, of any year. */
+/** One company with every training it has, of any year: without its drafts when the calendar does not show them. */
 export interface CalendarCompanyDetail { company: CalendarCompany; trainings: CalendarTraining[] }
 
 /** The first companies a search found, and how many it found in all. */
 export interface FoundCalendarCompanies { companies: CalendarCompany[]; total: number }
+
+/** From a day to another, both of them in it (yyyy-MM-dd). */
+export interface CalendarStretch { first: string; last: string }
+
+/**
+ * A company as a line of a month. `held` are the days of the month it has training on. `stretches` are the times it is on
+ * the calendar for, whole: one may have started before the month, or end after it, at the last day a training can be taken
+ * or at the day the company closes. `isOut` is false while everything it has there is a draft.
+ */
+export interface CalendarPeriod { company: CalendarCompany; trainings: number; isOut: boolean; held: string[]; stretches: CalendarStretch[] }
+
+/** A month by company: a page of its lines, who has training in it first, and how many companies it has in all. */
+export interface CalendarPeriods { today: string; from: string; to: string; total: number; offset: number; limit: number; companies: CalendarPeriod[] }
 
 const calendarAt = '/api/platform/sipat-calendar';
 const choiceOf = ({ drafts, demos }: CalendarChoice) => `drafts=${drafts}&demos=${demos}`;
 
 export const getCalendarYear = (year: number, choice: CalendarChoice) => requestJson<CalendarYear>(`${calendarAt}/years/${year}?${choiceOf(choice)}`);
 export const getCalendarDay = (day: string, choice: CalendarChoice) => requestJson<CalendarDayDetail>(`${calendarAt}/days/${day}?${choiceOf(choice)}`);
-export const getCalendarCompany = (id: string) => requestJson<CalendarCompanyDetail>(`${calendarAt}/companies/${encodeURIComponent(id)}`);
-export const findCalendarCompanies = (search: string) => requestJson<FoundCalendarCompanies>(`${calendarAt}/companies?search=${encodeURIComponent(search)}`);
+export const getCalendarCompany = (id: string, choice: CalendarChoice) => requestJson<CalendarCompanyDetail>(`${calendarAt}/companies/${encodeURIComponent(id)}?${choiceOf(choice)}`);
+export const findCalendarCompanies = (search: string, choice: CalendarChoice) =>
+  requestJson<FoundCalendarCompanies>(`${calendarAt}/companies?search=${encodeURIComponent(search)}&${choiceOf(choice)}`);
+
+/** `month` is yyyy-MM. The lines come a page at a time: `offset` is where the page starts, and `limit` how many it has, 100 at most. */
+export function getCalendarPeriods(month: string, choice: CalendarChoice, page: { offset: number; limit: number; search?: string }): Promise<CalendarPeriods> {
+  const search = page.search ? `&search=${encodeURIComponent(page.search)}` : '';
+  return requestJson<CalendarPeriods>(`${calendarAt}/months/${month}-01/companies?${choiceOf(choice)}&offset=${page.offset}&limit=${page.limit}${search}`);
+}

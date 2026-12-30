@@ -1,4 +1,4 @@
-import type { CalendarCompany, CalendarTraining, CalendarYear, SipatCalendar } from '@/api';
+import type { CalendarCompany, CalendarPeriod, CalendarPeriods, CalendarTraining, CalendarYear, SipatCalendar } from '@/api';
 
 /*
  * The operation's calendar as the server says it, for the tests: only what a test is about is written in it.
@@ -17,6 +17,16 @@ export const calendarTraining = (id: string, companyId: string, firstDay: string
 /** The answer for December 2026 to February 2027, read on 28/12/2026. */
 export const sipatCalendar = (companies: CalendarCompany[], trainings: CalendarTraining[]): SipatCalendar => ({
   today: '2026-12-28', from: '2026-12-01', to: '2027-02-28', companies, trainings,
+});
+
+/** A company as a line of a month: out, with one training, on the calendar from its first day of training to `last`, unless told. */
+export const calendarPeriod = (company: CalendarCompany, held: string[], last: string, over: Partial<CalendarPeriod> = {}): CalendarPeriod => ({
+  company, trainings: 1, isOut: true, held, stretches: [{ first: held[0], last }], ...over,
+});
+
+/** The first page of the lines of a month, read on 28/12/2026, with every company of the month in it, unless told. */
+export const calendarPeriods = (month: string, companies: CalendarPeriod[], over: Partial<CalendarPeriods> = {}): CalendarPeriods => ({
+  today: '2026-12-28', from: `${month}-01`, to: `${month}-28`, total: companies.length, offset: 0, limit: 100, companies, ...over,
 });
 
 /** A year in numbers, read on 28/12/2026: how many companies are in training on each day told. */
