@@ -7,6 +7,7 @@ using SipatOnline.IntegrationTests.Support;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Domain.Entries;
 using SipatOnline.Tenancy.Domain.Orders;
 using SipatOnline.Tenancy.Domain.Quotes;
@@ -111,7 +112,7 @@ public sealed class OperationListsTests
             Mail(SiteMailKind.QuoteRequested, sent), Mail(SiteMailKind.QuoteRequested, downloaded));
         await db.SaveChangesAsync();
 
-        var listed = await new EfQuoteRequestStore(db).PageAsync(null, new PageRequest(0, 10), CancellationToken.None);
+        var listed = await new EfQuoteRequestStore(db).PageAsync(null, new PageRequest(0, 10), ReadQuoteRequestPageQuery.Newest, CancellationToken.None);
 
         Assert.Equal(
             [(sent.Id, "email"), (waiting.Id, "email"), (givenUp.Id, "email-held"), (held.Id, "email-held"), (downloaded.Id, "pdf")],

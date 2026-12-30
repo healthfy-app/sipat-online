@@ -1,13 +1,14 @@
 import { FileDown, Mail } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { listQuoteRequests, type QuoteRequestPage } from '@/api';
+import { listQuoteRequests, type QuoteColumn, type QuoteRequestPage } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortHead, useSort } from '@/components/ui/sort';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { money } from './format';
@@ -24,8 +25,11 @@ const failed = () => 'Não foi possível carregar os pedidos de orçamento.';
 export function QuoteRequestsTab() {
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), 300);
+  // it opens by the newest; a title asks the server for another order of the whole list, from its first page
+  const sort = useSort<QuoteColumn>('when', 'descending', key => (key === 'when' || key === 'value' ? 'descending' : 'ascending'));
+  const descending = sort.direction === 'descending';
   const read = useCallback((part: { offset: number; limit: number }) =>
-    listQuoteRequests({ ...part, search }).then((found): QuoteRequestPage & { search: string } => ({ ...found, search })), [search]);
+    listQuoteRequests({ ...part, search, sort: sort.key, descending }).then((found): QuoteRequestPage & { search: string } => ({ ...found, search })), [search, sort.key, descending]);
   const { answer, behind, down, busy, page, setPage, size, setSize } = useServerPage(read, failed);
 
   if (!answer) return down ? <EmptyState title={down} /> : <LoadingState>Carregando os pedidos de orçamento...</LoadingState>;
@@ -56,12 +60,12 @@ export function QuoteRequestsTab() {
           <div><Table panel aria-label="Pedidos de orçamento">
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">Quando</TableHead>
-                <TableHead scope="col">Quem pediu</TableHead>
-                <TableHead className="max-md:hidden" scope="col">Empresa</TableHead>
-                <TableHead scope="col">Plano</TableHead>
-                <TableHead className="text-right" scope="col">Valor</TableHead>
-                <TableHead className="max-lg:hidden" scope="col">Como saiu</TableHead>
+                <SortHead column="when" sort={sort}>Quando</SortHead>
+                <SortHead column="name" sort={sort}>Quem pediu</SortHead>
+                <SortHead className="max-md:hidden" column="company" sort={sort}>Empresa</SortHead>
+                <SortHead column="plan" sort={sort}>Plano</SortHead>
+                <SortHead className="text-right" column="value" sort={sort}>Valor</SortHead>
+                <SortHead className="max-lg:hidden" column="delivery" sort={sort}>Como saiu</SortHead>
               </TableRow>
             </TableHeader>
             <TableBody>

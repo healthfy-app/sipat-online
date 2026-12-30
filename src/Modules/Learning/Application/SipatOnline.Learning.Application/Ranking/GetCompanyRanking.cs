@@ -20,7 +20,9 @@ public sealed class GetCompanyRanking(ITenantContext tenant, IRankingBoards boar
         var within = inScope.Where(player => query.SectorId is null || player.SectorId == query.SectorId).ToArray();
         // the whole company is already in order; a part of it is put in order here
         var ranked = within.Length == board.Players.Count ? board.Ranked : RankingOrder.Rank(within);
-        var found = Named(ranked, query.Search?.Trim());
+        // a column that is not of the list leaves it in the order of the dispute
+        var order = RankingListOrder.ByPosition.Or(query.Sort, query.Descending) ?? RankingListOrder.ByPosition;
+        var found = RankingListOrder.Put(Named(ranked, query.Search?.Trim()), board, order);
         var page = found.Skip(Math.Max(0, query.Skip ?? 0)).Take(Math.Clamp(query.Take ?? PageSize, 1, LongestPage));
         return Result<CompanyRanking>.Success(new CompanyRanking(within.Length, within.Count(player => player.HasPlayed), ranked.Count,
             within.Sum(player => player.Games), within.Sum(player => player.Stars), within.Sum(player => player.Points),

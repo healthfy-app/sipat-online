@@ -22,8 +22,12 @@ export interface QuoteRequestPage {
 }
 
 /** The newest quotes of the site first, for the operation; `search` looks in the name, the e-mail, the company, the number and the CNPJ. */
-export function listQuoteRequests({ offset, limit, search }: { offset: number; limit: number; search?: string }) {
+/** The columns the list of quotes is put in order by, on the server. */
+export type QuoteColumn = 'when' | 'name' | 'company' | 'plan' | 'value' | 'delivery';
+
+export function listQuoteRequests({ offset, limit, search, sort, descending }: { offset: number; limit: number; search?: string; sort?: QuoteColumn; descending?: boolean }) {
   const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
   if (search) query.set('search', search);
+  if (sort) { query.set('sort', sort); query.set('descending', String(descending ?? false)); }
   return requestJson<QuoteRequestPage>(`/api/platform/quote-requests?${query}`);
 }

@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'novo', text: 'A lista de colaboradores, na operação e na empresa, abre por quem concluiu mais, e um clique no título de qualquer coluna (nome, login, unidade, papel, conclusão, status) põe a lista inteira naquela ordem, não só a página.' },
       { kind: 'melhoria', text: 'As outras tabelas seguem o mesmo padrão de título clicável: comentários por empresa, quadro por unidade da Visão geral, ranking por unidade e por setor, treinamentos do parceiro, vídeos que mais travam, superusuários e a tabela mês a mês do Financeiro.' },
+      { kind: 'melhoria', text: 'Pedidos de orçamento, pessoas das empresas do parceiro, certificados por colaborador e ranking de pessoas também ordenam pelo título da coluna, na lista inteira.' },
     ],
   },
   {

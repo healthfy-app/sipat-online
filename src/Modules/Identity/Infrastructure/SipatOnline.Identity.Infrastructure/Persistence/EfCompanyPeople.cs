@@ -50,8 +50,15 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
         }
 
         var total = await people.CountAsync(cancellationToken);
-        var found = await people.OrderBy(user => user.DisplayName).ThenBy(user => user.EmployeeIdentifier).ThenBy(user => user.Id)
-            .Skip(search.Skip).Take(search.Take)
+        var picked = search.By == PeopleColumn.Unit ? await ByUnitAsync(people, search, cancellationToken) : null;
+        var stretch = picked is null
+            ? (search.By == PeopleColumn.Status
+                ? search.Descending ? people.OrderByDescending(user => user.IsActive) : people.OrderBy(user => user.IsActive)
+                : search.Descending ? people.OrderByDescending(user => user.DisplayName) : people.OrderBy(user => user.DisplayName))
+                .ThenBy(user => user.DisplayName).ThenBy(user => user.EmployeeIdentifier).ThenBy(user => user.Id)
+                .Skip(search.Skip).Take(search.Take)
+            : people.Where(user => picked.Contains(user.Id));
+        var found = await stretch
             .Select(user => new
             {
                 user.Id,
@@ -63,10 +70,33 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
                 IsAdministrator = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Administrator)),
             })
             .ToListAsync(cancellationToken);
+        if (picked is not null) found = [.. found.OrderBy(person => Array.IndexOf(picked, person.Id))];
         var unitIds = found.Where(person => person.UnitId != null).Select(person => person.UnitId!.Value).Distinct().ToArray();
-        var units = await db.CompanyUnits.AcrossCompanies().Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
+        var units = await UnitNamesAsync(unitIds, cancellationToken);
 
         return new PeopleFound(total, [.. found.Select(person => new CompanyPerson(person.Id, person.DisplayName, person.EmployeeIdentifier, person.Company,
             person.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, person.IsAdministrator, person.IsActive))]);
+    }
+
+    /// <summary>The names of these units, of whichever company: only the units of the people asked for get here.</summary>
+    private Task<Dictionary<Guid, string>> UnitNamesAsync(Guid[] unitIds, CancellationToken cancellationToken) =>
+        db.CompanyUnits.AcrossCompanies().Where(unit => unitIds.Contains(unit.Id)).NamesAsync(cancellationToken);
+
+    /// <summary>
+    /// The stretch wanted of these people by the name of their unit, who has none last. The units have a company filter that
+    /// cannot be put off inside a query of the accounts, so the order is made here and only the stretch is read in full.
+    /// </summary>
+    private async Task<Guid[]> ByUnitAsync(IQueryable<PlatformIdentityUser> people, PeopleSearch search, CancellationToken cancellationToken)
+    {
+        var placed = await people.Select(user => new { user.Id, user.UnitId, user.DisplayName }).ToListAsync(cancellationToken);
+        var unitIds = placed.Where(person => person.UnitId != null).Select(person => person.UnitId!.Value).Distinct().ToArray();
+        var names = await UnitNamesAsync(unitIds, cancellationToken);
+        var named = placed.Select(person => (person.Id, person.DisplayName, Unit: person.UnitId is { } unit ? names.GetValueOrDefault(unit) : null)).ToArray();
+        var without = named.OrderBy(person => person.Unit is null);
+        var byUnit = search.Descending
+            ? without.ThenByDescending(person => person.Unit, StringComparer.OrdinalIgnoreCase)
+            : without.ThenBy(person => person.Unit, StringComparer.OrdinalIgnoreCase);
+        return [.. byUnit.ThenBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(person => person.Id)
+            .Skip(search.Skip).Take(search.Take).Select(person => person.Id)];
     }
 }

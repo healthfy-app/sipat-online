@@ -1,6 +1,7 @@
 import { Download, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { downloadCertificatesZip, listCertificatePeople, type CertificatePeople, type PersonCertificate } from '@/api';
+import { downloadCertificatesZip, listCertificatePeople, type CertificatePeople, type CertificatePeopleColumn, type PersonCertificate } from '@/api';
+import { useSort } from '@/components/ui/sort';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
@@ -32,18 +33,21 @@ export default function CertificatesRepositoryPage() {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [zipping, setZipping] = useState(false);
   const cache = useRef(new Map<string, PersonCertificate[]>());
+  // by name unless a title asks the server for another order of the whole list
+  const sort = useSort<CertificatePeopleColumn>('name', 'ascending', key => (key === 'count' || key === 'latest' ? 'descending' : 'ascending'));
+  const descending = sort.direction === 'descending';
 
   // the filters a page belongs to: a "Mostrar mais" that arrives after they changed is dropped
   const filters = useRef('');
 
   useEffect(() => {
     const controller = new AbortController();
-    filters.current = `${place}|${training}|${settled}`;
+    filters.current = `${place}|${training}|${settled}|${sort.key}|${descending}`;
     setLoading(true);
     setError('');
     setOpen(new Set());
     cache.current = new Map();
-    listCertificatePeople(place, { training, search: settled }, controller.signal).then(
+    listCertificatePeople(place, { training, search: settled, sort: sort.key, descending }, controller.signal).then(
       found => {
         setPage(found);
         // the first page carries the trainings of the place, whatever the search and the training chosen
@@ -52,13 +56,13 @@ export default function CertificatesRepositoryPage() {
       },
       failure => { if (!controller.signal.aborted) { setError(getErrorMessage(failure)); setLoading(false); } });
     return () => controller.abort();
-  }, [place, training, settled]);
+  }, [place, training, settled, sort.key, descending]);
 
   function loadMore() {
     if (!page) return;
     const asked = filters.current;
     setLoadingMore(true);
-    listCertificatePeople(place, { training, search: settled, skip: page.people.length }).then(
+    listCertificatePeople(place, { training, search: settled, skip: page.people.length, sort: sort.key, descending }).then(
       next => {
         if (asked === filters.current) setPage(previous => previous && { ...previous, people: [...previous.people, ...next.people], more: next.more });
       },
@@ -110,7 +114,7 @@ export default function CertificatesRepositoryPage() {
           </div>
           {page.total === 0
             ? <EmptyState description="Tente outro nome ou outro treinamento." title="Ninguém encontrado" />
-            : <CertificatePeopleTable cache={cache.current} loading={loading} onToggle={toggle} open={open} page={page} training={training} />}
+            : <CertificatePeopleTable cache={cache.current} loading={loading} onToggle={toggle} open={open} page={page} sort={sort} training={training} />}
           {page.more && <Button className="justify-self-center" disabled={loadingMore} onClick={loadMore} variant="outline">
             {loadingMore ? 'Carregando...' : `Mostrar mais (${page.total - page.people.length} ${page.total - page.people.length === 1 ? 'pessoa' : 'pessoas'})`}
           </Button>}

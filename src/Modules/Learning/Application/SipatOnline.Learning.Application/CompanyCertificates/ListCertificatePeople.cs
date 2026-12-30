@@ -16,6 +16,6 @@ public sealed class ListCertificatePeople(LearningActor actor, ICompanyReach com
         if (!company.IsSuccess) return company.Error;
         var reached = query.Filter with { Scope = (await companyReach.CurrentAsync(cancellationToken)).Narrow(query.Filter.Scope) };
         return Result<CertificatePeople>.Success(
-            await certificates.PeopleAsync(company.Value.Value, reached, Math.Max(0, query.Skip), cancellationToken));
+            await certificates.PeopleAsync(company.Value.Value, reached, query.Order, Math.Max(0, query.Skip), cancellationToken));
     }
 }

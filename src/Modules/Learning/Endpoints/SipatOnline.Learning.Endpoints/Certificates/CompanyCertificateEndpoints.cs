@@ -29,10 +29,12 @@ public static class CompanyCertificateEndpoints
                 Guid? training,
                 string? search,
                 int? skip,
+                string? sort,
+                bool? descending,
                 IUseCase<CertificatePeopleQuery, CertificatePeople> listPeople,
                 CancellationToken cancellationToken) =>
             (await listPeople.HandleAsync(new CertificatePeopleQuery(
-                    new CertificateFilter(PeopleScope.Asked(unitId, unplaced), training, search), skip ?? 0), cancellationToken))
+                    new CertificateFilter(PeopleScope.Asked(unitId, unplaced), training, search), skip ?? 0, sort, descending), cancellationToken))
                 .ToHttp(page => TypedResults.Ok(page)));
 
         company.MapGet("/certificates/people/{participantId:guid}", async (
