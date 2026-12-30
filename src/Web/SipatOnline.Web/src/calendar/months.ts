@@ -38,6 +38,9 @@ const lengthOf = (month: string): number => {
 export const monthStart = (month: string): string => `${month}-01`;
 export const monthEnd = (month: string): string => `${month}-${String(lengthOf(month)).padStart(2, '0')}`;
 
+/** The days of a month, in order. */
+export const daysOf = (month: string): string[] => Array.from({ length: lengthOf(month) }, (_, index) => addDays(monthStart(month), index));
+
 /** The day of the week of a day: 0 is Sunday. */
 export const weekdayOf = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
 

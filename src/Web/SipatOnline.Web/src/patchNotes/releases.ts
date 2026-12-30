@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.81.0', date: '30/12/2026', title: 'Calendário com o período de cada empresa',
+    changes: [
+      { kind: 'novo', text: 'O Calendário da operação abre numa linha do tempo do mês: uma linha por empresa, forte nos dias de treinamento e clara enquanto a empresa continua aberta, com a data final na ponta.' },
+      { kind: 'novo', text: 'No mês, com até 5 empresas, cada uma aparece como uma linha sobre as semanas, com a cor dela na legenda. Com mais empresas, o mês continua mostrando a quantidade por dia.' },
+      { kind: 'novo', text: 'Na linha do tempo, a busca deixa só as empresas do mês com aquele nome, e um clique numa linha mostra os treinamentos da empresa, um por linha.' },
+      { kind: 'correcao', text: 'Ao escolher uma empresa pela busca, o mês não fica mais vazio por um instante.' },
+      { kind: 'correcao', text: 'Os filtros de rascunho e de demonstração passam a valer também na busca e na lista do Calendário.' },
+      { kind: 'correcao', text: 'No celular, com uma empresa escolhida, os botões do Calendário não saem mais da caixa.' },
+    ],
+  },
+  {
     version: '1.80.0', date: '29/12/2026', title: 'Jogos novos, e alguns com a câmera',
     changes: [
       { kind: 'novo', text: 'Cinco jogos novos, feitos com o conteúdo do treinamento: Corta o risco, Separa certo, Complete a frase, Caça-palavras e Palavra secreta.' },

@@ -47,6 +47,14 @@ describe('a company alone on the calendar', () => {
     expect(markOf(detail, '2026-12-20')).toEqual({ kind: null, closes: true });
   });
 
+  it('stays on the calendar after its trainings, until the day it closes, when the last one carries that day', () => {
+    const carried = { ...detail, trainings: [training('one', 'a', week[0], '2026-12-15', { heldOn: week, companyOpenUntil: '2026-12-20' })] };
+    expect(markOf(carried, '2026-12-15')).toEqual({ kind: 'open', closes: false });
+    expect(markOf(carried, '2026-12-18')).toEqual({ kind: 'kept', closes: false });
+    expect(markOf(carried, '2026-12-20')).toEqual({ kind: 'kept', closes: true });
+    expect(markOf(carried, '2026-12-21')).toEqual({ kind: null, closes: false });
+  });
+
   it('goes to the next day it has or, when all went by, to its last', () => {
     expect(dayToShow(detail.trainings, '2026-12-08')).toBe('2026-12-08');
     expect(dayToShow(detail.trainings, '2027-01-01')).toBe('2026-12-09');

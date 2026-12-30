@@ -9,8 +9,8 @@ import { CalendarList } from './CalendarList';
 
 /**
  * The trainings of a month in a list: read only when the list is asked for, since the calendar itself needs only numbers.
- * With a company alone on the calendar the list is of that company. From a month to another the list of before stays
- * until the one of the new month comes.
+ * With a company alone on the calendar the list is of that company, which is shown also when it is a demonstration and
+ * those are not: it was chosen by name. From a month to another the list of before stays until the one of the new month comes.
  */
 export function MonthList({ month, choice, search, company }: {
   month: string; choice: CalendarChoice; search: string;
@@ -23,7 +23,7 @@ export function MonthList({ month, choice, search, company }: {
   return (
     <>
       <ErrorNote retry={load}>{down}</ErrorNote>
-      {answer && <div aria-busy={behind} className={whileBehind(behind)}><CalendarList entries={entriesOf(answer, choice).filter(wanted)} key={`${month} ${search}`} today={answer.today} /></div>}
+      {answer && <div aria-busy={behind} className={whileBehind(behind)}><CalendarList entries={entriesOf(answer, company ? { ...choice, demos: true } : choice).filter(wanted)} key={`${month} ${search}`} today={answer.today} /></div>}
     </>
   );
 }
