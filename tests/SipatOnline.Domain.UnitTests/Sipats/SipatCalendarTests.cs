@@ -78,6 +78,22 @@ public sealed class SipatCalendarTests
     }
 
     [Fact]
+    public void The_numbers_of_some_months_count_who_is_on_the_calendar_in_them_and_the_days_only_who_has_training()
+    {
+        var terms = new Dictionary<Guid, DateOnly> { [Aurora] = new(2027, 1, 10) };
+        var shown = SipatCalendar.Whole([Training(Aurora, "SIPAT 2026", true, (12, 7), (12, 11)), Training(Boreal, "SIPAT Boreal", true, (12, 7), (12, 11))], terms);
+
+        var december = CalendarCounts.Of(December, shown);
+        var january = CalendarCounts.Of(January, shown);
+
+        Assert.Equal((2, 2, 2), (december.Companies, december.Trainings, Assert.Single(december.Months).Companies));
+        Assert.Equal([new DayCount(new DateOnly(2026, 12, 7), 2)], december.Days);
+        // in January nobody has a day of training, and the company that is still open is one of the month's
+        Assert.Equal((1, 1, 0), (january.Companies, january.Trainings, Assert.Single(january.Months).Companies));
+        Assert.Empty(january.Days);
+    }
+
+    [Fact]
     public void A_company_that_closes_before_its_training_ends_does_not_shorten_it()
     {
         var training = Training(Aurora, "SIPAT 2026", true, (12, 7), (12, 11));

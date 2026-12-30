@@ -35,7 +35,10 @@ export function getSipatCalendar(months: number, month?: string | null): Promise
 /** What is wanted on the calendar beside what is out: drafts, and the companies of demonstration. */
 export interface CalendarChoice { drafts: boolean; demos: boolean }
 
-/** A year in numbers: the companies in training in each of its twelve months, and on each day that has some. */
+/**
+ * A year in numbers: the companies in training in each of its twelve months, and on each day that has some. `companies`
+ * and `trainings` are everything on the calendar in the year: also who has no day of training in it and is still open.
+ */
 export interface CalendarYear {
   today: string; year: number; companies: number; trainings: number; hasDemos: boolean;
   months: number[]; days: { date: string; companies: number }[];

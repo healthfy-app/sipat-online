@@ -19,8 +19,8 @@ public static class SipatCalendarReading
 
     /// <summary>
     /// The trainings with a day of their own from <paramref name="first"/> to <paramref name="last"/>, as they are shown,
-    /// and what was read for them. It is what counting the days and naming who is on one start from: fewer trainings are
-    /// read than for the months, since a company that is only still open has none of its days there.
+    /// and what was read for them. It is what naming who is on a day starts from: fewer trainings are read than for the
+    /// months, since a company that is only still open has none of its days there.
     /// </summary>
     public static async Task<(IReadOnlyList<CalendarTraining> Trainings, SipatCalendarRows Rows)> ReadHeldAsync(
         this ISipatCalendarQueries calendar, DateOnly first, DateOnly last, CalendarChoice choice, CancellationToken cancellationToken)

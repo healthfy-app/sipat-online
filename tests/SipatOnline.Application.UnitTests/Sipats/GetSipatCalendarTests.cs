@@ -106,6 +106,36 @@ public sealed class GetSipatCalendarTests
     }
 
     [Fact]
+    public async Task The_year_has_the_companies_that_are_only_still_open_in_it_with_no_day_of_theirs_to_count()
+    {
+        var rows = new SipatCalendarRows(
+            [new(Aurora, "Aurora", null, false, new DateOnly(2027, 1, 31)), new(Boreal, "Boreal", null, true, new DateOnly(2027, 2, 10)), new(Cedro, "Cedro", null, false, new DateOnly(2026, 12, 20))],
+            [
+                Row(Aurora, "Matriz", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 19)),
+                Row(Aurora, "Filial", SipatEventStatus.Published, (2026, 12, 7), (2026, 12, 12)),
+                Row(Boreal, "Demonstração", SipatEventStatus.Published, (2026, 11, 2), (2026, 11, 7)),
+                // it closed before the year started
+                Row(Cedro, "SIPAT Cedro", SipatEventStatus.Published, (2026, 11, 2), (2026, 11, 7)),
+            ]);
+        var (actor, nowhere, reading) = (FakeCurrentActor.Operator, new FakeTenantContext(null), new Reading(rows));
+
+        var clients = (await new GetCalendarYear(actor, nowhere, reading, Clock).HandleAsync(new(2027, new(Drafts: true, Demos: false)), default)).Value;
+        var everyone = (await new GetCalendarYear(actor, nowhere, reading, Clock).HandleAsync(new(2027, new(Drafts: true, Demos: true)), default)).Value;
+
+        // no day of the year has training, and the company open until the end of January is one of the year's, with the
+        // training that carries the day it closes
+        Assert.Empty(clients.Counts.Days);
+        Assert.All(clients.Counts.Months, month => Assert.Equal(0, month.Companies));
+        Assert.Equal((1, 1), (clients.Counts.Companies, clients.Counts.Trainings));
+        Assert.Equal((2, 2), (everyone.Counts.Companies, everyone.Counts.Trainings));
+        // the demonstration that is only open is there to show or to hide
+        Assert.True(clients.HasDemos);
+        // it is read as the months are, with the companies still open, and not by the days of the trainings
+        Assert.Equal(CalendarSpan.OfYear(2027).Value, reading.Asked);
+        Assert.Null(reading.Between);
+    }
+
+    [Fact]
     public async Task The_month_has_a_line_for_each_company_and_comes_a_page_at_a_time()
     {
         var rows = new SipatCalendarRows(
