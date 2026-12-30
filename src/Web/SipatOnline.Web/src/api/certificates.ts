@@ -58,13 +58,17 @@ export interface CertificatePeople {
   people: CertificatePerson[]; total: number; certificates: number; more: boolean; trainings: { id: string; title: string }[] | null;
 }
 
-/** The people who have certificates, by name, 100 at a time; searched and counted by the server. */
-export function listCertificatePeople(place: Place | undefined, { training, search, skip }: { training?: string | null; search?: string; skip?: number },
+/** The columns the page of certificates is put in order by, on the server. */
+export type CertificatePeopleColumn = 'name' | 'unit' | 'count' | 'latest';
+
+/** The people who have certificates, by name unless another order is asked, 100 at a time; searched, ordered and counted by the server. */
+export function listCertificatePeople(place: Place | undefined, { training, search, skip, sort, descending }: { training?: string | null; search?: string; skip?: number; sort?: CertificatePeopleColumn; descending?: boolean },
   signal?: AbortSignal): Promise<CertificatePeople> {
   const query = new URLSearchParams(placeParams(place));
   if (training) query.set('training', training);
   if (search?.trim()) query.set('search', search.trim());
   if (skip) query.set('skip', String(skip));
+  if (sort) { query.set('sort', sort); query.set('descending', String(descending ?? false)); }
   const text = query.toString();
   return requestJson<CertificatePeople>(`/api/admin/learning/certificates/people${text ? `?${text}` : ''}`, { signal });
 }

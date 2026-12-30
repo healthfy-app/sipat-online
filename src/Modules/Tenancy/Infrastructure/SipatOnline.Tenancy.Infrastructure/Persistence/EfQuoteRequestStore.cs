@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Application.Mail;
@@ -39,11 +40,22 @@ public sealed class EfQuoteRequestStore(PlatformDbContext db) : IQuoteRequestSto
     public Task<QuoteRequest?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.QuoteRequests.AsNoTracking().Where(item => item.Id == id).Select(ToRequest).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, CancellationToken cancellationToken)
+    public async Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, ColumnOrder<QuoteColumn> order, CancellationToken cancellationToken)
     {
         var found = Found(search);
         var total = await found.CountAsync(cancellationToken);
-        var requests = await found.OrderByDescending(item => item.RequestedAt).ThenByDescending(item => item.Id)
+        var down = order.Descending;
+        // the newest first inside a draw of any column
+        var requests = await (order.Column switch
+        {
+            QuoteColumn.Name => down ? found.OrderByDescending(item => item.Name) : found.OrderBy(item => item.Name),
+            QuoteColumn.Company => down ? found.OrderByDescending(item => item.Company) : found.OrderBy(item => item.Company),
+            QuoteColumn.Plan => down ? found.OrderByDescending(item => item.Plan).ThenByDescending(item => item.People) : found.OrderBy(item => item.Plan).ThenBy(item => item.People),
+            QuoteColumn.Value => down ? found.OrderByDescending(item => item.Value) : found.OrderBy(item => item.Value),
+            QuoteColumn.Delivery => down ? found.OrderByDescending(item => item.Delivery) : found.OrderBy(item => item.Delivery),
+            _ => down ? found.OrderByDescending(item => item.RequestedAt) : found.OrderBy(item => item.RequestedAt),
+        })
+            .ThenByDescending(item => item.RequestedAt).ThenByDescending(item => item.Id)
             .Skip(page.Offset).Take(page.Limit).Select(ToRequest).ToListAsync(cancellationToken);
         var given = await GivenUpAsync([.. requests.Where(item => item.Delivery == QuoteRequestRules.EmailDelivery).Select(item => item.Id)], cancellationToken);
         return page.Of([.. requests.Select(item => given.Contains(item.Id) ? item with { Delivery = QuoteRequestRules.HeldDelivery } : item)], total);

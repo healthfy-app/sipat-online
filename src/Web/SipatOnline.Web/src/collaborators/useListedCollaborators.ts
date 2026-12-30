@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { LearningParticipantProgress, ParticipantAccount, ParticipantProfile } from '@/api';
+import type { CompanyRegistry, LearningParticipantProgress, ParticipantAccount, ParticipantProfile } from '@/api';
+import { useSort, sorted } from '@/components/ui/sort';
 import { useDebounced } from '@/lib/useDebounced';
 import { filterParticipantProgress, receiving, summarizeParticipants } from '@/dashboard/participantProgress';
 import { filterByTraining, type useTrainingFilter } from '@/trainings/useTrainingFilter';
+import { collaboratorValue, firstDirection, type CollaboratorColumn } from './collaboratorOrder';
 import { filterByPlacement } from './profileFilter';
 import type { useCollaboratorFilters } from './useCollaboratorFilters';
 import { useCollaboratorList } from './useCollaboratorList';
@@ -13,8 +15,8 @@ const byName = new Intl.Collator('pt-BR');
  * Who of the company is on screen, after the training chosen and the filters: the page of the list with its selection,
  * the numbers on top and who goes in the report.
  */
-export function useListedCollaborators({ people, rows, profiles, training, filters: { search, filter, unitFilter, sectorFilter, levelFilter } }: {
-  people: ParticipantAccount[] | null; rows: LearningParticipantProgress[]; profiles: Map<string, ParticipantProfile> | null;
+export function useListedCollaborators({ people, rows, profiles, registry, training, filters: { search, filter, unitFilter, sectorFilter, levelFilter } }: {
+  people: ParticipantAccount[] | null; rows: LearningParticipantProgress[]; profiles: Map<string, ParticipantProfile> | null; registry: CompanyRegistry | null;
   training: ReturnType<typeof useTrainingFilter>; filters: ReturnType<typeof useCollaboratorFilters>;
 }) {
   // the ones that do not receive the training chosen, shown only when asked for
@@ -40,13 +42,17 @@ export function useListedCollaborators({ people, rows, profiles, training, filte
   const summaries = useMemo(() => summarizeParticipants(listed, trainingRows), [listed, trainingRows]);
   // the list follows the search once the typing pauses, not at every key
   const typed = useDebounced(search);
+  // it opens by who went furthest: the ones who finished first, then from the most to the least; by name inside a draw
+  const order = useSort<CollaboratorColumn>('progress', 'descending', firstDirection);
   const visible = useMemo(
-    () => filterParticipantProgress(summaries, typed, filter === 'active' ? 'all' : filter)
-      .filter(item => filter !== 'active' || item.participant.isActive)
-      .sort((a, b) => byName.compare(a.participant.displayName, b.participant.displayName)),
-    [summaries, typed, filter],
+    () => sorted(
+      filterParticipantProgress(summaries, typed, filter === 'active' ? 'all' : filter)
+        .filter(item => filter !== 'active' || item.participant.isActive)
+        .sort((a, b) => byName.compare(a.participant.displayName, b.participant.displayName)),
+      collaboratorValue(order.key, profiles, registry), order.direction),
+    [summaries, typed, filter, order.key, order.direction, profiles, registry],
   );
-  const listKey = JSON.stringify([typed, filter, unitFilter, sectorFilter, levelFilter, training.selectedId, showOutside]);
+  const listKey = JSON.stringify([typed, filter, unitFilter, sectorFilter, levelFilter, training.selectedId, showOutside, order.key, order.direction]);
   const list = useCollaboratorList(visible, listKey);
   // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance; with a training
   // chosen they are only of who receives it
@@ -65,6 +71,6 @@ export function useListedCollaborators({ people, rows, profiles, training, filte
 
   return {
     trainingRows, showOutside, setShowOutside, outside: training.selectedId !== null ? within.outside.length : 0,
-    total: summaries.length, visible: visible.length, list, counts, reported,
+    total: summaries.length, visible: visible.length, list, order, counts, reported,
   };
 }

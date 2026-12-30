@@ -1,4 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
@@ -10,10 +12,10 @@ public interface IQuoteRequestStore
     Task<QuoteRequest?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The quotes the search finds, the newest first; with nothing typed, every one. One whose e-mail was given up reads as
+    /// The quotes the search finds, in the order asked; with nothing typed, every one. One whose e-mail was given up reads as
     /// not sent (<see cref="Domain.Quotes.QuoteRequestRules.HeldDelivery"/>).
     /// </summary>
-    Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, CancellationToken cancellationToken);
+    Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, ColumnOrder<QuoteColumn> order, CancellationToken cancellationToken);
 
     /// <summary>What there is to say of all the quotes the search finds; recent are the ones made since then.</summary>
     Task<QuoteTotals> TotalsAsync(string? search, DateTimeOffset since, CancellationToken cancellationToken);

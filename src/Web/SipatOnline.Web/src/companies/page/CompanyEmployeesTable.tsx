@@ -1,9 +1,10 @@
 import { MapPinned, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react';
-import type { PlatformCompanyEmployee } from '@/api';
+import type { PlatformCompanyEmployee, PlatformEmployeeColumn } from '@/api';
 import { LevelBadge } from '@/collaborators/levels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { SortHead, type Sort } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { DelegatePerson } from '@/coordination/DelegateDialog';
 import ParticipantOutcomesPanel from '@/collaborators/ParticipantOutcomesPanel';
@@ -11,9 +12,9 @@ import { unplacedName } from '@/trainings/audience/unitScope';
 import ActiveStatus from './ActiveStatus';
 import { about } from './employeeDelegation';
 
-/** One page of the collaborators, with what can be done to each. */
-export default function CompanyEmployeesTable({ companyId, employees, hasUnits, selected, onSelected, onDelegate, onPromote, onDelete }: {
-  companyId: string; employees: PlatformCompanyEmployee[]; hasUnits: boolean; selected: Set<string>; onSelected: (selected: Set<string>) => void;
+/** One page of the collaborators, with what can be done to each. The order is the server's: a title asks for another. */
+export default function CompanyEmployeesTable({ companyId, employees, hasUnits, sort, selected, onSelected, onDelegate, onPromote, onDelete }: {
+  companyId: string; employees: PlatformCompanyEmployee[]; hasUnits: boolean; sort: Sort<PlatformEmployeeColumn>; selected: Set<string>; onSelected: (selected: Set<string>) => void;
   onDelegate: (people: DelegatePerson[]) => void; onPromote: (employee: PlatformCompanyEmployee) => void; onDelete: (employee: PlatformCompanyEmployee) => void;
 }) {
   const pageIds = employees.map((employee) => employee.id);
@@ -33,12 +34,12 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
             <input aria-label="Selecionar todos desta página" checked={allSelected} className="size-4 accent-primary" type="checkbox"
               onChange={() => onSelected(allSelected ? new Set() : new Set(pageIds))} />
           </TableHead>
-          <TableHead scope="col">Nome</TableHead>
-          <TableHead className="max-lg:hidden" scope="col">Login</TableHead>
-          {hasUnits && <TableHead className="max-sm:hidden" scope="col">Unidade</TableHead>}
-          <TableHead className="max-sm:hidden" scope="col">Papel</TableHead>
-          <TableHead scope="col">Conclusão</TableHead>
-          <TableHead className="max-md:hidden" scope="col">Status</TableHead>
+          <SortHead column="name" sort={sort}>Nome</SortHead>
+          <SortHead className="max-lg:hidden" column="login" sort={sort}>Login</SortHead>
+          {hasUnits && <SortHead className="max-sm:hidden" column="unit" sort={sort}>Unidade</SortHead>}
+          <SortHead className="max-sm:hidden" column="level" sort={sort}>Papel</SortHead>
+          <SortHead column="progress" sort={sort}>Conclusão</SortHead>
+          <SortHead className="max-md:hidden" column="status" sort={sort}>Status</SortHead>
           <TableHead className="w-64 max-sm:w-auto" scope="col"><span className="sr-only">Histórico</span></TableHead>
         </TableRow>
       </TableHeader>

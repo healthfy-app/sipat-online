@@ -53,7 +53,9 @@ export interface CompanyRanking {
   participants: number; players: number; ranked: number; games: number; stars: number; points: number; found: number;
   people: CompanyRankingPerson[]; sectors: CompanyRankingGroup[]; units: CompanyRankingGroup[];
 }
-export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number }
+/** The columns the list of the people of the ranking is put in order by, on the server; unasked, the order of the dispute. */
+export type RankingPeopleColumn = 'position' | 'name' | 'unit' | 'sector' | 'games' | 'stars' | 'points';
+export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number; sort?: RankingPeopleColumn; descending?: boolean }
 
 export const queryString = (query: Record<string, string | number | null | undefined>) => {
   const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
@@ -62,8 +64,9 @@ export const queryString = (query: Record<string, string | number | null | undef
 };
 
 export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<CompanyRanking> {
-  const { place, ...rest } = query;
-  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${queryString({ ...placeParams(place), ...rest })}`);
+  const { place, descending, ...rest } = query;
+  // the direction only goes with a column: unasked, the order is the dispute's
+  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${queryString({ ...placeParams(place), ...rest, descending: rest.sort ? String(descending ?? false) : undefined })}`);
 }
 
 export interface QuestionMetric { index: number; text: string; answered: number; correct: number; options: { text: string; count: number; correct: boolean }[] }

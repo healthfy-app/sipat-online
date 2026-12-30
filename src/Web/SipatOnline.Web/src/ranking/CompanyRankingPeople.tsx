@@ -1,19 +1,21 @@
 import { Search } from 'lucide-react';
-import type { CompanyRanking } from '@/api';
+import type { CompanyRanking, RankingPeopleColumn } from '@/api';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
+import type { Sort } from '@/components/ui/sort';
 import { plural } from '@/lib/format';
 import RankingPeopleTable from './RankingPeopleTable';
 
 /** The people of the company's ranking: the search, the page of the table and the way through the pages. */
-export function CompanyRankingPeople({ data, query, onQuery, loading, page, size, onPage, onSize }: {
+export function CompanyRankingPeople({ data, query, onQuery, loading, page, size, sort, onPage, onSize }: {
   data: CompanyRanking;
   query: string;
   onQuery: (query: string) => void;
   loading: boolean;
   page: number;
   size: number;
+  sort: Sort<RankingPeopleColumn>;
   onPage: (page: number) => void;
   onSize: (size: number) => void;
 }) {
@@ -26,7 +28,7 @@ export function CompanyRankingPeople({ data, query, onQuery, loading, page, size
       ? <EmptyState description='Assim que alguém concluir um jogo marcado com "Vale para o ranking", a classificação aparece aqui.' title="Ninguém pontuou ainda" />
       : data.people.length === 0
         ? <EmptyState title="Ninguém com esse nome no ranking." />
-        : <RankingPeopleTable loading={loading} people={data.people} />}
+        : <RankingPeopleTable loading={loading} people={data.people} sort={sort} />}
     {data.found > 0 && <Pagination busy={loading} label="Paginação do ranking" onPage={onPage} onSize={onSize} page={page} size={size} total={data.found}
       note={plural(Math.max(0, data.participants - data.ranked), 'colaborador ainda sem pontos', 'colaboradores ainda sem pontos')} />}
   </>;

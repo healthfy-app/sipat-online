@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react';
-import type { CertificatePeople, CertificatePerson, PersonCertificate } from '@/api';
+import type { CertificatePeople, CertificatePeopleColumn, CertificatePerson, PersonCertificate } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SortHead, type Sort } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
@@ -37,16 +38,16 @@ function personRows({ person, expanded, onToggle, training, cache }: {
   ];
 }
 
-/** The people who were given certificates, a page at a time. */
-export function CertificatePeopleTable({ page, loading, open, onToggle, training, cache }: {
-  page: CertificatePeople; loading: boolean; open: ReadonlySet<string>; onToggle: (id: string) => void;
+/** The people who were given certificates, a page at a time. The order is the server's: a title asks for another. */
+export function CertificatePeopleTable({ page, loading, sort, open, onToggle, training, cache }: {
+  page: CertificatePeople; loading: boolean; sort: Sort<CertificatePeopleColumn>; open: ReadonlySet<string>; onToggle: (id: string) => void;
   training: string | null; cache: Map<string, PersonCertificate[]>;
 }) {
   return <div className={cn('overflow-x-auto rounded-lg bg-card shadow-card transition-opacity', loading && 'opacity-60')}>
     <Table aria-busy={loading} aria-label="Certificados por colaborador" className="min-w-[44rem]">
       <TableHeader><TableRow>
-        <TableHead>Colaborador</TableHead><TableHead>Unidade e setor</TableHead><TableHead>Certificados</TableHead>
-        <TableHead>Último emitido</TableHead><TableHead className="text-right"><span className="sr-only">Ações</span></TableHead>
+        <SortHead column="name" sort={sort}>Colaborador</SortHead><SortHead column="unit" sort={sort}>Unidade e setor</SortHead><SortHead column="count" sort={sort}>Certificados</SortHead>
+        <SortHead column="latest" sort={sort}>Último emitido</SortHead><TableHead className="text-right"><span className="sr-only">Ações</span></TableHead>
       </TableRow></TableHeader>
       <TableBody>
         {page.people.map(person => personRows({ person, expanded: person.count > 1 && open.has(person.participantId), onToggle, training, cache }))}

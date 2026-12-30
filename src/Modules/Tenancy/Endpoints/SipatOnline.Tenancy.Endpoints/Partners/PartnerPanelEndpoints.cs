@@ -28,9 +28,9 @@ public static class PartnerPanelEndpoints
         partner.MapGet("/trainings", async (IUseCase<PartnerTrainingsQuery, IReadOnlyList<PartnerTrainingLine>> trainings, CancellationToken cancellationToken) =>
                 (await trainings.HandleAsync(new PartnerTrainingsQuery(), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .RequireAuthorization("SeePartner");
-        partner.MapGet("/people", async (Guid? companyId, string? q, int? page, int? size, IUseCase<PartnerPeopleQuery, PartnerPeoplePage> people,
+        partner.MapGet("/people", async (Guid? companyId, string? q, int? page, int? size, string? sort, bool? descending, IUseCase<PartnerPeopleQuery, PartnerPeoplePage> people,
                 CancellationToken cancellationToken) =>
-                (await people.HandleAsync(new PartnerPeopleQuery(companyId, q, page ?? 1, size ?? PartnerPeopleQuery.MaximumPageSize), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
+                (await people.HandleAsync(new PartnerPeopleQuery(companyId, q, page ?? 1, size ?? PartnerPeopleQuery.MaximumPageSize, sort, descending), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .RequireAuthorization("SeePartner");
 
         partner.MapPut("/identity", async (

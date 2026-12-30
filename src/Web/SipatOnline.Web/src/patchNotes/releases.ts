@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.82.0', date: '30/12/2026', title: 'Tabelas que ordenam por qualquer coluna',
+    changes: [
+      { kind: 'novo', text: 'A lista de colaboradores, na operação e na empresa, abre por quem concluiu mais, e um clique no título de qualquer coluna (nome, login, unidade, papel, conclusão, status) põe a lista inteira naquela ordem, não só a página.' },
+      { kind: 'melhoria', text: 'As outras tabelas seguem o mesmo padrão de título clicável: comentários por empresa, quadro por unidade da Visão geral, ranking por unidade e por setor, treinamentos do parceiro, vídeos que mais travam, superusuários e a tabela mês a mês do Financeiro.' },
+      { kind: 'melhoria', text: 'Pedidos de orçamento, pessoas das empresas do parceiro, certificados por colaborador e ranking de pessoas também ordenam pelo título da coluna, na lista inteira.' },
+    ],
+  },
+  {
     version: '1.81.4', date: '30/12/2026', title: 'Programação sem coluna vazia',
     changes: [
       { kind: 'melhoria', text: 'Na aba Programação do relatório em Excel, a coluna "Tema do dia" só aparece quando algum dia tem tema.' },

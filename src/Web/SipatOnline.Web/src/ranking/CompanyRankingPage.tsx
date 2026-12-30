@@ -1,6 +1,7 @@
 import { FileSpreadsheet, Gamepad2, Star, Trophy, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { type CompanyRegistry, type RankingPeriod } from '@/api';
+import { type CompanyRegistry, type RankingPeopleColumn, type RankingPeriod } from '@/api';
+import { useSort } from '@/components/ui/sort';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
@@ -54,10 +55,12 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   useEffect(() => { if (sectorId && registry && !sectors.some(sector => sector.id === sectorId)) setSectorId(''); }, [sectors, sectorId, registry]);
 
   // typing searches a moment after it stops, on the server
-  useResetOn([search], () => setPage(0));
+  // it opens in the order of the dispute; a title of the table asks the server for another, from the first page
+  const order = useSort<RankingPeopleColumn>('position', 'ascending', key => (key === 'games' || key === 'stars' || key === 'points' ? 'descending' : 'ascending'));
+  useResetOn([search, order.key, order.direction], () => setPage(0));
   usePlaceReset(() => setPage(0), [sectorId, period]);
 
-  const { data, loading, error, load } = useCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size });
+  const { data, loading, error, load } = useCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size, sort: order.key, descending: order.direction === 'descending' });
 
   async function exportSheet() {
     setExporting(true); setNotice('');
@@ -106,7 +109,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
           </TabsList>
 
           <TabsContent value="people">
-            <CompanyRankingPeople data={data} loading={loading} onPage={setPage} onQuery={setQuery} onSize={setSize} page={page} query={query} size={size} />
+            <CompanyRankingPeople data={data} loading={loading} onPage={setPage} onQuery={setQuery} onSize={setSize} page={page} query={query} size={size} sort={order} />
           </TabsContent>
 
           <TabsContent value="sectors">

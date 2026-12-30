@@ -5,6 +5,7 @@ using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -53,7 +54,9 @@ public sealed class EfPartnerReports(PlatformDbContext db, IPublishedTrainings p
         var companies = (await CompaniesAsync(partnerId, cancellationToken)).ToDictionary(company => company.Id);
         // a company that is not the partner's is asked for nothing
         var asked = CompanyScope.Of(companies.Keys).Narrow(query.CompanyId).Companies ?? [];
-        var found = await people.FindAsync(new PeopleSearch(asked, query.Search, (query.Page - 1) * query.PageSize, query.PageSize), cancellationToken);
+        var order = query.Order;
+        var by = order.Column switch { PartnerPeopleColumn.Unit => PeopleColumn.Unit, PartnerPeopleColumn.Status => PeopleColumn.Status, _ => PeopleColumn.Name };
+        var found = await people.FindAsync(new PeopleSearch(asked, query.Search, (query.Page - 1) * query.PageSize, query.PageSize, by, order.Descending), cancellationToken);
         return new PartnerPeoplePage(found.Total, query.Page, query.PageSize, [.. found.People.Select(person => new PartnerPerson(person.Id, person.Name,
             person.Login, person.CompanyId, companies[person.CompanyId].Name, person.Unit, person.IsAdministrator, person.IsActive))]);
     }

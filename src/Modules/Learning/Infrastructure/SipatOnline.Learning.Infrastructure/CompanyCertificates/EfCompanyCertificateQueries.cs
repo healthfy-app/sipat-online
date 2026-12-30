@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.CompanyCertificates;
+using SipatOnline.Learning.Domain.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.CompanyCertificates;
 
@@ -21,13 +22,29 @@ public sealed class EfCompanyCertificateQueries(PlatformDbContext db) : ICompany
             .ToArrayAsync(token);
     }
 
-    public async Task<CertificatePeople> PeopleAsync(Guid tenantId, CertificateFilter filter, int skip, CancellationToken token)
+    public async Task<CertificatePeople> PeopleAsync(Guid tenantId, CertificateFilter filter, ColumnOrder<CertificatePeopleColumn> order, int skip, CancellationToken token)
     {
         var certificates = Certificates(tenantId, filter);
         var people = People(tenantId, filter, certificates);
         var total = await people.CountAsync(token);
         var count = await certificates.CountAsync(item => people.Any(user => user.Id == item.ParticipantId), token);
-        var rows = await people.OrderBy(user => user.DisplayName).ThenBy(user => user.Id).Skip(skip).Take(Page + 1)
+        var down = order.Descending;
+        var ordered = order.Column switch
+        {
+            CertificatePeopleColumn.Unit when down => people
+                .OrderByDescending(user => db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault())
+                .ThenByDescending(user => db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault()),
+            CertificatePeopleColumn.Unit => people
+                .OrderBy(user => db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault())
+                .ThenBy(user => db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault()),
+            CertificatePeopleColumn.Count when down => people.OrderByDescending(user => certificates.Count(item => item.ParticipantId == user.Id)),
+            CertificatePeopleColumn.Count => people.OrderBy(user => certificates.Count(item => item.ParticipantId == user.Id)),
+            CertificatePeopleColumn.Latest when down => people.OrderByDescending(user => certificates.Where(item => item.ParticipantId == user.Id).Max(item => item.IssuedAt)),
+            CertificatePeopleColumn.Latest => people.OrderBy(user => certificates.Where(item => item.ParticipantId == user.Id).Max(item => item.IssuedAt)),
+            _ when down => people.OrderByDescending(user => user.DisplayName),
+            _ => people.OrderBy(user => user.DisplayName),
+        };
+        var rows = await ordered.ThenBy(user => user.DisplayName).ThenBy(user => user.Id).Skip(skip).Take(Page + 1)
             .Select(user => new CertificatePerson(user.Id, user.DisplayName, user.EmployeeIdentifier, user.RegistrationNumber, user.IsActive,
                 db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
                 db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),

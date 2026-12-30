@@ -25,7 +25,7 @@ type Props = {
 /** The company's collaborators, of the unit chosen in the sidebar: how many, the filters, the selection and the list. */
 export default function CompanyCollaborators({ companyId, overview, onCompanyChanged, list, tasks }: Props) {
   const { unit, unplaced, units } = useUnitScope();
-  const { page, size, setSize, searchInput, setSearchInput, search, includeInactive, setIncludeInactive, offset, setOffset, isLoading, error, selected, setSelected } = list;
+  const { page, size, setSize, sort, searchInput, setSearchInput, search, includeInactive, setIncludeInactive, offset, setOffset, isLoading, error, selected, setSelected } = list;
   const participantCount = page?.totalCount ?? overview?.employeeCount ?? 0;
   // whose number it is, when it is not the whole company's
   const placeName = unplaced ? unplacedName : unit?.name;
@@ -80,6 +80,7 @@ export default function CompanyCollaborators({ companyId, overview, onCompanyCha
             onPromote={(employee) => tasks.setAccountAction({ kind: 'promote', people: [employee] })}
             onSelected={setSelected}
             selected={selected}
+            sort={sort}
           />
           <Pagination busy={isLoading} label="Paginação de colaboradores" onPage={(next) => setOffset(next * size)} onSize={setSize} page={Math.floor(offset / size)} size={size} total={page.totalCount} />
         </>
