@@ -69,18 +69,23 @@ function addTitle(sheet: Worksheet, row: number, training: TrainingSchedule, inp
 /** One line a day: when it was, what it had and how many people did it. */
 function addDays(sheet: Worksheet, from: number, training: TrainingSchedule, input: CompanyExcelReportInput, brand: string) {
   let row = sectionTitle(sheet, from, 'Dias realizados', 'A data de cada dia e quantas pessoas participaram');
-  headerRow(sheet, row, ['Dia', 'Data', 'Tema do dia', 'Vídeos', 'Jogos', 'Duração', 'Receberam', 'Iniciaram', 'Concluíram'], brand, 2);
+  // with no theme on any day the column would be a row of dashes: the date takes its place
+  const themed = training.days.some(day => themeOf(day) !== '—');
+  const untheme = (at: number) => { if (!themed) sheet.mergeCells(at, 3, at, 4); };
+  headerRow(sheet, row, ['Dia', 'Data', themed ? 'Tema do dia' : '', 'Vídeos', 'Jogos', 'Duração', 'Receberam', 'Iniciaram', 'Concluíram'], brand, 2);
+  untheme(row);
   const totals = { videos: 0, games: 0, length: 0 };
   for (const day of training.days) {
     row++;
     const tracks = input.participation.filter(track => track.sipatEventId === training.trainingId && track.dayPosition === day.position);
     const videos = videosOf(day).length;
     writeRow(sheet, row, [
-      day.position, dateOf(day), themeOf(day), videos, day.items.length - videos, lengthOf(day) / MS_PER_DAY,
+      day.position, dateOf(day), themed ? themeOf(day) : '', videos, day.items.length - videos, lengthOf(day) / MS_PER_DAY,
       new Set(tracks.map(track => track.participantId)).size,
       new Set(tracks.filter(track => track.isCompleted || hasStarted(track)).map(track => track.participantId)).size,
       new Set(tracks.filter(track => track.isCompleted).map(track => track.participantId)).size,
     ], 2, row % 2 === 0);
+    untheme(row);
     formatDay(sheet, row);
     sheet.getRow(row).getCell(7).numFmt = '[h]:mm:ss';
     for (const column of [5, 6, 8, 9, 10]) sheet.getRow(row).getCell(column).numFmt = '#,##0';
