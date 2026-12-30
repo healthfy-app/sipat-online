@@ -8,7 +8,7 @@ import GameRowActions, { type GameRowHandlers } from './GameRowActions';
 import { GameTypeIcon } from './GameTypeGrid';
 
 /** One game of the list: what it is, how it goes with the participants and what can be done with it. */
-export default function GameModuleRow({ module, metric, owner, subjects, showType, canChange: changeable, busy, onEdit, onTest, onDelete, onDuplicate, onVersion, onToggleRanking }: GameRowHandlers & {
+export default function GameModuleRow({ module, metric, owner, subjects, showType, canChange: changeable, busy, onEdit, onTest, onDelete, onDuplicate, onVersion, onRemake, onToggleRanking }: GameRowHandlers & {
   module: GameModule; metric: LibraryGameMetric | undefined; owner: string | null | undefined;
   /** The names of the assuntos it is filed under. */
   subjects: string;
@@ -34,7 +34,7 @@ export default function GameModuleRow({ module, metric, owner, subjects, showTyp
         <span className="truncate text-[0.8125rem] text-muted-foreground" title={[detail, subjects].filter(Boolean).join(' · ')}>{detail}{subjects && <> · <span data-no-translate>{subjects}</span></>}</span>
         {metric && metric.players > 0 && <GameMetricLine metric={metric} />}
       </div>
-      <GameRowActions busy={busy} changeable={changeable} module={module} onDelete={onDelete} onDuplicate={onDuplicate} onEdit={onEdit} onTest={onTest} onToggleRanking={onToggleRanking} onVersion={onVersion} />
+      <GameRowActions busy={busy} changeable={changeable} module={module} onDelete={onDelete} onDuplicate={onDuplicate} onEdit={onEdit} onRemake={onRemake} onTest={onTest} onToggleRanking={onToggleRanking} onVersion={onVersion} />
     </li>
   );
 }

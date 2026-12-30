@@ -46,9 +46,12 @@ export default defineConfig({
     target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     rolldownOptions: { output: { codeSplitting: { groups: codeGroups } } },
   },
+  // what looks at the camera in the games runs away from the page, as a module
+  worker: { format: 'es' },
   // the 3D of the participant's home loads on demand: prepared at start, the dev server never has to stop and
-  // re-prepare it in the middle of a visit (which made that first load fail)
-  optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] },
+  // re-prepare it in the middle of a visit (which made that first load fail). The vision of the games comes as it is:
+  // prepared, it would lose the address of its own files
+  optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'], exclude: ['@mediapipe/tasks-vision'] },
   server: {
     host: '0.0.0.0',
     port: 5173,

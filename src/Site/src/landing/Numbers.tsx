@@ -5,7 +5,7 @@ import { CountUp, Reveal } from '../lib/motion';
 const figures = [
   { to: 200, suffix: '+', label: 'vídeos prontos para serem usados' },
   { to: 200, suffix: '+', label: 'jogos prontos para colocar entre os vídeos' },
-  { to: 7, suffix: '', label: 'tipos de jogo, em três níveis' },
+  { to: 12, suffix: '', label: 'tipos de jogo, em três níveis' },
   { to: 100, suffix: '%', label: 'online, não necessita instalação de aplicativos' },
 ];
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using SipatOnline.IntegrationTests.Support;
 
@@ -16,12 +17,17 @@ public sealed class StartupOptionsTests
     [InlineData("SipatOnline:Site:Batch", "0", "SipatOnline:Site")]
     public async Task A_time_that_cannot_be_stops_the_start(string key, string value, string named)
     {
+        var refused = new RefusedOptions();
         await using var factory = new SipatOnlineApiFactory().WithWebHostBuilder(builder =>
+        {
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { [key] = value })));
+                new Dictionary<string, string?> { [key] = value }));
+            builder.ConfigureTestServices(refused.Attach);
+        });
 
-        var failure = Assert.ThrowsAny<Exception>(() => factory.Services);
+        Assert.ThrowsAny<Exception>(() => factory.Services);
 
-        Assert.Contains(named, failure.ToString(), StringComparison.Ordinal);
+        Assert.NotNull(refused.Refusal);
+        Assert.Contains(named, refused.Refusal.ToString(), StringComparison.Ordinal);
     }
 }

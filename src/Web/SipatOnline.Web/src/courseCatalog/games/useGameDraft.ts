@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { GameContent, GameModule, GameQuestion, GamificationGameType } from '@/api';
 import { levelOf } from '@/games/difficulty';
-import { emptyGameContent } from './GameContentEditor';
+import { contentOf, contentToEdit, usesQuestions } from './gameContent';
 
 export interface QuestionDraft {
   text: string;
@@ -12,7 +12,6 @@ export interface QuestionDraft {
 }
 
 export const emptyQuestion: QuestionDraft = { text: '', optionsText: '', correctIndex: 0 };
-export const usesQuestions = (type: GamificationGameType) => type === 'Quiz' || type === 'Scenario';
 export const optionLines = (text: string) => text.split('\n').map((option) => option.trim()).filter(Boolean);
 
 function toDraft(question: GameQuestion): QuestionDraft {
@@ -38,19 +37,22 @@ function followCorrect(before: QuestionDraft, optionsText: string): number {
 }
 
 /** What the form holds of a game, kept while it is tried or its kind is changed. */
-export function useGameDraft({ module, initialType, subjectIds }: { module: GameModule | null; initialType: GamificationGameType | undefined; subjectIds: string[] }) {
-  const [title, setTitle] = useState(module?.title ?? '');
-  const [gameType, setGameType] = useState<GamificationGameType>(module?.gameType ?? initialType ?? 'Quiz');
+export function useGameDraft({ from, initialType, subjectIds }: {
+  /** The game being changed, or the one a new game starts from. */
+  from: GameModule | null; initialType: GamificationGameType | undefined; subjectIds: string[];
+}) {
+  const [title, setTitle] = useState(from?.title ?? '');
+  const [gameType, setGameType] = useState<GamificationGameType>(from?.gameType ?? initialType ?? 'Quiz');
   // a new game starts by its kind, chosen from the squares; the rest of the form comes after
-  const [choosingType, setChoosingType] = useState(!module && !initialType);
+  const [choosingType, setChoosingType] = useState(!from && !initialType);
   const [subjectsOpen, setSubjectsOpen] = useState(false);
   const [questions, setQuestions] = useState<QuestionDraft[]>(
-    module && module.questions.length > 0 ? module.questions.map(toDraft) : [{ ...emptyQuestion }],
+    from && from.questions.length > 0 ? from.questions.map(toDraft) : [{ ...emptyQuestion }],
   );
-  const [content, setContent] = useState<GameContent>(() => ({ ...emptyGameContent, ...module?.content, cards: module?.content?.cards ?? emptyGameContent.cards }));
+  const [content, setContent] = useState<GameContent>(() => contentToEdit(from?.content));
   const [testing, setTesting] = useState(false);
-  const [countsForRanking, setCountsForRanking] = useState(module?.countsForRanking ?? false);
-  const [difficulty, setDifficulty] = useState(() => levelOf(module ?? {}));
+  const [countsForRanking, setCountsForRanking] = useState(from?.countsForRanking ?? false);
+  const [difficulty, setDifficulty] = useState(() => levelOf(from ?? {}));
   const [chosenSubjects, setChosenSubjects] = useState<Set<string>>(() => new Set(subjectIds));
   const toggleSubject = (id: string) => setChosenSubjects((current) => {
     const next = new Set(current);
@@ -70,13 +72,7 @@ export function useGameDraft({ module, initialType, subjectIds }: { module: Game
       countsForRanking,
       difficulty,
       questions: usesQuestions(gameType) ? questions.map(toQuestion) : [],
-      content: usesQuestions(gameType) ? null : {
-        ...content,
-        imageUrl: content.imageUrl?.trim() ?? null,
-        items: content.items?.map((item) => item.trim()).filter(Boolean) ?? null,
-        pairs: content.pairs?.map((pair) => ({ first: pair.first.trim(), second: pair.second.trim() })) ?? null,
-        cards: content.cards?.map((card) => ({ ...card, text: card.text.trim(), explanation: card.explanation?.trim() || null })) ?? null,
-      },
+      content: contentOf(gameType, content),
     };
   }
 

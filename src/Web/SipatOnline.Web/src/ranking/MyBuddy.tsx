@@ -33,7 +33,7 @@ export function MyBuddy({ avatar, name, brandColor, compact = false, from, live 
     </div>
     <Link className="relative flex min-h-12 items-center justify-center gap-2 border-t border-white/10 px-5 font-display text-[0.9375rem] font-bold text-white no-underline transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-tint)"
       state={from ? { from } : undefined} to={avatarEditor}>
-      <Pencil aria-hidden="true" className="size-4 text-(--rank-tint)" />{avatar ? 'Mudar meu boneco' : 'Escolha o seu boneco'}
+      <Pencil aria-hidden="true" className="size-4 text-(--rank-tint)" />{avatar ? 'Mudar meu avatar' : 'Escolha o seu avatar'}
     </Link>
   </div>;
 }

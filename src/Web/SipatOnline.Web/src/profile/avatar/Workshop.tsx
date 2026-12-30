@@ -66,7 +66,7 @@ export function Workshop({ avatar, brandColor, live3d, onSwap }: {
   return <div className="mt-3 flex flex-col [--figure:clamp(11rem,34svh,21rem)] max-lg:min-h-[calc(100dvh-5.25rem)] lg:mt-6 lg:grid lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:gap-10">
     <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 max-lg:contents" initial={reduced ? false : 'hidden'} transition={{ staggerChildren: 0.07 }}>
       {panel(<>
-        <h1 className="m-0 font-display text-[2.5rem] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Monte o seu boneco</h1>
+        <h1 className="m-0 font-display text-[2.5rem] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Monte o seu avatar</h1>
         <p className="m-0 mt-2 text-lg leading-snug text-white/85">Toque no que quer mudar. Depois, toque em Salvar.</p>
       </>, 'max-lg:sr-only')}
       {panel(<SubjectTabs onOpen={open} open={subject} />,
@@ -75,17 +75,17 @@ export function Workshop({ avatar, brandColor, live3d, onSwap }: {
     </motion.div>
 
     {/* the character stays in sight: beside the choices on a computer, over them on a phone */}
-    <section aria-label="Seu boneco" className="min-w-0 max-lg:contents lg:sticky lg:top-6 lg:self-start lg:overflow-hidden lg:rounded-[2rem] lg:bg-white/6 lg:ring-1 lg:ring-white/12 lg:ring-inset">
+    <section aria-label="Seu avatar" className="min-w-0 max-lg:contents lg:sticky lg:top-6 lg:self-start lg:overflow-hidden lg:rounded-[2rem] lg:bg-white/6 lg:ring-1 lg:ring-white/12 lg:ring-inset">
       <div className={cn(pinned, 'relative max-lg:top-0 max-lg:order-1 max-lg:h-(--figure) lg:h-[clamp(20rem,calc(100dvh-14rem),44rem)]',
         // where it meets the top of the page, no edge is seen
         'max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:bottom-full max-lg:before:h-5 max-lg:before:bg-linear-to-t max-lg:before:from-(--rank-mid) max-lg:before:to-transparent')}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_42%_at_50%_42%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
         <BuddyFigure cheers={cheers} className="absolute inset-0" framing={near ? 'face' : 'body'} live={live3d} look={shown} platform={platform} sits={false} turn={whole ? 0 : subject.turn}>
           <p className="absolute inset-0 m-0 grid place-items-center px-8 text-center text-base text-white/80">
-            {draws3d() ? 'O boneco não carregou. Confira a internet e abra a página de novo.' : 'Este aparelho não mostra o boneco em 3D.'}
+            {draws3d() ? 'O avatar não carregou. Confira a internet e abra a página de novo.' : 'Este aparelho não mostra o avatar em 3D.'}
           </p>
         </BuddyFigure>
-        <GlassButton className="top-3 left-3 sm:top-4 sm:left-4" icon={UsersRound} label="Trocar boneco" onClick={onSwap} />
+        <GlassButton className="top-3 left-3 sm:top-4 sm:left-4" icon={UsersRound} label="Trocar avatar" onClick={onSwap} />
         <GlassButton className="top-3 right-3 sm:top-4 sm:right-4" disabled={!canUndo} icon={Undo2} label="Desfazer" onClick={undo} />
       </div>
       <SaveBar busy={busy} changed={changed} className={cn(pinned, 'border-t border-white/10 max-lg:bottom-0 max-lg:order-4 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]')}

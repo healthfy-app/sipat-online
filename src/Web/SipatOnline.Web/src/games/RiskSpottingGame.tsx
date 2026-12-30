@@ -77,7 +77,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
   const allFound = found.length === risks.length;
   return <div className="grid gap-3 p-4 @2xl:grid-cols-[minmax(0,1fr)_13rem] @lg:p-5">
     <div className="grid min-w-0 gap-2">
-      <p className="m-0 text-sm text-muted-foreground">Encontre os riscos na imagem. Você também pode usar Tab e Enter para identificá-los.</p>
+      <p className="m-0 text-[0.9375rem] leading-snug text-muted-foreground">Encontre os riscos na imagem e toque em cada um.<span className="sr-only"> No teclado, use Tab e Enter.</span></p>
       <div className={cn('group/scene relative w-full cursor-crosshair touch-manipulation overflow-hidden rounded-xl bg-black select-none [--lens-x:50%] [--lens-y:50%]')}
         onClick={event => { if (!allFound) missAt(event); }} onPointerMove={moveLens} ref={scene}>
         <img alt="Ambiente de trabalho para identificar situações de risco" className="block w-full" draggable={false} src={module.content?.imageUrl ?? undefined} />

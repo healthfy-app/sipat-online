@@ -41,7 +41,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
   return <MotionConfig reducedMotion="user">
     <Stage back={{ ...back, onClick: leave }} brandColor={brandColor} pinned tenantLogo={tenantLogo} tenantName={tenantName}>
       {failure && <div className="mt-6 grid justify-items-start gap-3 rounded-3xl bg-white/8 p-5 ring-1 ring-white/14 ring-inset" role="alert">
-        <p className="m-0 text-base text-white/85">Não foi possível abrir o seu boneco. {failure}</p>
+        <p className="m-0 text-base text-white/85">Não foi possível abrir o seu avatar. {failure}</p>
         <ActionButton onClick={retry}><RefreshCw aria-hidden="true" className="size-4" />Tentar de novo</ActionButton>
       </div>}
       {opened && (none || swapping

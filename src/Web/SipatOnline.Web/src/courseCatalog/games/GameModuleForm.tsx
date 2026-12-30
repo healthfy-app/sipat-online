@@ -16,11 +16,13 @@ import GameSubjectsField from './GameSubjectsField';
 import GameTestRun from './GameTestRun';
 import GameTypeBanner from './GameTypeBanner';
 import GameTypeChoice from './GameTypeChoice';
-import { useGameDraft, usesQuestions } from './useGameDraft';
+import { usesQuestions } from './gameContent';
+import { useGameDraft } from './useGameDraft';
 
 /** Formulário de criação e edição de um jogo; usado dentro de um diálogo. */
 export default function GameModuleForm({
   module,
+  start = null,
   initialType,
   subjects = [],
   subjectIds = [],
@@ -29,16 +31,18 @@ export default function GameModuleForm({
   onSaved,
 }: {
   module: GameModule | null;
+  /** What a new game starts with, when it is made from another one. */
+  start?: GameModule | null;
   /** The kind of a new game, when it is already known (created from the list of one kind); absent, the form asks first. */
   initialType?: GamificationGameType;
-  /** The assuntos a game can be filed under (the videos' list), and the ones this game already has. */
+  /** The assuntos a game can be filed under (the videos' list), and the ones this game already has, or a new one starts with. */
   subjects?: VideoSubject[];
   subjectIds?: string[];
   onBusyChange: (busy: boolean) => void;
   onCancel: () => void;
   onSaved: (message: string, saved: GameModule) => Promise<void> | void;
 }) {
-  const draft = useGameDraft({ module, initialType, subjectIds });
+  const draft = useGameDraft({ from: module ?? start, initialType, subjectIds });
   const { title, gameType, chosenSubjects, draftData } = draft;
   const { busy: isSaving, error, send } = useSending();
   // the game created, when what comes after it did not save: the next try goes on from it instead of creating another
@@ -60,7 +64,8 @@ export default function GameModuleForm({
         const known = module ?? created;
         const saved = known ? await updateGameModule(known.id, data) : await createGameModule(data);
         setCreated(saved);
-        const subjectsChanged = chosenSubjects.size !== subjectIds.length || subjectIds.some((id) => !chosenSubjects.has(id));
+        const filed = module ? subjectIds : [];
+        const subjectsChanged = chosenSubjects.size !== filed.length || filed.some((id) => !chosenSubjects.has(id));
         if (subjects.length > 0 && subjectsChanged) await setGameSubjects(saved.id, [...chosenSubjects]);
         await onSaved(module ? `O jogo "${data.title}" foi atualizado.` : `O jogo "${data.title}" foi criado.`, saved);
       } finally {

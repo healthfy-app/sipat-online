@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { GameDifficulty } from '@/api';
+import type { GameDifficulty, GameModule } from '@/api';
+import type { CameraSession } from './camera/readings';
+import { buzz, play, type SoundName } from './sound';
 
 export type GameOutcome = 'completed' | 'skipped';
 
 /** How one question was answered: its place in the game, whether it was right, and the alternative chosen. */
 export interface GameAnswer { index: number; correct: boolean; chosen?: number | null }
+
+/** What went wrong and how it should have gone, to be read again at the end; `ours` when the right one is in words of ours, not of the game. */
+export interface GameReview { asked: string; right: string; ours?: boolean; why?: string | null }
 
 export interface GameResult {
   score: number;
@@ -14,10 +19,22 @@ export interface GameResult {
   seconds: number;
   /** Each question as it was answered, in the games that ask questions. */
   answers?: GameAnswer[];
+  /** What is worth reading again: it stays on the screen, nobody is told. */
+  review?: GameReview[];
 }
 
 /** Each game reports this when the player finishes the board. */
 export type FinishGame = (result: Omit<GameResult, 'seconds'>) => void;
+
+export interface Point { x: number; y: number }
+
+/** What every board is given: the game, its points, and whom to tell how far it is and how it ended. */
+export interface BoardProps {
+  module: GameModule; score: ReturnType<typeof useGameScore>;
+  /** The open camera, where the person chose to play with it. Everything can still be done by touch. */
+  camera: CameraSession | null;
+  onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
+}
 
 /** Motion is off when the user asks for it, and when the browser cannot tell (tests, old engines). */
 export function prefersReducedMotion() {
@@ -53,24 +70,29 @@ interface ScoreState { score: number; streak: number; hits: number; misses: numb
  * A miss only resets the combo (not at the easy level); points are never taken away. A harder level is worth more.
  * The server refuses more points than these rules can give (GameScoreCeiling): changing the combo or the level points
  * means changing the server's ceiling too. tests/shared/game-points.json holds the perfect score of each kind of game.
+ * Right and wrong sound the same in every game; one with a sound of its own names it.
  */
 const levelPoints: Record<GameDifficulty, number> = { Easy: 0.75, Medium: 1, Hard: 1.5 };
 export function useGameScore(level: GameDifficulty = 'Medium') {
   const [state, setState] = useState<ScoreState>({ score: 0, streak: 0, hits: 0, misses: 0, lastGain: 0, gainId: 0 });
   const ref = useRef(state);
   ref.current = state;
-  const hit = useCallback((base = 100) => {
+  const hit = useCallback((base = 100, sound: SoundName = 'hit') => {
     const current = ref.current;
     const streak = current.streak + 1;
     const gain = Math.round(base * Math.min(streak, 3) * levelPoints[level]);
     const next = { score: current.score + gain, streak, hits: current.hits + 1, misses: current.misses, lastGain: gain, gainId: current.gainId + 1 };
     ref.current = next; setState(next);
+    // each hit of a streak sounds a step higher
+    play(sound, Math.min(streak - 1, 7)); buzz(18);
     return next;
   }, [level]);
-  const miss = useCallback(() => {
+  const miss = useCallback((sound: SoundName = 'miss') => {
     const current = ref.current;
     const next = { ...current, streak: level === 'Easy' ? current.streak : 0, misses: current.misses + 1, lastGain: 0 };
     ref.current = next; setState(next);
+    play(sound);
+    if (sound === 'miss') buzz([45, 50, 45]);
     return next;
   }, [level]);
   const bonus = useCallback((points: number) => {
@@ -80,6 +102,12 @@ export function useGameScore(level: GameDifficulty = 'Medium') {
     return next;
   }, []);
   return { ...state, multiplier: Math.min(Math.max(state.streak, 1), 3), hit, miss, bonus, current: () => ref.current };
+}
+
+/** How a board ended, with its stars; `more` is what only some of the games tell. */
+export function resultOf(score: BoardProps['score'], level: GameDifficulty, more?: Pick<GameResult, 'answers' | 'review'>): Omit<GameResult, 'seconds'> {
+  const { score: points, hits, misses } = score.current();
+  return { score: points, hits, misses, stars: starsFor(hits, misses, level), ...more };
 }
 
 /** Whole seconds since the clock started; stops while `running` is false. */
@@ -100,4 +128,10 @@ export function formatSeconds(total: number) {
 }
 
 /** How far into the board the participant is, for the bar over it. */
-export interface HudProgress { done: number; total: number; label: string }
+export interface HudProgress {
+  done: number; total: number; label: string;
+  /** The board says itself which one this is ("Pergunta 2 de 5"): the bar is enough up there. */
+  counted?: boolean;
+  /** The board has a clock of its own, for each answer: one clock on the screen is enough. */
+  timed?: boolean;
+}

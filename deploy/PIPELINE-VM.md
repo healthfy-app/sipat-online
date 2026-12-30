@@ -79,7 +79,7 @@ O workflow `deploy-dev.yml` também precisa da variável `DEPLOY_PLATFORM=linux/
 
 ## 3. Subir
 
-- dev: `git push origin dev`. Também dá para rodar *Actions → Deploy dev → Run workflow*.
+- dev: `git push origin dev`. Também dá para rodar *Actions → Deploy dev → Run workflow*. Com a VM de dev desligada, o push avisa e pula o deploy, em vez de falhar. A dev não se atualiza sozinha depois: ligue a VM e rode à mão. A execução à mão nunca pula.
 - produção: merge de um PR na `main` (o release `dev` → `main`). Para subir de novo a mesma `main`, *Actions → Deploy production → Run workflow*.
 
 ### Voltar para a versão anterior (rollback)
