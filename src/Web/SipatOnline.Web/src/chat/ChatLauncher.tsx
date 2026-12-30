@@ -19,7 +19,8 @@ export function ChatLauncher({ unread, alone, groups, aboveBottomBar, onOpen }: 
         'shadow-[0_10px_28px_-8px_--alpha(var(--color-ink)/55%)] transition-[transform,background-color] duration-200 ease-out',
         'hover:bg-sipat-deep motion-safe:hover:scale-105 active:scale-95 motion-safe:animate-rise-in',
         'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sipat',
-        aboveBottomBar && 'max-[680px]:bottom-22',
+        'max-[680px]:right-3 max-[680px]:size-11',
+        aboveBottomBar && 'max-[680px]:bottom-18',
         // never on paper, nor over the controls of the full screen editor
         'print:hidden in-[html:has([data-course-editor])]:hidden',
       )}

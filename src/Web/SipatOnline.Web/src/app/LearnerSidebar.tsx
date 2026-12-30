@@ -36,7 +36,7 @@ export function LearnerSidebar({ tenant, inTrainings, learningSummary, isSigning
     <aside aria-label="Área do aluno" className={cn(
       'sticky top-0 flex h-[calc(100vh-0.25rem)] w-[248px] flex-col gap-5 border-r border-border bg-white px-4 py-5',
       'max-[901px]:static max-[901px]:h-auto max-[901px]:flex-row max-[901px]:flex-wrap max-[901px]:items-center max-[901px]:border-r-0 max-[901px]:border-b',
-      'max-[861px]:sticky max-[861px]:z-20 max-[861px]:grid max-[861px]:w-full max-[861px]:grid-cols-[minmax(0,1fr)_auto] max-[861px]:gap-2 max-[861px]:px-3.5 max-[861px]:py-2 max-[861px]:shadow-[0_2px_8px_--alpha(var(--color-forest)/5%)]',
+      'max-[861px]:sticky max-[861px]:z-20 max-[861px]:grid max-[861px]:w-full max-[861px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[861px]:gap-3.5 max-[861px]:px-4 max-[861px]:py-1.5 max-[861px]:shadow-[0_2px_8px_--alpha(var(--color-forest)/5%)]',
     )}>
       <Link aria-label={`${tenant.tenantName} - início`} className="inline-flex min-w-0" to="/learning">
         <TenantIdentity tenant={tenant} place="participant" />
@@ -58,14 +58,14 @@ export function LearnerSidebar({ tenant, inTrainings, learningSummary, isSigning
       </nav>
       {learningSummary && <LearnerProgress summary={learningSummary} />}
       <LearnerButton
-        className={cn('w-full max-[901px]:m-0 max-[901px]:w-auto max-[861px]:min-w-[44px] max-[861px]:px-3', !learningSummary && 'mt-auto')}
+        className={cn('w-full max-[901px]:m-0 max-[901px]:w-auto max-[861px]:order-2 max-[861px]:min-h-9! max-[861px]:min-w-[44px] max-[861px]:border! max-[861px]:px-3 max-[861px]:py-1 max-[861px]:text-[0.8125rem]!', !learningSummary && 'mt-auto')}
         disabled={isSigningOut}
         onClick={onSignOut}
         variant="outline"
       >
         {isSigningOut ? 'Saindo...' : 'Sair'}
       </LearnerButton>
-      <LanguageSwitch className="mx-auto mt-3" />
+      <LanguageSwitch className="mx-auto mt-3 max-[861px]:order-1 max-[861px]:m-0" shortOnPhone />
       <Link className="mt-2 rounded-sm text-center text-[0.6875rem] text-muted-foreground underline-offset-4 hover:text-primary hover:underline max-[900px]:hidden" to="/privacidade">Aviso legal e privacidade</Link>
     </aside>
   );
