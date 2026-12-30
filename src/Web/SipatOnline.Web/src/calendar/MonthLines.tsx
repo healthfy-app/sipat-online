@@ -87,7 +87,8 @@ export function WeekLines({ lines, week, lit, density }: {
  * Whose each line of the month is: the companies, each with its colour. The pointer on one leaves its line alone in
  * sight, and a click leaves the company alone on the calendar. It is one line tall, as the key of the numbers is, so the
  * month is as tall with lines as with numbers: where there is no room for every name, they are cut. What strong and light
- * mean is written where the month is wide enough for it; the timeline always says it.
+ * mean is written only where it fits beside every name whole (the timeline always says it): it is in a line that wraps,
+ * after a first thing of no width, and out of sight when it has wrapped.
  */
 export function LinesKey({ lines, onLit, onCompany }: {
   lines: MonthLine[];
@@ -95,7 +96,7 @@ export function LinesKey({ lines, onLit, onCompany }: {
   onCompany: (id: string) => void;
 }) {
   return (
-    <div className="flex h-4 min-w-0 items-center gap-x-4 text-xs leading-4 text-muted-foreground max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1.5">
+    <div className="flex h-4 min-w-0 items-center text-xs leading-4 text-muted-foreground max-sm:h-auto">
       <ul aria-label="Empresas do mês" className="m-0 flex min-w-0 list-none items-center gap-x-3.5 p-0 max-sm:flex-wrap max-sm:gap-y-1.5">
         {lines.map(line => {
           const { id, name } = line.period.company;
@@ -118,10 +119,13 @@ export function LinesKey({ lines, onLit, onCompany }: {
           );
         })}
       </ul>
-      <ul aria-label="Como ler o calendário" className="m-0 ml-auto flex shrink-0 list-none items-center gap-x-3.5 p-0 @max-[72rem]:hidden">
-        <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/60" />Dia de treinamento</li>
-        <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/20" />Treinamento aberto</li>
-      </ul>
+      <div className="flex h-4 min-w-0 flex-1 flex-wrap justify-end overflow-hidden max-sm:hidden">
+        <span aria-hidden="true" className="h-4 w-px" />
+        <ul aria-label="Como ler o calendário" className="m-0 flex h-4 shrink-0 list-none items-center gap-x-3.5 p-0 pl-4">
+          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/60" />Dia de treinamento</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-foreground/20" />Treinamento aberto</li>
+        </ul>
+      </div>
     </div>
   );
 }
