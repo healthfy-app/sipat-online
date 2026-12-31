@@ -1,7 +1,7 @@
 import type { GamificationGameType } from './games';
 import { okJson, platformCatalog, requestJson, takeBoot } from './http';
 import { type Place, placeParams } from './people';
-import { queryString } from './query';
+import { type Part, type PartAsked, queryString, readPart } from './query';
 
 // ---------- the games ranking
 
@@ -64,6 +64,15 @@ export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<Comp
   return requestJson<CompanyRanking>(`/api/admin/learning/ranking${queryString({ ...placeParams(place), ...rest, descending: rest.sort ? String(descending ?? false) : undefined })}`);
 }
 
+/** Which people a number of the ranking counts; unsaid, everyone, played or not. */
+export type RankingHeadcount = 'players' | 'pointless';
+/** Whose the numbers of the page are: the people of the place and of the sector, and what they made in the period. */
+export interface RankingCut { place?: Place; sectorId?: string | null; period?: RankingPeriod }
+/** Somebody a number of the ranking counts, with what they made in the games that count. */
+export interface CountedPerson { id: string; person: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
+export const listRankingPeople = ({ place, sectorId, period }: RankingCut, who: RankingHeadcount | undefined, part: PartAsked): Promise<Part<CountedPerson>> =>
+  readPart<Omit<CountedPerson, 'id'> & { personId: string }>('/api/admin/learning/ranking/people', { ...placeParams(place), sectorId, period, who, ...part }, row => row.personId);
+
 export interface QuestionMetric { index: number; text: string; answered: number; correct: number; options: { text: string; count: number; correct: boolean }[] }
 /** How a game went for the company: who played, how well, whether they liked it, and each of its questions at the first try. */
 export interface GameMetric {
@@ -73,6 +82,12 @@ export interface GameMetric {
 export function getCompanyGameMetrics(place?: Place, sectorId?: string | null): Promise<GameMetric[]> {
   return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${queryString({ ...placeParams(place), sectorId })}`);
 }
+
+/** Somebody who finished a game: the best they made of it, and when they last did. Without a name, the account is gone. */
+export interface GamePlayer { id: string; person: string | null; login: string | null; unit: string | null; sector: string | null; stars: number; points: number; playedAt: string }
+/** The people `players` counts, once each. */
+export const listGamePlayers = (gameId: string, { place, sectorId }: RankingCut, part: PartAsked): Promise<Part<GamePlayer>> =>
+  readPart<Omit<GamePlayer, 'id'> & { personId: string }>(`/api/admin/learning/ranking/games/${gameId}/people`, { ...placeParams(place), sectorId, ...part }, row => row.personId);
 
 /** How a game of the library goes in every company together (the operation's list). */
 export interface LibraryGameMetric { id: string; players: number; averageStars: number; likes: number; dislikes: number }

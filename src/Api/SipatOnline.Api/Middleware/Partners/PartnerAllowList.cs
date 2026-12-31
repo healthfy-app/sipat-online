@@ -44,6 +44,8 @@ public static class PartnerAllowList
         "GET /api/admin/learning/ranking",
         "GET /api/admin/learning/ranking/as-participant",
         "GET /api/admin/learning/ranking/games",
+        "GET /api/admin/learning/ranking/games/{gameId:guid}/people",
+        "GET /api/admin/learning/ranking/people",
         "GET /api/admin/learning/ranking/settings",
 
         // trainings

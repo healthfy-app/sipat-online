@@ -1,8 +1,8 @@
 import type { RecordColumn } from '@/drill/RecordTable';
 import { PersonName } from './PersonName';
 
-/** Whose a line is. Without a name, the account is gone. */
-interface Someone { person: string | null; login: string | null; company?: string | null }
+/** Whose a line is. Without a name, the account is gone; a list that does not have the logins says only the names. */
+interface Someone { person: string | null; login?: string | null; company?: string | null }
 
 const gone = 'Pessoa removida';
 

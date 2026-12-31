@@ -13,13 +13,21 @@ public static class GameMetricEndpoints
 {
     public static IEndpointRouteBuilder MapGameMetricEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/admin/learning/ranking/games", async (
-            Guid? unitId, bool? unplaced, Guid? sectorId, IUseCase<ListGameMetricsQuery, IReadOnlyList<GameMetric>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListGameMetricsQuery(PeopleScope.Asked(unitId, unplaced), sectorId), cancellationToken))
-                .ToHttp(games => TypedResults.Ok(games)))
+        var company = endpoints.MapGroup("/api/admin/learning/ranking")
             .RequirePlan(PlanFeature.Games)
             .RequireAuthorization("ManageCompany")
             .WithTags("Game ranking");
+
+        company.MapGet("/games", async (
+            Guid? unitId, bool? unplaced, Guid? sectorId, IUseCase<ListGameMetricsQuery, IReadOnlyList<GameMetric>> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListGameMetricsQuery(PeopleScope.Asked(unitId, unplaced), sectorId), cancellationToken))
+                .ToHttp(games => TypedResults.Ok(games)));
+
+        company.MapGet("/games/{gameId:guid}/people", async (
+            Guid gameId, Guid? unitId, bool? unplaced, Guid? sectorId, [AsParameters] ListRequest list,
+            IUseCase<ListGamePlayersQuery, Page<GamePlayer>> players, CancellationToken cancellationToken) =>
+            (await players.HandleAsync(new ListGamePlayersQuery(gameId, PeopleScope.Asked(unitId, unplaced), sectorId, list.Asked()), cancellationToken))
+                .ToHttp(page => TypedResults.Ok(page)));
 
         endpoints.MapGet("/api/platform/catalog/modules/metrics", async (
             IUseCase<ListLibraryGameMetricsQuery, IReadOnlyList<LibraryGameMetric>> list, CancellationToken cancellationToken) =>

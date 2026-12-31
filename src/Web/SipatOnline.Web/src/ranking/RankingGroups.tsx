@@ -1,10 +1,12 @@
 import type { CompanyRankingGroup } from '@/api';
+import { DrillNumber } from '@/drill/DrillNumber';
 import { EmptyState } from '@/components/ui/page';
 import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
 import { cn } from '@/lib/utils';
 import { Panel, Place } from './RankingParts';
 import { percent } from './companyRankingText';
 import { whole } from '@/lib/format';
+import type { RankingNumber } from './drill/rankingSteps';
 
 type Column = 'position' | 'name' | 'within' | 'members' | 'players' | 'points' | 'average';
 
@@ -18,7 +20,11 @@ const values: Record<Column, (group: CompanyRankingGroup) => SortValue> = {
   average: group => group.average,
 };
 
-export default function Groups({ groups, kind, empty, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; empty: string; showWithin?: boolean; highlight?: string | null }) {
+export default function Groups({ groups, kind, empty, showWithin = false, highlight, onPeople }: {
+  groups: CompanyRankingGroup[]; kind: string; empty: string; showWithin?: boolean; highlight?: string | null;
+  /** Opens who is in a number of a line. */
+  onPeople: (number: RankingNumber, group: CompanyRankingGroup) => void;
+}) {
   const best = Math.max(1, ...groups.map(group => group.average));
   // it opens in the order of the dispute; the position of each stays the one it has in it
   const sort = useSort<Column>('position', 'ascending', key => (key === 'position' || key === 'name' || key === 'within' ? 'ascending' : 'descending'));
@@ -36,8 +42,8 @@ export default function Groups({ groups, kind, empty, showWithin = false, highli
             <td><Place position={group.position} /></td>
             <td className="font-semibold" data-no-translate>{group.name}</td>
             {showWithin && <td className="text-muted-foreground" data-no-translate>{group.within ?? '—'}</td>}
-            <td className="text-right tabular-nums">{whole(group.members)}</td>
-            <td className="text-right tabular-nums">{whole(group.players)} <span className="text-muted-foreground">({percent(group.players, group.members)}%)</span></td>
+            <td className="text-right tabular-nums"><DrillNumber onOpen={() => onPeople('pessoas', group)} value={group.members} /></td>
+            <td className="text-right tabular-nums"><DrillNumber onOpen={() => onPeople('jogaram', group)} value={group.players} /> <span className="text-muted-foreground">({percent(group.players, group.members)}%)</span></td>
             <td className="text-right tabular-nums">{whole(group.points)}</td>
             <td>
               <span className="flex items-center gap-2.5">

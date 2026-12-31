@@ -5,12 +5,14 @@ namespace SipatOnline.Learning.Domain.Ranking;
 /// <summary>Who is ahead in a ranking: people by their points, units and sectors by the points per person.</summary>
 public static class RankingOrder
 {
-    /// <summary>Who made points, in order: more points, then more stars, then who got there first. Without a point nobody is placed.</summary>
+    /// <summary>The people in the order of the dispute: more points, then more stars, then who got there first.</summary>
+    public static IReadOnlyList<RankingPlayer> Dispute(IEnumerable<RankingPlayer> players) =>
+        [.. players.OrderByDescending(player => player.Points).ThenByDescending(player => player.Stars)
+            .ThenBy(player => player.Reached).ThenBy(player => player.Name, Portuguese.ByName)];
+
+    /// <summary>Who made points, each in their place. Without a point nobody is placed.</summary>
     public static IReadOnlyList<RankedPlayer> Rank(IEnumerable<RankingPlayer> players) =>
-        players.Where(player => player.Points > 0)
-            .OrderByDescending(player => player.Points).ThenByDescending(player => player.Stars)
-            .ThenBy(player => player.Reached).ThenBy(player => player.Name, Portuguese.ByName)
-            .Select((player, index) => new RankedPlayer(index + 1, player)).ToArray();
+        [.. Dispute(players.Where(player => player.HasPlace)).Select((player, index) => new RankedPlayer(index + 1, player))];
 
     /// <summary>The units, by points per person; people without one are left out.</summary>
     public static IReadOnlyList<RankedGroup> RankUnits(IEnumerable<RankingPlayer> players, RankingBoard board) =>

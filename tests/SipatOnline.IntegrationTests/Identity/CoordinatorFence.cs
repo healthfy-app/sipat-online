@@ -203,7 +203,8 @@ public abstract class CoordinatorFence
             .Replace("{sipatId:guid}", $"{of}").Replace("{sipatEventId:guid}", $"{of}").Replace("{sourceId:guid}", $"{of}")
             .Replace("{courseId:guid}", pattern.Contains("{courseId", StringComparison.Ordinal) ? $"{scenario.CourseOf(of)}" : string.Empty)
             .Replace("{userId:guid}", $"{scenario.Sergio}").Replace("{participantId:guid}", $"{scenario.Sergio}")
-            .Replace("{moduleId:guid}", $"{scenario.Game}").Replace("{commentId:long}", $"{scenario.Comment}").Replace("{id:long}", $"{scenario.Help}")
+            .Replace("{moduleId:guid}", $"{scenario.Game}").Replace("{gameId:guid}", $"{scenario.Game}")
+            .Replace("{commentId:long}", $"{scenario.Comment}").Replace("{id:long}", $"{scenario.Help}")
             .Replace("{id:guid}", $"{id}").Replace("{sectorId:guid}", $"{scenario.SerraSector}").Replace("{reportId:guid}", $"{scenario.ChatReport}")
             .Replace("{messageId:long}", $"{scenario.GeneralMessage}").Replace("{slot}", "cover")
             .Replace("{videoId:guid}", $"{Guid.NewGuid()}").Replace("{trackId:guid}", $"{Guid.NewGuid()}").Replace("{templateId:guid}", $"{Guid.NewGuid()}");

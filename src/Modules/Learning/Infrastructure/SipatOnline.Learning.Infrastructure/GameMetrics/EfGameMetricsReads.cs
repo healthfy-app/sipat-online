@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.GameMetrics;
 using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Infrastructure.Games;
@@ -12,11 +11,7 @@ public sealed class EfGameMetricsReads(PlatformDbContext db) : IGameMetricsReads
 {
     public async Task<IReadOnlyList<PlayedGame>> OfCompanyAsync(Guid companyId, PeopleScope scope, Guid? sectorId, CancellationToken cancellationToken)
     {
-        var everyone = scope.IsEveryone && sectorId == null;
-        var within = db.Users.OfCompany(companyId).Where(user => sectorId == null || user.SectorId == sectorId).Within(scope).Select(user => user.Id);
-        var played = await db.LearningActivityOutcomes.AsNoTracking()
-            .OfCompany(companyId).Where(item => item.Outcome == ActivityOutcomes.Completed && item.GameModuleId != null &&
-                (everyone || within.Contains(item.ParticipantId)))
+        var played = await db.FinishedGamesOf(companyId, scope, sectorId).AsNoTracking()
             .GroupBy(item => item.GameModuleId!.Value)
             .Select(group => new
             {
@@ -31,6 +26,7 @@ public sealed class EfGameMetricsReads(PlatformDbContext db) : IGameMetricsReads
         if (played.Count == 0) return [];
 
         var ids = played.Select(item => item.Id).ToArray();
+        var (everyone, within) = (scope.IsEveryone && sectorId == null, db.PeopleOf(companyId, scope, sectorId));
         var answers = (await db.GameQuestionAnswers.AsNoTracking()
             .OfCompany(companyId).Where(item => ids.Contains(item.GameModuleId) && (everyone || within.Contains(item.ParticipantId)))
             .GroupBy(item => new { item.GameModuleId, item.QuestionIndex, item.Chosen, item.Correct })
