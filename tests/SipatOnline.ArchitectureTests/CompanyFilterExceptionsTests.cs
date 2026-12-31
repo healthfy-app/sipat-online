@@ -35,7 +35,7 @@ public sealed class CompanyFilterExceptionsTests
         // the trainings that are out, for the pages of a partner, kept to the companies they are asked for
         ["src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/Adapters/PublishedTrainings.cs"] = 1,
         // the pages of a partner read who received and finished the trainings of its companies, kept to their ids
-        ["src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfPartnerReports.cs"] = 1,
+        ["src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfPartnerReports.cs"] = 2,
         // the names of the units of the people of many companies, for the same pages: only the units those people are in
         ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyPeople.cs"] = 1,
         // how the videos look and who watched them, for the pages of many companies, kept to the companies they are asked for

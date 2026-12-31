@@ -27,6 +27,12 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
         return counted.ToDictionary(row => row.Company!.Value, row => new PeopleCount(row.Participants, row.Managers));
     }
 
+    public async Task<IReadOnlyList<AccountContact>> ManagersAsync(Guid partner, CancellationToken cancellationToken) =>
+        await InRole(Manager, CompanyScope.Of(partner)).Where(user => user.IsActive)
+            .OrderBy(user => user.DisplayName).ThenBy(user => user.Id)
+            .Select(user => new AccountContact(user.DisplayName, user.EmployeeIdentifier, user.Email))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, AccountContact>> FirstAsync(IReadOnlyCollection<Guid> companies, CancellationToken cancellationToken)
     {
         if (companies.Count == 0) return new Dictionary<Guid, AccountContact>();
@@ -40,9 +46,7 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
 
     public async Task<PeopleFound> FindAsync(PeopleSearch search, CancellationToken cancellationToken)
     {
-        var people = db.Users.AsNoTracking().InScope(CompanyScope.Of(search.Companies))
-            .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant)))
-            .Named(search.Words);
+        var people = InRole(Participant, CompanyScope.Of(search.Companies)).Named(search.Words);
         var total = await people.CountAsync(cancellationToken);
         var picked = search.By == PeopleColumn.Unit ? await ByUnitAsync(people, search, cancellationToken) : null;
         var stretch = picked is null
@@ -71,6 +75,10 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
         return new PeopleFound(total, [.. found.Select(person => new CompanyPerson(person.Id, person.DisplayName, person.EmployeeIdentifier, person.Company,
             person.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, person.IsAdministrator, person.IsActive))]);
     }
+
+    private IQueryable<PlatformIdentityUser> InRole(string normalizedName, CompanyScope scope) =>
+        db.Users.AsNoTracking().InScope(scope)
+            .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == normalizedName)));
 
     /// <summary>The names of these units, of whichever company: only the units of the people asked for get here.</summary>
     private Task<Dictionary<Guid, string>> UnitNamesAsync(Guid[] unitIds, CancellationToken cancellationToken) =>

@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Tenancy.Application.Partners;
+namespace SipatOnline.Tenancy.Application.Partners.Trainings;
 
 /// <summary>The trainings of the partner's companies in one list, with how far their people went; editing is inside each company.</summary>
 public sealed class GetPartnerTrainings(PartnerReach reach, IPartnerReports reports) : IUseCase<PartnerTrainingsQuery, IReadOnlyList<PartnerTrainingLine>>

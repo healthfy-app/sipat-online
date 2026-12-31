@@ -4,7 +4,8 @@ import CompanyAvatar from '@/companies/CompanyAvatar';
 import { addressBeside } from '@/companies/insideCompanyAddress';
 import PlanMedal from '@/companies/plan/PlanMedal';
 import { Button } from '@/components/ui/button';
-import { calendarDay, lastCalendarDay } from '@/lib/format';
+import { DrillNumber, DrillText } from '@/drill/DrillNumber';
+import { calendarDay, lastCalendarDay, whole } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { metalButton } from '@/plans/metal';
 import { topPlan } from '@/plans/planCatalog';
@@ -21,6 +22,9 @@ export function trainingMoment(card: Card, now = new Date()): { label: string; t
   return { label: ends ? `Em andamento até ${lastCalendarDay(ends, true)}` : 'Em andamento', tone: 'live' };
 }
 
+/** Whether the company's training is running today. */
+export const isRunning = (card: Card): boolean => trainingMoment(card).tone === 'live';
+
 const tones = {
   live: 'bg-accent text-accent-foreground',
   soon: 'bg-warning-soft text-warning',
@@ -32,10 +36,10 @@ const tones = {
  * One company of the partner, wide and alone on its line: the logo, the name and address, the plan, how many people of
  * how many, the training and where it stands, and the way in. A company below the Diamante has the way up to it, made of
  * its metal: it opens the company's plans, where the partner buys it at the site's checkout. Seen by the operation
- * (`seeing`), there is no way in nor up.
+ * (`seeing`), there is no way in nor up. `onSee` opens the partner's own page of its people or of its trainings.
  */
-export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }: {
-  card: Card; seeing: boolean; onEnter: (card: Card) => void; onUpgrade: (card: Card) => void;
+export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade, onSee }: {
+  card: Card; seeing: boolean; onEnter: (card: Card) => void; onUpgrade: (card: Card) => void; onSee: (card: Card, page: 'colaboradores' | 'conteudos') => void;
 }) {
   const moment = trainingMoment(card);
   const share = card.maxPeople ? Math.min(100, Math.round((card.people / card.maxPeople) * 100)) : null;
@@ -59,15 +63,19 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
       <div className="grid gap-1.5 max-[1100px]:col-span-3 max-[1100px]:col-start-1 max-[640px]:col-span-2">
         <p className="m-0 flex items-center gap-1.5 text-sm">
           <Users aria-hidden="true" className="size-4 text-muted-foreground" />
-          <strong className="font-semibold">{card.people}</strong>
-          <span className="text-muted-foreground">{card.maxPeople ? `de ${card.maxPeople} pessoas` : card.people === 1 ? 'pessoa' : 'pessoas'}</span>
+          <DrillNumber onOpen={() => onSee(card, 'colaboradores')} says="Ver as pessoas" value={card.people}>
+            <strong className="font-semibold">{whole(card.people)}</strong>{' '}
+            <span className="text-muted-foreground">{card.maxPeople ? `de ${whole(card.maxPeople)} pessoas` : card.people === 1 ? 'pessoa' : 'pessoas'}</span>
+          </DrillNumber>
         </p>
         {share !== null && <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${share}%` }} />
         </div>}
       </div>
       <div className="grid min-w-0 gap-1.5 max-[1100px]:col-span-3 max-[1100px]:col-start-1 max-[640px]:col-span-2">
-        <p className="m-0 truncate text-sm font-semibold" data-no-translate={card.currentTraining ? true : undefined} title={card.currentTraining ?? undefined}>{card.currentTraining ?? 'Sem treinamento'}</p>
+        <p className="m-0 truncate text-sm font-semibold">{card.currentTraining
+          ? <DrillText className="text-foreground" onOpen={() => onSee(card, 'conteudos')} says="Ver quem concluiu"><span data-no-translate title={card.currentTraining}>{card.currentTraining}</span></DrillText>
+          : 'Sem treinamento'}</p>
         <span className={cn('inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[moment.tone])}>
           <CalendarDays aria-hidden="true" className="size-3.5" />{moment.label}
         </span>

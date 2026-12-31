@@ -5,6 +5,7 @@ using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Sipats.Contracts;
 using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Application.Partners.Managers;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -56,6 +57,11 @@ public sealed class EfPartnerQueries(PlatformDbContext db, IPublishedTrainings p
                 partner.CreatedAt, partner.AwaitingApproval, partner.Contact, manager?.Name, manager?.Login);
         })];
     }
+
+    public async Task<IReadOnlyList<PartnerManagerContact>?> ManagersAsync(Guid partnerId, CancellationToken cancellationToken) =>
+        await NameAsync(partnerId, cancellationToken) is null
+            ? null
+            : [.. (await people.ManagersAsync(partnerId, cancellationToken)).Select(manager => new PartnerManagerContact(manager.Name, manager.Login, manager.Email))];
 
     public async Task<IReadOnlyList<PartnerCompanyCard>> CompaniesAsync(Guid partnerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
