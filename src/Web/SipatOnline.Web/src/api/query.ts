@@ -1,5 +1,9 @@
+import { requestJson } from './http';
+
+type Asked = Record<string, string | number | boolean | null | undefined>;
+
 /** What is asked, as the end of an address; what was not said is left out. */
-export const queryString = (query: Record<string, string | number | boolean | null | undefined>) => {
+export const queryString = (query: Asked) => {
   const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
   return text ? `?${text}` : '';
@@ -10,3 +14,9 @@ export interface Part<Row> { items: Row[]; totalCount: number }
 
 /** What is asked of such a list, in the words of its address: the stretch, what is looked for and the order. */
 export interface PartAsked { offset: number; limit: number; search?: string; sort?: string; descending?: boolean }
+
+/** Reads a stretch of such a list, each line with what tells it from the others. */
+export async function readPart<Row extends object>(path: string, asked: Asked, idOf: (row: Row) => string): Promise<Part<Row & { id: string }>> {
+  const part = await requestJson<Part<Row>>(`${path}${queryString(asked)}`);
+  return { ...part, items: part.items.map(row => ({ ...row, id: idOf(row) })) };
+}

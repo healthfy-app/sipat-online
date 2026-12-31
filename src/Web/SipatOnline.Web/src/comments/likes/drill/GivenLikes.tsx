@@ -1,8 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import { listGivenLikes, type GivenLike, type LikesAsked, type LikesScope, type PartAsked } from '@/api';
+import { whoColumn } from '@/collaborators/person/personColumns';
+import { whenColumn } from '@/drill/recordColumns';
 import type { RecordColumn } from '@/drill/RecordTable';
 import { ServerRecordList } from '@/drill/ServerRecordList';
-import { Quote, whenColumn, whoColumn } from './likeColumns';
+import { Quote } from './Quote';
 
 type Column = 'name' | 'about' | 'likedAt';
 

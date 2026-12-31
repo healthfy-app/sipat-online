@@ -1,10 +1,11 @@
 import { Heart } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { listCommentLikers, listLikers, listWatchers, type CommentLiker, type LikesScope, type Liker, type PartAsked, type VideoWatcher } from '@/api';
+import { whoColumn } from '@/collaborators/person/personColumns';
 import { heartRed } from '@/comments/commentStyles';
+import { countColumn, whenColumn } from '@/drill/recordColumns';
 import type { RecordColumn } from '@/drill/RecordTable';
 import { ServerRecordList } from '@/drill/ServerRecordList';
-import { countColumn, whenColumn, whoColumn } from './likeColumns';
 
 interface Of<Row> { scope: LikesScope; label: string; onOpen: (row: Row) => void }
 const find = 'Buscar por nome ou login';

@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { listLikedComments, type LikedComment, type LikesScope, type PartAsked } from '@/api';
+import { whoColumn } from '@/collaborators/person/personColumns';
 import { Badge } from '@/components/ui/badge';
+import { countColumn, whenColumn } from '@/drill/recordColumns';
 import type { RecordColumn } from '@/drill/RecordTable';
 import { ServerRecordList } from '@/drill/ServerRecordList';
-import { countColumn, Quote, whenColumn, whoColumn } from './likeColumns';
+import { Quote } from './Quote';
 
 type Column = 'author' | 'words' | 'likes' | 'sentAt';
 

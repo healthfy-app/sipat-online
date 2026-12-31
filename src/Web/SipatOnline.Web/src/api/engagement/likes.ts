@@ -1,5 +1,5 @@
 import { manyCompanies, operationCatalogLinks, requestJson } from '../http';
-import { queryString, type Part, type PartAsked } from '../query';
+import { readPart, type Part, type PartAsked } from '../query';
 
 // ---------- Curtidas dos vídeos ----------
 
@@ -55,11 +55,9 @@ export interface LikedComment {
   id: string; answer: boolean; author: string | null; fromOperation: boolean; companyId: string; company: string | null; reference: string; title: string; body: string; sentAt: string; likes: number;
 }
 
-/** One of the lists, with what tells each line from the others. */
-async function likeList<Row extends object>(scope: LikesScope, list: string, asked: Parameters<typeof queryString>[0], idOf: (row: Row) => string): Promise<Part<Row & { id: string }>> {
-  const part = await requestJson<Part<Row>>(`${likesOf(scope)}/${list}${queryString({ ...asked, companyId: scope === 'all' ? null : scope })}`);
-  return { ...part, items: part.items.map(row => ({ ...row, id: idOf(row) })) };
-}
+/** One of the lists, of the company or of them all. */
+const likeList = <Row extends object>(scope: LikesScope, list: string, asked: Parameters<typeof readPart>[1], idOf: (row: Row) => string) =>
+  readPart<Row>(`${likesOf(scope)}/${list}`, { ...asked, companyId: scope === 'all' ? null : scope }, idOf);
 
 /** Which likes: of the last `days` or of one `day`, of every video or of one, all or only the ones that came with words. */
 export interface LikesAsked { days?: number; day?: string; reference?: string; withWords?: boolean }
