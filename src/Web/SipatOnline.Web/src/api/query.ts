@@ -1,10 +1,12 @@
 import { requestJson } from './http';
 
-type Asked = Record<string, string | number | boolean | null | undefined>;
+type Said = string | number | boolean | null | undefined;
+type Asked = Record<string, Said | readonly string[]>;
 
-/** What is asked, as the end of an address; what was not said is left out. */
+/** What is asked, as the end of an address; what was not said is left out, and a list is said once for each of its items. */
 export const queryString = (query: Asked) => {
-  const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
+  const text = Object.entries(query).flatMap(([key, value]) => (Array.isArray(value) ? value as readonly string[] : [value as Said]).map(item => [key, item] as const))
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
   return text ? `?${text}` : '';
 };

@@ -39,11 +39,13 @@ GET /api/admin/comments/muted | auth=policy:ManageUnits | rate=- | csrf=- | limi
 GET /api/admin/company-videos/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/draws/preview | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?,rule:Query:DrawRule?,chances:Query:DrawChances?,dayId:Query:Guid?
+GET /api/admin/draws/preview/urn | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?,rule:Query:DrawRule?,chances:Query:DrawChances?,dayId:Query:Guid?,unitIds:Query:Guid[],offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 GET /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?
 GET /api/admin/draws/{drawId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/admin/draws/{drawId:guid}/live | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
 GET /api/admin/draws/{drawId:guid}/record | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
+GET /api/admin/draws/{drawId:guid}/urn | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Query:Int32?,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 GET /api/admin/help/requests | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=view:Query:String,subject:Query:String,q:Query:String,offset:Query:Int32?
 GET /api/admin/help/requests/{id:long} | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
 GET /api/admin/help/support/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=AnswersWhenClosed { Who = Administrators } | in=view:Query:String,offset:Query:Int32?

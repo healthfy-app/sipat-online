@@ -1,4 +1,5 @@
 import { json, okJson, request, requestJson, takeBoot } from './http';
+import { readPart, type Part, type PartAsked } from './query';
 
 // ---------- the prize draw at the end of each training
 
@@ -78,6 +79,18 @@ export interface DrawRecordEvent {
 }
 export interface DrawRecord { draw: Draw; createdBy: string; urn: DrawRecordEntry[]; events: DrawRecordEvent[] }
 export const getDrawRecord = (id: string): Promise<DrawRecord> => requestJson<DrawRecord>(`/api/admin/draws/${id}/record`);
+
+/** Someone in an urn, as its list shows them. Who is not active any more stays in the urn of a draw that started, without a name. */
+export interface UrnPerson { id: string; person: string; unit: string | null; sector: string | null; daysDone: number; chances: number; isActive: boolean }
+type SentUrnPerson = Omit<UrnPerson, 'id'> & { personId: string };
+/** Who is in the urn of a draw that started; with a round, who can still be drawn in it. */
+export const listDrawUrn = (id: string, round: number | null, part: PartAsked): Promise<Part<UrnPerson>> =>
+  readPart<SentUrnPerson>(`/api/admin/draws/${id}/urn`, { round, ...part }, row => row.personId);
+/** A draw that is only being chosen: its rules, the day it is counted on and its units (none: the whole company). */
+export type DrawChosen = Pick<DrawStart, 'sipatEventId' | 'rule' | 'chances' | 'unitIds'> & { dayId: string | null };
+/** Who the urn of such a draw would have now. */
+export const listUrnAhead = ({ unitIds, ...chosen }: DrawChosen, part: PartAsked): Promise<Part<UrnPerson>> =>
+  readPart<SentUrnPerson>(`/api/admin/draws/preview/urn`, { ...chosen, unitIds, ...part }, row => row.personId);
 
 export type MyDrawStage = 'Waiting' | 'Running' | 'Published';
 /** The draw of one of the participant's trainings, as they see it. */

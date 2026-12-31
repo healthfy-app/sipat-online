@@ -3,15 +3,16 @@ import type { Draw } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page';
+import { DrillNumber } from '@/drill/DrillNumber';
 import { plural } from '@/lib/format';
 import { chancesLabel, ruleLabel } from '@/draws/drawWords';
 
 /** What the draw is and where it stands, with the urn's code and the way to its record. */
-export function DrawRunHeader({ draw, onRecord }: { draw: Draw; onRecord: () => void }) {
+export function DrawRunHeader({ draw, onRecord, onUrn }: { draw: Draw; onRecord: () => void; onUrn: () => void }) {
   return <>
     <PageHeader
       badge={draw.status === 'Published' ? <Badge variant="success">Publicado</Badge> : draw.status === 'Cancelled' ? <Badge variant="neutral">Cancelado</Badge> : <Badge variant="warning">Em andamento</Badge>}
-      description={`${ruleLabel(draw.rule)} · ${chancesLabel(draw.chances)} · ${plural(draw.people, 'pessoa', 'pessoas')} na urna`}
+      description={<>{ruleLabel(draw.rule)} · {chancesLabel(draw.chances)} · <DrillNumber onOpen={onUrn} value={draw.people}>{plural(draw.people, 'pessoa na urna', 'pessoas na urna')}</DrillNumber></>}
       eyebrow={draw.mode === 'Unit' ? 'Sorteio por unidade' : 'Sorteio da empresa'}
       title={<span data-no-translate>{draw.trainingTitle}</span>}
     />

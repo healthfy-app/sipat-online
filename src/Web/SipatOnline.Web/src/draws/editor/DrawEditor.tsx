@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { deleteScheduledDraw, saveScheduledDraw, startDraw, type Draw } from '@/api';
 import { Dialog } from '@/components/ui/dialog';
+import { useHeldDrill } from '@/drill/useHeldDrill';
 import { cn } from '@/lib/utils';
+import UrnDrill from '../urn/UrnDrill';
+import { urnAheadStep } from '../urn/urnSteps';
 import { DrawEditorFooter } from './DrawEditorFooter';
 import { DrawPeopleStep } from './DrawPeopleStep';
 import { DrawPrizesStep } from './DrawPrizesStep';
@@ -42,6 +45,8 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
   const step = at.step;
   const { preview, marked, toggle } = useUrn({ trainingId: training.id, draw, rule, chances, when, setWhen, setState });
   const { eligible, urns, past, missing, ready } = drawReadiness(form, preview, marked);
+  const drill = useHeldDrill();
+  const chosen = preview ? { sipatEventId: training.id, rule, chances, dayId: when.now ? null : when.dayId, unitIds: chosenUnitIds(preview, mode, marked) } : undefined;
 
   const go = (to: number) => {
     // forward only past steps with nothing missing: the first one that lacks something is where it stops
@@ -87,10 +92,11 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
         '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
         {step === 0 && <DrawPrizesStep list={list} name={name} nameMissing={tried && missing.name} onList={setList} onName={setName} prizesMissing={tried && missing.prizes} unit={mode === 'Unit'} />}
         {step === 1 && <DrawPeopleStep chances={chances} marked={marked} mode={mode} onChances={setChances} onMode={setMode} onRule={setRule} onToggle={toggle} preview={preview} rule={rule} unitsMissing={tried && missing.units} />}
-        {step === 2 && <DrawWhen byUnit={mode === 'Unit'} days={preview?.days ?? []} eligible={eligible} live={live && !draw} onChange={setWhen} past={past}
+        {step === 2 && <DrawWhen byUnit={mode === 'Unit'} days={preview?.days ?? []} eligible={eligible} live={live && !draw} onChange={setWhen} onPeople={() => drill.open(urnAheadStep)} past={past}
           prizes={list.length} urns={urns} when={when} />}
       </div>
     </div>
+    <UrnDrill chosen={chosen} drill={drill} />
 
     <DrawEditorFooter busy={state.busy} editing={!!draw} failure={state.failure} last={last} liveNow={when.now} onBack={() => go(step - 1)}
       onClose={onClose} onKeep={() => setRemoving(false)} onNext={next} onRemove={() => void remove()} onTakeOut={() => setRemoving(true)} removing={removing} step={step} waiting={step > 0 && preview === null} />

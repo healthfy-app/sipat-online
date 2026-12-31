@@ -3,6 +3,7 @@ import type { DrawSummary } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { DrawRowActions } from './DrawRowActions';
 import { drawWhen, untilText } from './drawWords';
+import { DrillNumber } from '@/drill/DrillNumber';
 import { plural, brasiliaZone } from '@/lib/format';
 
 const tile = 'grid size-12 shrink-0 place-items-center rounded-xl';
@@ -24,9 +25,9 @@ function Tile({ draw }: { draw: DrawSummary }) {
  * One draw of a training, in the Sorteios list: its day, its name, where it stands, and what is done with it — the big
  * screen, changing it while it waits, putting it on a day, going on with it, or seeing who won.
  */
-export default function DrawRow({ draw, now, board, busy, onOpen, onShow, onEdit }: {
+export default function DrawRow({ draw, now, board, busy, onOpen, onShow, onEdit, onUrn }: {
   draw: DrawSummary; now: number; /** The training in Conteúdos, where a draw is put on a day. */ board: string;
-  busy: boolean; onOpen: () => void; onShow: () => void; onEdit: () => void;
+  busy: boolean; onOpen: () => void; onShow: () => void; onEdit: () => void; /** Who is in its urn. */ onUrn: () => void;
 }) {
   const waiting = draw.status === 'Scheduled';
   const published = draw.status === 'Published';
@@ -36,7 +37,7 @@ export default function DrawRow({ draw, now, board, busy, onOpen, onShow, onEdit
   const details = [
     draw.dayNumber ? `Dia ${draw.dayNumber}` : null,
     draw.scheduledAt ? drawWhen(draw.scheduledAt) : waiting ? (draw.dayNumber ? 'dia sem data' : 'Arraste para um dia em Conteúdos') : null,
-    waiting ? (draw.prizes ? plural(draw.prizes, 'prêmio', 'prêmios') : null) : plural(draw.people, 'pessoa na urna', 'pessoas na urna'),
+    waiting && draw.prizes ? plural(draw.prizes, 'prêmio', 'prêmios') : null,
   ].filter(Boolean).join(' · ');
 
   return <li className="flex flex-wrap items-center gap-3 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
@@ -49,7 +50,11 @@ export default function DrawRow({ draw, now, board, busy, onOpen, onShow, onEdit
             : placed ? <Badge>Programado</Badge> : <Badge variant="neutral">Sem dia</Badge>}
         {until && <span className="text-xs font-semibold text-primary tabular-nums">{until}</span>}
       </span>
-      <span className="text-[0.8125rem] text-muted-foreground tabular-nums">{details}{draw.mode === 'Unit' && <> · <span data-no-translate>{draw.unitNames.join(', ')}</span></>}</span>
+      <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
+        {details}
+        {!waiting && <>{details && ' · '}<DrillNumber onOpen={onUrn} value={draw.people}>{plural(draw.people, 'pessoa na urna', 'pessoas na urna')}</DrillNumber></>}
+        {draw.mode === 'Unit' && <> · <span data-no-translate>{draw.unitNames.join(', ')}</span></>}
+      </span>
     </div>
     <DrawRowActions board={board} busy={busy} draw={draw} onEdit={onEdit} onOpen={onOpen} onShow={onShow} />
   </li>;

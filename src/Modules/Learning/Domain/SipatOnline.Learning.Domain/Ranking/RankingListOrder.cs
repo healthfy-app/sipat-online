@@ -15,26 +15,13 @@ public static class RankingListOrder
         var down = order.Descending;
         return order.Column switch
         {
-            RankingPeopleColumn.Name => ByText(player => player.Name),
-            RankingPeopleColumn.Unit => ByText(player => board.UnitName(player.UnitId)),
-            RankingPeopleColumn.Sector => ByText(player => board.SectorName(player.SectorId)),
-            RankingPeopleColumn.Games => ByNumber(player => player.Games),
-            RankingPeopleColumn.Stars => ByNumber(player => player.Stars),
-            RankingPeopleColumn.Points => ByNumber(player => player.Points),
+            RankingPeopleColumn.Name => disputing.ByText(item => who(item).Name, down),
+            RankingPeopleColumn.Unit => disputing.ByText(item => board.UnitName(who(item).UnitId), down),
+            RankingPeopleColumn.Sector => disputing.ByText(item => board.SectorName(who(item).SectorId), down),
+            RankingPeopleColumn.Games => disputing.ByNumber(item => who(item).Games, down),
+            RankingPeopleColumn.Stars => disputing.ByNumber(item => who(item).Stars, down),
+            RankingPeopleColumn.Points => disputing.ByNumber(item => who(item).Points, down),
             _ => down ? [.. disputing.Reverse()] : disputing,
         };
-
-        // both sorts leave the ones that draw as they came: in the order of the dispute
-        IReadOnlyList<T> ByNumber(Func<RankingPlayer, int> number) =>
-            [.. down ? disputing.OrderByDescending(item => number(who(item))) : disputing.OrderBy(item => number(who(item)))];
-
-        // who has no unit or sector comes last in both directions
-        IReadOnlyList<T> ByText(Func<RankingPlayer, string?> text)
-        {
-            var named = disputing.OrderBy(item => text(who(item)) is null);
-            return [.. down
-                ? named.ThenByDescending(item => text(who(item)), StringComparer.OrdinalIgnoreCase)
-                : named.ThenBy(item => text(who(item)), StringComparer.OrdinalIgnoreCase)];
-        }
     }
 }

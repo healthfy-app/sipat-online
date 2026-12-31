@@ -11,6 +11,7 @@ using SipatOnline.Learning.Application.Draws.Live;
 using SipatOnline.Learning.Application.Draws.Mine;
 using SipatOnline.Learning.Application.Draws.Records;
 using SipatOnline.Learning.Application.Draws.Scheduling;
+using SipatOnline.Learning.Application.Draws.Urns;
 using SipatOnline.Learning.Domain.Draws;
 
 namespace SipatOnline.Learning.Endpoints.Draws;
@@ -46,6 +47,13 @@ public static class DrawEndpoints
                 (await preview.HandleAsync(new DrawPreviewQuery(sipatEventId ?? Guid.Empty, rule ?? DrawRule.Completed, chances ?? DrawChances.One, dayId),
                     cancellationToken)).ToHttp(found => TypedResults.Ok(found)))
             .WithName("PreviewDraw");
+
+        // who the numbers of the preview are, for the units chosen (none: the whole company)
+        draws.MapGet("/preview/urn", async (Guid? sipatEventId, DrawRule? rule, DrawChances? chances, Guid? dayId, Guid[]? unitIds, [AsParameters] ListRequest list,
+                IUseCase<UrnAheadQuery, Page<UrnPerson>> people, CancellationToken cancellationToken) =>
+                (await people.HandleAsync(new UrnAheadQuery(sipatEventId ?? Guid.Empty, rule ?? DrawRule.Completed, chances ?? DrawChances.One, dayId, unitIds ?? [], list.Asked()),
+                    cancellationToken)).ToHttp(page => TypedResults.Ok(page)))
+            .WithName("ListDrawPreviewUrn");
     }
 
     /// <summary>The draws set ahead on the days of a training, each with its name, day, hour, rules and prizes; the platform draws them at the hour.</summary>
@@ -83,6 +91,12 @@ public static class DrawEndpoints
         draws.MapGet("/{drawId:guid}/record", async (Guid drawId, IUseCase<DrawRecordQuery, DrawRecord> record, CancellationToken cancellationToken) =>
                 (await record.HandleAsync(new DrawRecordQuery(drawId), cancellationToken)).ToHttp(found => TypedResults.Ok(found)))
             .WithName("GetDrawRecord");
+
+        // who is in the urn: all of it, or who can still be drawn in a round
+        draws.MapGet("/{drawId:guid}/urn", async (Guid drawId, int? round, [AsParameters] ListRequest list, IUseCase<DrawUrnQuery, Page<UrnPerson>> people,
+                CancellationToken cancellationToken) =>
+                (await people.HandleAsync(new DrawUrnQuery(drawId, round, list.Asked()), cancellationToken)).ToHttp(page => TypedResults.Ok(page)))
+            .WithName("ListDrawUrn");
 
         draws.MapGet("/{drawId:guid}/prizes/{prize:int}/photo", async (Guid drawId, int prize, IUseCase<DrawPhotoQuery, DrawPhoto> photo,
                 HttpContext context, CancellationToken cancellationToken) =>

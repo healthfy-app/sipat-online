@@ -1,13 +1,14 @@
 import { Gift, Trophy, UserX } from 'lucide-react';
 import type { Draw, DrawRound } from '@/api';
 import { Button } from '@/components/ui/button';
-import { plural } from '@/lib/format';
+import { DrillNumber } from '@/drill/DrillNumber';
+import { plural, whole } from '@/lib/format';
 import { DrawRoundWinner } from './DrawRoundWinner';
 import PrizePhoto from '@/draws/PrizePhoto';
 import { prizeLabel, prizePhotoOf, whereDrawn } from '@/draws/drawWords';
 
 /** The round of the moment on a stage: the prize, the urn or the winner, and what is done next. */
-export function DrawRunStage({ draw, stage, current, shownLast, rolling, busy, onPick, onNext, onSkip }: {
+export function DrawRunStage({ draw, stage, current, shownLast, rolling, busy, onPick, onNext, onSkip, onUrn }: {
   draw: Draw;
   stage: DrawRound;
   /** The round that waits for its winner, if any. */
@@ -20,6 +21,8 @@ export function DrawRunStage({ draw, stage, current, shownLast, rolling, busy, o
   onPick: (round: number, absent?: string) => void;
   onNext: () => void;
   onSkip: (round: number) => void;
+  /** Who can still be drawn in the round. */
+  onUrn: (round: number) => void;
 }) {
   const photo = prizePhotoOf(draw.prizeList, stage.prize);
   return (
@@ -39,8 +42,11 @@ export function DrawRunStage({ draw, stage, current, shownLast, rolling, busy, o
             <DrawRoundWinner big round={stage} />
           </div>
           : <div className="grid justify-items-center gap-1 py-2">
-            <strong className="text-4xl tabular-nums">{stage.left.toLocaleString('pt-BR')}</strong>
-            <span className="text-sm text-white/70">{stage.left === 1 ? 'pessoa na urna' : 'pessoas na urna'}{draw.chances === 'PerDay' && ` · ${plural(stage.leftChances, 'chance', 'chances')}`}</span>
+            <DrillNumber className="grid justify-items-center gap-1 text-center text-white" onOpen={() => onUrn(stage.index)} value={stage.left}>
+              <strong className="text-4xl">{whole(stage.left)}</strong>{' '}
+              <span className="text-sm text-white/70">{stage.left === 1 ? 'pessoa na urna' : 'pessoas na urna'}</span>
+            </DrillNumber>
+            {draw.chances === 'PerDay' && <span className="text-sm text-white/70 tabular-nums">{plural(stage.leftChances, 'chance', 'chances')}</span>}
           </div>}
       {!rolling && <div className="flex flex-wrap justify-center gap-2">
         {stage.winner && shownLast?.index === stage.index && <Button className="border-white/30 bg-transparent text-white hover:bg-white/10" disabled={busy} onClick={() => onPick(stage.index, stage.winner?.personId)} variant="outline">

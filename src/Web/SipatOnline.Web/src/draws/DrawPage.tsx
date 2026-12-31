@@ -10,6 +10,7 @@ import { useLoaded } from '@/lib/useLoaded';
 import LoadingState from '@/components/LoadingState';
 import { cn } from '@/lib/utils';
 import { trainingEnded } from '@/access/dates';
+import { useDrill } from '@/drill/useDrill';
 import { periodLabel } from '@/trainings/trainingFormat';
 import { cascade } from '@/ui/motion';
 import DrawRecordView from './DrawRecordView';
@@ -17,6 +18,8 @@ import DrawRow from './DrawRow';
 import DrawRun from './run/DrawRun';
 import DrawEditor from './editor/DrawEditor';
 import DrawTelao from './stage/DrawTelao';
+import UrnDrill from './urn/UrnDrill';
+import { urnStep } from './urn/urnSteps';
 import { getErrorMessage } from '@/lib/errorMessage';
 
 type View = { kind: 'list' } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
@@ -39,6 +42,8 @@ export default function DrawPage() {
   // a reading that fails keeps the list on the screen, and the next one that works takes the notice away
   const { answer: trainings, down, load } = useLoaded<DrawTraining[]>(read, sayUnread);
   const [view, setView] = useState<View>({ kind: 'list' });
+  const drill = useDrill();
+  const panel = <UrnDrill drill={drill} />;
   const [show, setShow] = useState<string | null>(null);
   // the steps of a draw, new or one that waits; while the one to change is read, its button waits
   const [editor, setEditor] = useState<{ training: DrawTraining; draw: Draw | null; ended: boolean } | null>(null);
@@ -70,10 +75,11 @@ export default function DrawPage() {
       title={off ? 'O sorteio não está ligado nesta empresa' : 'Algo deu errado'} />
   </Page>;
   if (!trainings) return <LoadingState>Carregando o sorteio...</LoadingState>;
-  if (view.kind === 'draw') return <DrawRun id={view.id} onBack={back} onRecord={() => setView({ kind: 'record', id: view.id })} />;
-  if (view.kind === 'record') return <DrawRecordView id={view.id} onBack={() => setView({ kind: 'draw', id: view.id })} />;
+  if (view.kind === 'draw') return <>{panel}<DrawRun drill={drill} id={view.id} onBack={back} onRecord={() => setView({ kind: 'record', id: view.id })} /></>;
+  if (view.kind === 'record') return <>{panel}<DrawRecordView drill={drill} id={view.id} onBack={() => setView({ kind: 'draw', id: view.id })} /></>;
 
   return <Page>
+    {panel}
     {show && <DrawTelao id={show} onClose={() => { setShow(null); void load(); }} />}
     {editor && <DrawEditor draw={editor.draw} live onChanged={() => { setEditor(null); void load(); }} onClose={() => setEditor(null)}
       onStarted={id => { setEditor(null); setView({ kind: 'draw', id }); }} preferLive={editor.ended} training={editor.training} />}
@@ -103,7 +109,7 @@ export default function DrawPage() {
             {draws.length > 0
               ? <ul className="m-0 grid list-none p-0">
                 {draws.map(draw => <DrawRow board={boardOf(training.id)} busy={opening?.id === draw.id} draw={draw} key={draw.id} now={now}
-                  onEdit={() => edit(training, draw.id)} onOpen={() => setView({ kind: 'draw', id: draw.id })} onShow={() => setShow(draw.id)} />)}
+                  onEdit={() => edit(training, draw.id)} onOpen={() => setView({ kind: 'draw', id: draw.id })} onShow={() => setShow(draw.id)} onUrn={() => drill.open(urnStep(draw.id))} />)}
               </ul>
               : <p className="m-0 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
                 Nenhum sorteio neste treinamento ainda. Crie o primeiro: ele pode ir para um dia agora ou depois.
