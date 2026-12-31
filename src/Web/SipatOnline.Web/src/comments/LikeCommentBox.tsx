@@ -35,7 +35,8 @@ export function LikeCommentBox({ trackId, lessonId, reduced, onClose, onPublishe
   const close = useRef(onClose);
   close.current = onClose;
 
-  useEffect(() => { onWriting?.(writing); }, [onWriting, writing]);
+  // gone from the screen it is not being written in, even if it was touched on its way out
+  useEffect(() => { onWriting?.(writing); return () => onWriting?.(false); }, [onWriting, writing]);
   // untouched, it leaves by itself; once the person reaches it, it waits for them
   useEffect(() => {
     if (touched || sent) return undefined;

@@ -64,4 +64,22 @@ describe('learning experience', () => {
     await user.click(field);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Próximo vídeo' })).not.toBeInTheDocument());
   });
+
+  it('goes on to the next video after the box of the like is gone, even touched on its way out', async () => {
+    const user = userEvent.setup();
+    const { video } = await playableCourse([longLesson[0], { ...longLesson[0], id: 'lesson-2', position: 2, title: 'Postura' }]);
+    recordRange.mockResolvedValue({ ...progress(60000, 100), isCompleted: true });
+
+    await user.click(await screen.findByRole('button', { name: 'Curtir este vídeo' }));
+    const field = await screen.findByRole('textbox', { name: 'Seu feedback sobre o vídeo' });
+    await user.keyboard('{Escape}');
+    act(() => field.focus());
+    await waitFor(() => expect(field).not.toBeInTheDocument());
+
+    atTime(video, 0);
+    fireEvent.playing(video);
+    atTime(video, 60);
+    fireEvent.ended(video);
+    expect(await screen.findByRole('dialog', { name: 'Próximo vídeo' })).toBeVisible();
+  });
 });

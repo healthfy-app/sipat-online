@@ -46,7 +46,7 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
       <AnimatePresence>
         {asking && <LikeCommentBox
           lessonId={lessonId}
-          onClose={() => { setAsking(false); onWriting?.(false); }}
+          onClose={() => setAsking(false)}
           onPublished={saved => setState(saved)}
           onWriting={onWriting}
           reduced={!!reduced}
