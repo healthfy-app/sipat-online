@@ -1,5 +1,6 @@
 import { request, requestJson } from './http';
 import { type Place, placeParams } from './people';
+import { queryString, readPart, type Part, type PartAsked } from './query';
 
 // ---------- Autocadastro: o link da empresa e a tela de login ----------
 
@@ -97,12 +98,6 @@ export interface SignupRosterLine { id: string; name: string; registration: stri
 export interface SignupRosterPage { items: SignupRosterLine[]; total: number; claimed: number }
 
 const signupDesk = '/api/admin/signup';
-const signupQuery = (values: Record<string, string | number | boolean | null | undefined>): string => {
-  const query = new URLSearchParams();
-  Object.entries(values).forEach(([name, value]) => { if (value !== null && value !== undefined && value !== '' && value !== false) query.set(name, String(value)); });
-  const text = query.toString();
-  return text ? `?${text}` : '';
-};
 export function getSignupDesk(): Promise<SignupDesk> {
   return requestJson<SignupDesk>(signupDesk);
 }
@@ -124,6 +119,10 @@ export function changeSignupKey(id: string, key?: string): Promise<SignupLink> {
 export function trustSignupLink(id: string): Promise<SignupLink> {
   return requestJson<SignupLink>(`${signupDesk}/links/${id}/trust`, { method: 'POST' });
 }
+/** Who took a place of a link: in already (`personId`) or waiting. Without a name, the account is gone. */
+export interface SignupLinkPerson { id: string; personId: string | null; person: string | null; login: string | null; waiting: boolean; signedUpAt: string }
+export const listSignupLinkPeople = (linkId: string, part: PartAsked): Promise<Part<SignupLinkPerson>> =>
+  readPart<SignupLinkPerson>(`${signupDesk}/links/${encodeURIComponent(linkId)}/people`, { ...part }, row => row.id);
 export async function removeSignupLink(id: string): Promise<void> {
   await request(`${signupDesk}/links/${id}`, { method: 'DELETE' });
 }
@@ -132,11 +131,11 @@ export function changeSignupDoor(door: SignupDoorChange): Promise<SignupDoor> {
   return requestJson<SignupDoor>(`${signupDesk}/door`, { method: 'PUT', body: JSON.stringify(door) });
 }
 export function listSignupRequests({ place, ...options }: { place?: Place; linkId?: string | null; q?: string; offset?: number } = {}): Promise<SignupQueue> {
-  return requestJson<SignupQueue>(`${signupDesk}/requests${signupQuery({ ...placeParams(place), ...options })}`);
+  return requestJson<SignupQueue>(`${signupDesk}/requests${queryString({ ...placeParams(place), ...options })}`);
 }
-/** Everyone waiting with nothing against them, for "Liberar todos". */
-export function listCleanSignups(place?: Place): Promise<{ ids: string[] }> {
-  return requestJson<{ ids: string[] }>(`${signupDesk}/requests/clean${signupQuery(placeParams(place))}`);
+/** Everyone waiting with nothing against them, by one link or by any, for "Liberar todos". */
+export function listCleanSignups(place?: Place, linkId?: string | null): Promise<{ ids: string[] }> {
+  return requestJson<{ ids: string[] }>(`${signupDesk}/requests/clean${queryString({ ...placeParams(place), linkId })}`);
 }
 export function approveSignups(ids: string[], withoutPicture = false): Promise<SignupOutcome> {
   return requestJson<SignupOutcome>(`${signupDesk}/requests/approve`, { method: 'POST', body: JSON.stringify({ ids, withoutPicture }) });
@@ -151,8 +150,9 @@ export function signupsNotMine(ids: string[]): Promise<SignupOutcome> {
 export async function correctSignup(id: string, change: { name: string; registration: string | null; unitId: string | null; sectorId: string | null }): Promise<void> {
   await request(`${signupDesk}/requests/${id}`, { method: 'PUT', body: JSON.stringify(change) });
 }
+/** `missing`: only who has not come in yet or, false, only who has. */
 export function listSignupRoster(options: { q?: string; missing?: boolean; offset?: number } = {}): Promise<SignupRosterPage> {
-  return requestJson<SignupRosterPage>(`${signupDesk}/roster${signupQuery(options)}`);
+  return requestJson<SignupRosterPage>(`${signupDesk}/roster${queryString(options)}`);
 }
 export function addSignupRoster(rows: SignupRosterRow[], dryRun: boolean): Promise<SignupRosterResult> {
   return requestJson<SignupRosterResult>(`${signupDesk}/roster`, { method: 'POST', body: JSON.stringify({ dryRun, rows }) });

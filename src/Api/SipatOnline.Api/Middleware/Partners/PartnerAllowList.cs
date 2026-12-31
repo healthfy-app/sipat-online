@@ -137,6 +137,7 @@ public static class PartnerAllowList
         "DELETE /api/admin/registry/units/{id:guid}",
         "DELETE /api/admin/registry/units/{id:guid}/sectors/{sectorId:guid}",
         "GET /api/admin/signup",
+        "GET /api/admin/signup/links/{id:guid}/people",
         "GET /api/admin/signup/requests",
         "GET /api/admin/signup/requests/clean",
         "GET /api/admin/signup/roster",

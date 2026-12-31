@@ -69,6 +69,7 @@ GET /api/admin/observation/tracks/{trackId:guid}/lessons/{lessonId:guid}/playbac
 GET /api/admin/registry/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/registry/people | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 GET /api/admin/signup/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/signup/links/{id:guid}/people | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 GET /api/admin/signup/requests | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,linkId:Query:Guid?,q:Query:String,offset:Query:Int32?
 GET /api/admin/signup/requests/clean | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,linkId:Query:Guid?
 GET /api/admin/signup/roster/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=q:Query:String,missing:Query:Boolean?,offset:Query:Int32?
