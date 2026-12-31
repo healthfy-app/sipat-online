@@ -188,7 +188,7 @@ GET /api/platform/docs/scalar.js | auth=policy:ManagePlatform | rate=- | csrf=- 
 GET /api/platform/docs/session.js | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
 GET /api/platform/docs/{documentName?} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
 GET /api/platform/docs/{documentName}.json | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=?
-GET /api/platform/entries/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=offset:Query:Int32?,limit:Query:Int32?,group:Query:String,search:Query:String,companyId:Query:Guid?
+GET /api/platform/entries/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=offset:Query:Int32?,limit:Query:Int32?,group:Query:String,search:Query:String,companyId:Query:Guid?,figure:Query:String
 GET /api/platform/entries/waiting | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/finance | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=year:Query:Int32?
 GET /api/platform/help/attention | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=-

@@ -60,6 +60,8 @@ public sealed class OperationListsTests
         Assert.Equal(EntryCounts.Of(one), EntryCounts.Of(all));
         Assert.Equal(EntryNumbers.Of(one), EntryNumbers.Of(all));
         Assert.Equal(EntryNumbers.Of(one).Ready, await entries.CountWaitingAsync(CancellationToken.None));
+        foreach (var figure in Enum.GetValues<EntryFigure>())
+            Same(waiting.Where(order => Tally(order).Figure == figure), await entries.PageAsync(new EntryFilter(EntryGroup.Pending, Figure: figure), Everything, Today, CancellationToken.None));
 
         // a page after the other brings each one once
         var pending = (await Entries(EntryGroup.Pending)).Items;
