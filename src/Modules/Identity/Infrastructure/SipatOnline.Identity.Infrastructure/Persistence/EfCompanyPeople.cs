@@ -41,14 +41,8 @@ public sealed class EfCompanyPeople(PlatformDbContext db) : ICompanyPeople
     public async Task<PeopleFound> FindAsync(PeopleSearch search, CancellationToken cancellationToken)
     {
         var people = db.Users.AsNoTracking().InScope(CompanyScope.Of(search.Companies))
-            .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant)));
-        if (search.Words is { } typed)
-        {
-            var pattern = SearchPattern.Containing(typed);
-            people = people.Where(user =>
-                EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) || EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape));
-        }
-
+            .Where(user => db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant)))
+            .Named(search.Words);
         var total = await people.CountAsync(cancellationToken);
         var picked = search.By == PeopleColumn.Unit ? await ByUnitAsync(people, search, cancellationToken) : null;
         var stretch = picked is null

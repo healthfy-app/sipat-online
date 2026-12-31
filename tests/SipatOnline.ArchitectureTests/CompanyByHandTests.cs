@@ -17,7 +17,9 @@ public sealed partial class CompanyByHandTests
         ["src/Infrastructure/SipatOnline.Infrastructure/Persistence/Identity/NewAccountRow.cs"] = 1,
 
         // the names of who is in rows already read inside the company (messages, comments, likes, requests, acts, exports,
-        // coordinations, bad sessions). One of the operation is in them too, and it has no company: that is why none is asked
+        // coordinations, bad sessions, and the lists behind the numbers). One of the operation is in them too, and it has no
+        // company: that is why none is asked
+        ["src/Infrastructure/SipatOnline.Infrastructure/Persistence/Identity/PeopleOfRows.cs"] = 1,
         ["Engagement/Chat/ChatModerationReading.cs"] = 3, // two of names; the third, of the muted, meets ChatMutes, which has the filter
         ["Engagement/Chat/ChatPageReading.cs"] = 1,
         ["Engagement/Chat/EfChatArchive.cs"] = 1,
