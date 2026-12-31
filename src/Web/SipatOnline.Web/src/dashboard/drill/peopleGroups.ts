@@ -17,6 +17,8 @@ export interface PeopleGroup {
   title: string;
   /** The unit, or the day, they are of, by the name it was given. */
   of?: string | null;
+  /** They are all of one unit, which `of` says. */
+  inOneUnit?: boolean;
   /** What is true of all of them. */
   note?: string;
   people: ReadonlySet<string>;
@@ -124,8 +126,8 @@ function byDate({ pace: { completions, visits, finished, lately }, participation
 function byUnit({ unitRows, standing }: Overview): Named[] {
   const labels = groupLabels(standing);
   return unitRows.flatMap((unit): Named[] => [
-    [unitKey(unit.unitId), { title: standing ? 'Recebem o treinamento' : 'Recebem algum treinamento', of: unit.name, people: unit.people }],
-    ...groupOrder.map((group): Named => [unitKey(unit.unitId, group), { title: labels[group], of: unit.name, people: unit.groups[group] }]),
+    [unitKey(unit.unitId), { title: standing ? 'Recebem o treinamento' : 'Recebem algum treinamento', of: unit.name, inOneUnit: true, people: unit.people }],
+    ...groupOrder.map((group): Named => [unitKey(unit.unitId, group), { title: labels[group], of: unit.name, inOneUnit: true, people: unit.groups[group] }]),
   ]);
 }
 

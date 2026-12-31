@@ -22,7 +22,7 @@ export default function PeopleRecords({ group, rows, unitOf, onOpen }: {
     const all: (RecordColumn<ParticipantRow, Column> | false | undefined)[] = [
       { key: 'name', label: 'Colaborador', by: row => row.displayName, show: row => <PersonName login={row.loginIdentifier} name={row.displayName} /> },
       group.told && { key: 'told', label: group.told.label, by: row => told?.get(row.id)?.by, show: row => told?.get(row.id)?.text, first: 'descending', className: 'tabular-nums' },
-      unitOf && !group.of && { key: 'unit', label: 'Unidade', by: row => unitOf(row.id), show: row => <span data-no-translate>{unitOf(row.id)}</span>, className: 'max-sm:hidden' },
+      unitOf && !group.inOneUnit && { key: 'unit', label: 'Unidade', by: row => unitOf(row.id), show: row => <span data-no-translate>{unitOf(row.id)}</span>, className: 'max-sm:hidden' },
       receiving && {
         key: 'status', label: 'Situação', by: row => -participantProgressStatuses.indexOf(row.status), first: 'descending', className: 'max-sm:hidden',
         show: row => <span className="inline-flex items-center gap-2 whitespace-nowrap">
