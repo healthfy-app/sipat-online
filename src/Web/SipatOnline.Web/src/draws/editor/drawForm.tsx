@@ -10,6 +10,7 @@ import PrizePhoto, { shrinkPhoto } from '@/draws/PrizePhoto';
 import { plural, whole } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { limits } from '@/lib/limits';
+import { everyUnitMarked, unitKey, unitsToMark } from './drawUnits';
 
 /**
  * A prize being prepared: its name and its photo. `photo` is what is sent: base64 of one chosen now, or "keep:N" for the
@@ -22,9 +23,6 @@ export const blankPrize = (): Prize => ({ key: ++keys, name: '', photo: null, pr
 export const prizesOf = (list: DrawPrize[]): Prize[] => list.map(prize => ({
   ...blankPrize(), name: prize.name ?? '', photo: prize.photo ? `keep:${prize.prize}` : null, url: prize.photo,
 }));
-
-const NONE = 'none';
-export const unitKey = (unitId: string | null) => unitId ?? NONE;
 
 /** The picture of each choice, beside its words. */
 const icons: Record<DrawMode | DrawRule | DrawChances, LucideIcon> = {
@@ -111,19 +109,23 @@ export function PrizesEditor({ list, onChange, unit, compact = false }: { list: 
 export function UnitsChooser({ preview, mode, chances, marked, onToggle }: {
   preview: DrawPreview | null; mode: DrawMode; chances: DrawChances; marked: Set<string> | null; onToggle: (key: string) => void;
 }) {
-  const units = (preview?.units ?? []).filter(unit => mode === 'Company' || unit.unitId !== null);
+  const everyone = preview !== null && everyUnitMarked(preview, marked);
   return <section className="grid gap-3">
     <div className="grid gap-0.5">
       <h2 className="m-0 text-base font-semibold">Unidades</h2>
       <p className="m-0 text-sm text-muted-foreground">{mode === 'Unit' ? 'Cada unidade marcada tem a sua urna.' : 'As unidades marcadas entram na mesma urna.'}</p>
     </div>
     {!preview ? <p className="m-0 text-sm text-muted-foreground">Contando quem entra na urna...</p> : <ul className="m-0 grid list-none gap-1.5 p-0">
-      {units.map(unit => {
+      {unitsToMark(preview, mode).map(unit => {
         const key = unitKey(unit.unitId);
+        const waits = unit.unitId === null && !everyone;
         return <li key={key}>
-          <label className="m-0 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted">
-            <input checked={marked?.has(key) ?? false} className="size-4 accent-primary" onChange={() => onToggle(key)} type="checkbox" />
-            <span className="min-w-0 flex-1 font-medium" data-no-translate={unit.unitId ? true : undefined}>{unit.name}</span>
+          <label className={cn('m-0 flex items-center gap-3 rounded-md px-2 py-2 text-sm', waits ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-muted')}>
+            <input checked={!waits && (marked?.has(key) ?? false)} className="size-4 accent-primary" disabled={waits} onChange={() => onToggle(key)} type="checkbox" />
+            <span className="grid min-w-0 flex-1">
+              <span className="font-medium" data-no-translate={unit.unitId ? true : undefined}>{unit.name}</span>
+              {waits && <span className="text-xs text-muted-foreground">Só entra com todas as unidades marcadas.</span>}
+            </span>
             <span className={cn('tabular-nums', unit.eligible === 0 ? 'text-muted-foreground' : 'text-foreground')}>
               {whole(unit.eligible)} de {whole(unit.people)} na urna{chances === 'PerDay' && unit.eligible > 0 && <span className="text-muted-foreground"> · {plural(unit.chances, 'chance', 'chances')}</span>}
             </span>
@@ -132,12 +134,4 @@ export function UnitsChooser({ preview, mode, chances, marked, onToggle }: {
       })}
     </ul>}
   </section>;
-}
-
-/** The units marked, as the server takes them: none is the whole company when everything (with who has no unit) is marked. */
-export function chosenUnitIds(preview: DrawPreview, mode: DrawMode, marked: Set<string> | null): string[] {
-  const units = preview.units.filter(unit => mode === 'Company' || unit.unitId !== null);
-  const chosen = units.filter(unit => marked?.has(unitKey(unit.unitId)));
-  const every = mode === 'Company' && preview.wholeCompany && preview.units.every(unit => marked?.has(unitKey(unit.unitId)));
-  return every ? [] : chosen.flatMap(unit => (unit.unitId ? [unit.unitId] : []));
 }

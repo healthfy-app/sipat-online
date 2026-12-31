@@ -5980,6 +5980,7 @@ const es: Dictionary = {
   "Só dias úteis": "Solo días hábiles",
   "Só duas caixas abertas em cada carta.": "Solo dos cajas abiertas en cada carta.",
   "Só duas palavras para escolher.": "Solo dos palabras para elegir.",
+  "Só entra com todas as unidades marcadas.": "Solo entra con todas las unidades marcadas.",
   "Só lê quem precisa para resolver; os colegas não veem. Os 12 meses são escolha nossa: cobrem de uma SIPAT à outra. Ao virar pergunta frequente, o texto sai sem nome nem dado de ninguém.": "Solo lo lee quien lo necesita para resolver; los compañeros no lo ven. Los 12 meses son una decisión nuestra: cubren de una SIPAT a la otra. Al volverse pregunta frecuente, el texto sale sin nombre ni dato de nadie.",
   "só leitura": "solo lectura",
   "Só leitura": "Solo lectura",

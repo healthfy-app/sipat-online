@@ -6,7 +6,7 @@ import { DrawEditorFooter } from './DrawEditorFooter';
 import { DrawPeopleStep } from './DrawPeopleStep';
 import { DrawPrizesStep } from './DrawPrizesStep';
 import { drawReadiness } from './drawReadiness';
-import { chosenUnitIds } from './drawForm';
+import { chosenUnitIds } from './drawUnits';
 import DrawSteps from './DrawSteps';
 import { DrawWhen } from './DrawWhen';
 import { useDrawForm } from './useDrawForm';
