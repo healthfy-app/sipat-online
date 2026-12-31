@@ -205,6 +205,7 @@ public abstract class CoordinatorFence
             .Replace("{moduleId:guid}", $"{scenario.Game}").Replace("{commentId:long}", $"{scenario.Comment}").Replace("{id:long}", $"{scenario.Help}")
             .Replace("{id:guid}", $"{id}").Replace("{sectorId:guid}", $"{scenario.SerraSector}").Replace("{reportId:guid}", $"{scenario.ChatReport}")
             .Replace("{messageId:long}", $"{scenario.GeneralMessage}").Replace("{slot}", "cover")
-            .Replace("{videoId:guid}", $"{Guid.NewGuid()}").Replace("{trackId:guid}", $"{Guid.NewGuid()}").Replace("{templateId:guid}", $"{Guid.NewGuid()}");
+            .Replace("{videoId:guid}", $"{Guid.NewGuid()}").Replace("{trackId:guid}", $"{Guid.NewGuid()}").Replace("{lessonId:guid}", $"{Guid.NewGuid()}")
+            .Replace("{templateId:guid}", $"{Guid.NewGuid()}");
     }
 }
