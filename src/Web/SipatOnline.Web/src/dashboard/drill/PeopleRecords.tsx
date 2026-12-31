@@ -33,7 +33,7 @@ export default function PeopleRecords({ group, rows, unitOf, onOpen }: {
       receiving && progressColumn,
       receiving && {
         key: 'access', label: 'Último acesso', by: row => (row.lastAccessedAt ? Date.parse(row.lastAccessedAt) : null), show: row => formatShortDate(row.lastAccessedAt),
-        first: 'descending', className: 'text-right tabular-nums',
+        first: 'descending', className: 'text-right tabular-nums max-sm:hidden',
       },
     ];
     return all.filter(column => !!column);

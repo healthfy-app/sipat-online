@@ -2,7 +2,6 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain.Plans;
 using SipatOnline.Tenancy.Application.Quotes;
-using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Quotes;
 

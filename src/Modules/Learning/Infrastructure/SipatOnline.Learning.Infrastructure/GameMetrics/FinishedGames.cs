@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Infrastructure.Persistence.Learning.Games;
 using SipatOnline.Learning.Domain.Activities;
 
 namespace SipatOnline.Learning.Infrastructure.GameMetrics;
