@@ -4,10 +4,11 @@ import RankingBadge, { useRankingStanding } from '@/ranking/RankingBadge';
 import MyDrawBadge from '@/draws/mine/MyDrawBadge';
 import { useMyDraws } from '@/draws/mine/useMyDraws';
 import { useCoverArrival, useCoverTravel } from '@/learning/coverTravel';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { getOverallProgress, type LearningSummary } from '@/learning/learningHelpers';
 import { NoTrainings } from './NoTrainings';
 import { TrainingList } from './TrainingList';
-import { getResumePoint, getTrainingPath, groupTrainings } from '@/learning/trainings';
+import { getResumePoint, groupTrainings } from '@/learning/trainings';
 import { TrainingsHeader } from './TrainingsHeader';
 import { TrainingsSkeleton } from './TrainingsSkeleton';
 import { useLinkedTraining } from './useLinkedTraining';
@@ -23,6 +24,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   participantId?: string;
   setSummary?: (summary: LearningSummary | null) => void;
 }) {
+  const { paths } = useLearnerDoor();
   const { tracks, experiences, isLoading, isFresh, failure, retry } = useLearningHome(participantId);
   const trainings = useMemo(() => groupTrainings(tracks), [tracks]);
   const travel = useCoverTravel();
@@ -45,14 +47,14 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   // what is on the way is one tap from the video where it stopped, without going through its page (while there is one
   // to watch: in a training that waits for its next day there is not)
   const current = trainings.find(training => training.state === 'progress' && !training.waiting);
-  const resume = current ? getResumePoint(current, tracks, experiences) : null;
+  const resume = current ? getResumePoint(current, tracks, experiences, paths) : null;
   const { offered, filter, listed, choose } = useTrainingFilter(trainings);
   const badge = <div className="flex flex-wrap gap-3 min-[1000px]:justify-end">
     <RankingBadge gold={done > 0 && done === trainings.length} standing={standing} />
     <MyDrawBadge draws={draws} />
   </div>;
 
-  if (linkedTo) return <Navigate replace to={getTrainingPath(linkedTo, trainings)} />;
+  if (linkedTo) return <Navigate replace to={paths.training(linkedTo, trainings)} />;
 
   return <main className={learningPage}>
     {unavailable && <p className="m-0 mb-4 rounded-xl bg-white px-4 py-3 text-[0.9375rem] font-semibold text-ink-soft" role="status">

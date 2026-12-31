@@ -1,11 +1,10 @@
 import { MessageCircle, MessagesSquare } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sendVideoComment } from '@/api';
 import { boxHead, boxText, boxTitle, itemMeta } from '@/learning/box';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { cn } from '@/lib/utils';
-import { Avatar } from '@/profile/Avatar';
-import { CommentComposer } from './CommentComposer';
-import { card, mark, quiet } from './commentStyles';
+import { CommentPlace } from './CommentPlace';
+import { card, quiet } from './commentStyles';
 import { CommentThread } from './CommentThread';
 import { useNear } from './useNear';
 import { useVideoComments, wereOpen } from './useVideoComments';
@@ -26,6 +25,7 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
   onWriting?: (writing: boolean) => void;
   className?: string;
 }) {
+  const { writing } = useLearnerDoor().comments;
   const frame = useRef<HTMLDivElement>(null);
   const near = useNear(frame);
   const [text, setText] = useState(() => drafts.get(lessonId) ?? '');
@@ -57,6 +57,8 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
     </div>;
   }
 
+  // who the company silenced reads, and so does who only came to look
+  const write = page.muted ? null : writing;
   return (
     <Writing.Provider value={handleWriting}>
     <section aria-labelledby="video-comments-title" className={cn(card, 'motion-safe:animate-arrive', className)}>
@@ -70,32 +72,25 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
           {page.total > 0 && <span aria-label={plural(page.total, 'comentário', 'comentários')}
             className="inline-grid min-w-8 place-items-center rounded-full bg-signal px-2.5 py-0.5 text-sm font-extrabold text-forest tabular-nums">{page.total.toLocaleString('pt-BR')}</span>}
         </div>
-        <p className={cn('m-0', itemMeta)}>Conte o que achou do vídeo ou uma experiência sua.</p>
+        <p className={cn('m-0', itemMeta)}>{writing ? 'Conte o que achou do vídeo ou uma experiência sua.' : 'O que as pessoas contam deste vídeo.'}</p>
       </header>
 
-      {page.muted
-        ? <p className={cn('m-0 rounded-xl bg-secondary px-4 py-3', boxText)}>Você pode ler os comentários, mas não pode escrever. Fale com a administração da sua empresa.</p>
-        : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-edge bg-paper p-3">
-            <Avatar className={cn(mark, 'max-sm:hidden')} name={page.myName} picture={page.myPicture} />
-            <div className="grid min-w-0 gap-2 max-sm:col-span-2">
-              <CommentComposer action="Publicar" busyAction="Publicando…" label="Escreva um comentário" onSend={publish} onText={next => { setText(next); setNotice(''); }} placeholder="Escreva um comentário" text={text} />
-            </div>
-          </div>}
+      <CommentPlace onSend={write && (body => publish(write, body))} onText={next => { setText(next); setNotice(''); }} page={page} text={text} />
       <p aria-live="polite" className={cn('m-0 text-sm font-semibold text-foreground', !notice && 'sr-only')} role="status">{notice}</p>
 
       {page.items.length === 0
         ? <div className="grid justify-items-center gap-1.5 rounded-2xl border border-dashed border-edge px-4 py-5 text-center">
             <MessageCircle aria-hidden="true" className="size-6 text-action" />
             <p className={cn('m-0 font-bold!', boxText)}>Ninguém comentou este vídeo ainda.</p>
-            {!page.muted && <p className={cn('m-0', itemMeta)}>Seja a primeira pessoa a contar o que achou.</p>}
+            {write && <p className={cn('m-0', itemMeta)}>Seja a primeira pessoa a contar o que achou.</p>}
           </div>
         : <ul className="m-0 grid list-none gap-3 p-0">
             {page.items.map(item => (
               // each conversation in its own card, on the soft green of the participant's screens
               <li className={cn('rounded-2xl border border-edge bg-paper p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-moss-135 hover:shadow-[0_10px_24px_-18px_--alpha(var(--color-forest)/45%)] sm:p-4',
                 item.id === fresh && 'motion-safe:animate-arrive')} key={item.id}>
-                <CommentThread comment={item} moderates={page.moderates} muted={page.muted} onChange={next => change(item.id, next)} onGone={() => drop(item.id)}
-                  onReply={body => sendVideoComment(trackId, lessonId, body, item.id)} />
+                <CommentThread comment={item} moderates={page.moderates} onChange={next => change(item.id, next)} onGone={() => drop(item.id)}
+                  onReply={write && (body => write.send(trackId, lessonId, body, item.id))} />
               </li>
             ))}
           </ul>}

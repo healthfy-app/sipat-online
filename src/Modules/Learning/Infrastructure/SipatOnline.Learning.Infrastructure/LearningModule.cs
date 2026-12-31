@@ -7,6 +7,7 @@ using SipatOnline.Learning.Infrastructure.Certificates;
 using SipatOnline.Learning.Infrastructure.Distribution;
 using SipatOnline.Learning.Infrastructure.Draws;
 using SipatOnline.Learning.Infrastructure.Games;
+using SipatOnline.Learning.Infrastructure.Observation;
 using SipatOnline.Learning.Infrastructure.Participation;
 using SipatOnline.Learning.Infrastructure.Playback;
 using SipatOnline.Learning.Infrastructure.Programs;
@@ -33,6 +34,7 @@ public static class LearningModule
         services.AddDayDistribution();
         services.AddParticipation();
         services.AddVideoPlayback();
+        services.AddObservation();
         services.AddPlaybackQuality();
         services.AddParticipationReports();
         services.AddGameRanking();

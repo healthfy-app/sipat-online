@@ -1,11 +1,12 @@
 import { ArrowRight, Check, ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getAssignedLearningTrack, listMyVideoReactions, type LearningLessonProgress, type LearningTrackCard, type MyVideoReaction } from '@/api';
+import type { LearningLessonProgress, LearningTrackCard, MyVideoReaction } from '@/api';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { getCourseCover } from '@/learning/courseCover';
-import { formatDayDate, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from '@/learning/learningHelpers';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
+import { formatDayDate, getTrackDisplayTitle, isClosed, type DayGroup } from '@/learning/learningHelpers';
 import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
 import ProgressBar from '@/learning/ProgressBar';
@@ -24,6 +25,7 @@ export default function WeekVideos({ days, allTracks, known }: {
   /** The videos of the days that already came with the home; a day missing here is asked for. */
   known?: Readonly<Record<string, LearningLessonProgress[]>>;
 }) {
+  const { days: source, likes, paths } = useLearnerDoor();
   const [asked, setLessons] = useState<LessonsByTrack>({});
   const lessons: LessonsByTrack = { ...asked, ...known };
   // the days start closed but one: the day to watch now (the first with a video left; the first day once all is watched).
@@ -40,11 +42,11 @@ export default function WeekVideos({ days, allTracks, known }: {
   const [reactions, setReactions] = useState<ReadonlyMap<string, MyVideoReaction>>(new Map());
   useEffect(() => {
     let current = true;
-    listMyVideoReactions().then(
+    likes.mine().then(
       found => { if (current) setReactions(new Map(found.map(item => [item.lessonId, item]))); },
       () => undefined);
     return () => { current = false; };
-  }, []);
+  }, [likes]);
 
   // the days that came with the home need no call of their own
   const hasHome = known !== undefined;
@@ -52,12 +54,12 @@ export default function WeekVideos({ days, allTracks, known }: {
   useEffect(() => {
     let current = true;
     for (const id of notCome(trackIds)) {
-      getAssignedLearningTrack(id)
+      source.day(id)
         .then(result => { if (current) setLessons(known => ({ ...known, [id]: result.lessons })); })
         .catch(() => { if (current) setLessons(known => ({ ...known, [id]: 'error' })); });
     }
     return () => { current = false; };
-  }, [trackIds, hasHome]);
+  }, [source, trackIds, hasHome]);
 
   return <TooltipProvider delayDuration={200}><section aria-labelledby="week-videos-title" className="grid gap-5">
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
@@ -93,7 +95,7 @@ export default function WeekVideos({ days, allTracks, known }: {
             {day.tracks[0] && <Link
               aria-label={`Ir para o ${name}`}
               className={cn('group/open inline-flex items-center gap-[0.4rem] rounded-full bg-forest px-[0.95rem] py-2 text-[0.875rem] font-bold whitespace-nowrap text-white no-underline hover:bg-action max-[641px]:gap-0 max-[641px]:p-[0.55rem] max-[641px]:text-[0px]', weekRing)}
-              to={getTrackPath(day.tracks[0], allTracks)}
+              to={paths.day(day.tracks[0], allTracks)}
             >Abrir dia <ArrowRight aria-hidden="true" className="size-4 transition-[transform] duration-200 ease-[ease] group-hover/open:[transform:translateX(3px)] max-[641px]:size-[1.1rem]" /></Link>}
             <button
               aria-controls={bodyId}
@@ -110,7 +112,7 @@ export default function WeekVideos({ days, allTracks, known }: {
 
           {day.tracks.map(track => {
             const items = lessons[track.id];
-            const path = getTrackPath(track, allTracks);
+            const path = paths.day(track, allTracks);
             const cover = track.sipatCoverUrl ?? getCourseCover(track.title);
             const subject = getTrackDisplayTitle(track.title);
             const nextId = Array.isArray(items) ? items.find(lesson => !lesson.isBonus && !lesson.isCompleted)?.id : undefined;

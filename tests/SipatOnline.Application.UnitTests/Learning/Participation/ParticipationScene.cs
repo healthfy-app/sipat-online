@@ -49,7 +49,7 @@ internal sealed class ParticipationScene
         var day = Day(lessons) with
         {
             Place = new DayPlace("Segunda", Days.Days.Count + 1, 1, Today, opensOn),
-            Training = new DayTraining("SIPAT 2027", Now.AddDays(-1), endsAt ?? Now.AddDays(7), "Published", false, null),
+            Training = new DayTraining("SIPAT 2027", Now.AddDays(-1), endsAt ?? Now.AddDays(7), "Published", null),
         };
         Days.Days.Add(day);
         return day;
@@ -64,7 +64,7 @@ internal sealed class ParticipationScene
     }
 
     public static DeliveredDay Day(params DeliveredLesson[] lessons) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Dia 1", null, Guid.NewGuid(), 1, new DayPlace(null, null, null, null, null), null, lessons);
+        new(new TenantId(Guid.NewGuid()), Guid.NewGuid(), Guid.NewGuid(), "Dia 1", null, Guid.NewGuid(), 1, new DayPlace(null, null, null, null, null), null, lessons);
 
     public static DeliveredLesson Lesson(string reference = "catalog:x", long duration = 100_000, bool isBonus = false, LearningProgress? progress = null) =>
         new(Guid.NewGuid(), "Vídeo", null, 1, duration, null, isBonus, reference, null, progress);

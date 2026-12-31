@@ -14,4 +14,17 @@ const character = [
   { files: ['src/**/*.{ts,tsx}'], ignores: [`${buddy}/**`], rules: without(inside.map(folder => `@/learning/buddy/${folder}/*`), 'This is the inside of the character: use what is in learning/buddy itself.') },
 ];
 
-export default [...appLint(tseslint.parser, reactHooks), ...character];
+/**
+ * The pages of the trainings, and the comments under their videos, reach the server only by their door (src/learning/door):
+ * whoever opens them decides there what they show and what becomes of what is done in them. The photo is the person's own.
+ */
+const trainingPages = {
+  files: ['src/learning/**/*.{ts,tsx}', 'src/comments/*.{ts,tsx}'],
+  ignores: ['src/learning/door/**', `${buddy}/**`, 'src/learning/myPhotoKept.ts', '**/*.test.{ts,tsx}'],
+  rules: { 'no-restricted-syntax': ['error', {
+    selector: "ImportDeclaration[source.value=/^@.api/][importKind!='type'] > ImportSpecifier[importKind!='type'][imported.name!='ApiError']",
+    message: 'The pages of the trainings ask the server through useLearnerDoor.',
+  }] },
+};
+
+export default [...appLint(tseslint.parser, reactHooks), ...character, trainingPages];

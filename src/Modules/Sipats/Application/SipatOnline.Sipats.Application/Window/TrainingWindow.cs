@@ -8,9 +8,11 @@ namespace SipatOnline.Sipats.Application.Window;
 /// <summary>The window of the trainings, from the company's last open day and from who is asking.</summary>
 public sealed class TrainingWindow(ICompanyAccessReader companies, ICurrentActor actor, TimeProvider clock) : ITrainingWindow
 {
-    public async Task<TrainingFreeze> FreezeAsync(CancellationToken cancellationToken)
+    public Task<TrainingFreeze> FreezeAsync(CancellationToken cancellationToken) =>
+        actor.IsInRole(PlatformRoles.PlatformOperator) ? Task.FromResult(TrainingFreeze.None) : ParticipantsFreezeAsync(cancellationToken);
+
+    public async Task<TrainingFreeze> ParticipantsFreezeAsync(CancellationToken cancellationToken)
     {
-        if (actor.IsInRole(PlatformRoles.PlatformOperator)) return TrainingFreeze.None;
         var access = await companies.CurrentAsync(cancellationToken);
         return access.HasTerm ? new TrainingFreeze(true, CompanyAccess.EndedBy(clock.GetUtcNow())) : TrainingFreeze.None;
     }

@@ -12,7 +12,7 @@ public sealed class ListVideoComments(CommentAccess access, ICommentDirectory di
         var found = await access.ViewerAsync(cancellationToken);
         if (!found.IsSuccess) return Result<VideoCommentPage>.Failure(found.Error);
         var viewer = found.Value;
-        if (!viewer.Enabled) return Result<VideoCommentPage>.Success(new VideoCommentPage(false, false, false, viewer.Name, viewer.Picture, 0, [], false));
+        if (!viewer.Enabled) return Result<VideoCommentPage>.Success(VideoCommentPage.Off(viewer));
         return await directory.PlaceAsync(viewer, query.TrackId, query.LessonId, cancellationToken) is { } place
             ? Result<VideoCommentPage>.Success(await queries.PageAsync(viewer, place, query.Before, cancellationToken))
             : Result<VideoCommentPage>.Failure(CommentErrors.NoVideo);

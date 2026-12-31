@@ -12,4 +12,7 @@ public sealed record CommentViewer(Guid Tenant, Guid User, string Name, string? 
     /// and what was taken down is not theirs to read.
     /// </summary>
     public bool Partner => Reach.ForPartner;
+
+    /// <summary>The same, looking at the conversation as nobody of it: nothing there is theirs, and they do not moderate it.</summary>
+    public CommentViewer Observing() => this with { User = Guid.Empty, Picture = null, Moderates = false };
 }

@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode, type RefObject } from 'react';
-import type { LearningActivity, LearningLessonProgress, LearningPlaybackSession } from '@/api';
+import type { LearningActivity, LearningLessonProgress } from '@/api';
 import { ExternalVideoPlayer, SipatVideoPlayer, type PlayerEvent, type SipatVideoPlayerHandle } from '@sipat/video-player';
+import type { VideoSession } from '../door/learnerDoor';
+import { useLearnerDoor } from '../door/useLearnerDoor';
 import LearnerButton from '../LearnerButton';
 import { isExternalLesson } from './dayLessons';
 import { PlayerFrame, PlayerState } from './PlayerStage';
@@ -8,14 +10,13 @@ import { PlayerFrame, PlayerState } from './PlayerStage';
 // aula já concluída pode ser revista livremente; as demais só andam até onde a pessoa já assistiu
 const furthestOf = (lesson: LearningLessonProgress) =>
   lesson.isCompleted ? Number.POSITIVE_INFINITY : lesson.lastPlaybackPositionMilliseconds / 1000;
-const orderRules = { watchInOrder: true, fixedSpeed: true };
 
 /** The stage of the day: the house player, the provider's player, or why there is no video. */
 export function DayPlayer({
   lesson, session, activities, playerRef, videoRef, onEvent, starting, error, onRetry, children,
 }: {
   lesson: LearningLessonProgress | null;
-  session: LearningPlaybackSession | null;
+  session: VideoSession | null;
   activities: LearningActivity[];
   playerRef: RefObject<SipatVideoPlayerHandle | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -26,6 +27,7 @@ export function DayPlayer({
   /** Over and under the house player: the countdown. */
   children?: ReactNode;
 }) {
+  const { rules } = useLearnerDoor().playback;
   // the player reacts to new lists, so they only change when the session or the games do
   const sources = useMemo(() => session && (session.sources ?? [{ url: session.url, quality: null, fallbackUrl: null }])
     .map(source => ({ src: source.url, quality: source.quality ?? undefined, fallback: source.fallbackUrl ?? undefined })), [session]);
@@ -51,7 +53,7 @@ export function DayPlayer({
           provider={lesson.provider!}
           ref={playerRef}
           resumeAt={lesson.lastPlaybackPositionMilliseconds / 1000}
-          rules={orderRules}
+          rules={rules}
           title={lesson.title}
         />
       ) : session && lesson ? (
@@ -67,7 +69,7 @@ export function DayPlayer({
             pauseAtCheckpoints={false}
             ref={playerRef}
             resumeAt={lesson.lastPlaybackPositionMilliseconds / 1000}
-            rules={orderRules}
+            rules={rules}
             sources={sources!}
             title={lesson.title}
             videoRef={videoRef}

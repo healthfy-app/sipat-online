@@ -1,4 +1,4 @@
-import { getTrackPath, isClosed, type LearningSummary } from './learningHelpers';
+import { isClosed, type LearningSummary } from './learningHelpers';
 import LoadingState from '@/components/LoadingState';
 import { cn } from '@/lib/utils';
 import VideoComments from '@/comments/VideoComments';
@@ -13,6 +13,7 @@ import { DayBack, DayClosed, DayTop } from './day/DayTop';
 import { dayView } from './day/dayView';
 import { playerEventHandler } from './day/playerEvents';
 import { useLearnerDay } from './day/useLearnerDay';
+import { useLearnerDoor } from './door/useLearnerDoor';
 import { loadingPanel } from './pageStyles';
 
 export default function LearningTrackPage(props: {
@@ -22,6 +23,7 @@ export default function LearningTrackPage(props: {
   setSummary?: (summary: LearningSummary | null) => void;
   trackId: string;
 }) {
+  const { isParticipant, paths } = useLearnerDoor();
   const day = useLearnerDay(props);
   const { assignedTracks, experience, apiTrackId, selectedLesson, activities, isLoading, error, reload } = day.load;
   const { trainingPath, countdown } = day;
@@ -66,9 +68,9 @@ export default function LearningTrackPage(props: {
 
       <DayFinish
         action={nextDay
-          ? <DayAction to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
+          ? <DayAction to={paths.day(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition}</DayAction>
           : <DayAction to={trainingPath}>Voltar ao seu treinamento</DayAction>}
-        closeKey={apiTrackId ? `${apiTrackId}:${props.participantId ?? ''}` : undefined}
+        closeKey={apiTrackId && isParticipant ? `${apiTrackId}:${props.participantId ?? ''}` : undefined}
         complete={standing.isComplete}
         key={props.trackId}
         note={opening}

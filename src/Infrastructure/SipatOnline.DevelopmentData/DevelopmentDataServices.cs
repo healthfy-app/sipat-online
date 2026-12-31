@@ -42,7 +42,7 @@ public static class DevelopmentDataServices
     private static void AddSampleVideos(this IServiceCollection services)
     {
         services.AddOptions<SampleVideosOptions>().BindConfiguration(SampleVideosOptions.SectionName)
-            .Validate(options => options.IsValid, $"{SampleVideosOptions.SectionName}: each video needs an address and a length, and a session a positive time.")
+            .Validate(options => options.IsValid, $"{SampleVideosOptions.SectionName}: each video needs an address and a length.")
             .ValidateOnStart();
         services.AddSettings<SampleVideosOptions>();
         // left out, the samples play where their trainings are made
@@ -53,14 +53,11 @@ public static class DevelopmentDataServices
 
         services.AddSingleton<PublicSampleVideos>();
         services.Replace(ServiceDescriptor.Singleton<ISampleVideos>(provider => provider.GetRequiredService<PublicSampleVideos>()));
-        services.AddSingleton<DevelopmentSampleVideoProvider>();
-        services.AddScoped<DevelopmentCatalogVideoProvider>();
-        services.Replace(ServiceDescriptor.Scoped<IVideoPlaybackProvider>(provider => PlaysSamples(provider)
-            ? provider.GetRequiredService<DevelopmentCatalogVideoProvider>()
-            : provider.GetRequiredService<CatalogPlayback>()));
-        services.Replace(ServiceDescriptor.Scoped<IPlaybackEvidenceVerifier>(provider => PlaysSamples(provider)
-            ? provider.GetRequiredService<DevelopmentSampleVideoProvider>()
-            : provider.GetRequiredService<CatalogPlayback>()));
+        services.AddScoped<DevelopmentMedia>();
+        services.Replace(ServiceDescriptor.Scoped<IVideoMediaProvider>(provider =>
+            provider.GetRequiredService<PlaybackOptions>().Is(PlaybackOptions.Development)
+                ? provider.GetRequiredService<DevelopmentMedia>()
+                : provider.GetRequiredService<CatalogMedia>()));
     }
 
     private static void AddLearningSample(this IServiceCollection services)
@@ -83,6 +80,4 @@ public static class DevelopmentDataServices
 
     private static void AddSettings<TOptions>(this IServiceCollection services) where TOptions : class =>
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<TOptions>>().Value);
-
-    private static bool PlaysSamples(IServiceProvider provider) => provider.GetRequiredService<PlaybackOptions>().Is(PlaybackOptions.Development);
 }

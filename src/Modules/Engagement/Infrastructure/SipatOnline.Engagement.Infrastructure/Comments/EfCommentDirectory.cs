@@ -1,14 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Observation;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Identity.Contracts;
 using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
 /// <summary>The account, the video, the trainings and the company, as the comments read them. Other companies' rows are kept out by the global filter.</summary>
-public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock) : ICommentDirectory
+public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock) : ICommentDirectory, IOpenVideos
 {
     public async Task<CommentMember?> MemberAsync(Guid user, Guid tenant, CancellationToken cancellationToken)
     {
@@ -29,16 +31,12 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
             found.IsActive, found.TenantId, found.Muted, found.SwitchedOn && CompanyCapabilities.Of(found.Plan).Comments);
     }
 
-    public async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken cancellationToken)
-    {
-        var today = Brasilia.Today(clock);
-        return await (from assignment in db.LearningAssignments.AsNoTracking()
-                      join track in db.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
-                      join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
-                      where assignment.ParticipantId == viewer.User && assignment.TrackId == trackId && assignment.RevokedAt == null &&
-                          lesson.TrackId == trackId && lesson.Id == lessonId && (track.OpensOn == null || track.OpensOn <= today)
-                      select new CommentPlace(track.SipatEventId, lesson.ProviderAssetReference, lesson.Title)).FirstOrDefaultAsync(cancellationToken);
-    }
+    public Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken cancellationToken) =>
+        OpenVideoAsync(db.LearningTracks.Where(track => db.LearningAssignments.Any(assignment =>
+            assignment.TrackId == track.Id && assignment.ParticipantId == viewer.User && assignment.RevokedAt == null)), trackId, lessonId, cancellationToken);
+
+    public Task<CommentPlace?> FindAsync(Guid trackId, Guid lessonId, CancellationToken cancellationToken) =>
+        OpenVideoAsync(db.LearningTracks, trackId, lessonId, cancellationToken);
 
     public Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken cancellationToken) =>
         db.LearningAssignments.AsNoTracking().AnyAsync(assignment => assignment.ParticipantId == viewer.User && assignment.RevokedAt == null &&
@@ -50,4 +48,14 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
     public async Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) =>
         await db.Tenants.Where(item => item.Id == tenant && item.CommentsDisabled != off)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.CommentsDisabled, off), cancellationToken) > 0;
+
+    /// <summary>The video, when its day is one of <paramref name="days"/> and has opened.</summary>
+    private Task<CommentPlace?> OpenVideoAsync(IQueryable<LearningTrackEntity> days, Guid trackId, Guid lessonId, CancellationToken cancellationToken)
+    {
+        var today = Brasilia.Today(clock);
+        return (from track in days.AsNoTracking()
+                join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
+                where track.Id == trackId && lesson.TrackId == trackId && lesson.Id == lessonId && (track.OpensOn == null || track.OpensOn <= today)
+                select new CommentPlace(track.SipatEventId, lesson.ProviderAssetReference, lesson.Title)).FirstOrDefaultAsync(cancellationToken);
+    }
 }

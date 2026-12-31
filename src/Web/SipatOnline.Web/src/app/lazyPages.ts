@@ -5,6 +5,8 @@ import { reloadForNewVersion } from '../lib/newVersion';
 // itself is only of their portal: a participant, who only ever sees the learning pages, does not download even that.
 // the learner's area, for the administrator who also takes the trainings
 export const LearningPage = lazy(() => import('@/learning/LearningPage').catch(reloadForNewVersion));
+// the same area, for the operation to see a company's trainings as its people do
+export const ObserverPage = lazy(() => import('@/observer/ObserverPage').catch(reloadForNewVersion));
 export const SipatsPage = lazy(() => import('@/sipatBuilder/list/SipatsPage').catch(reloadForNewVersion));
 export const CompanyHome = lazy(() => import('../companies/CompanyHome').catch(reloadForNewVersion));
 export const CollaboratorsPage = lazy(() => import('../collaborators/CollaboratorsPage').catch(reloadForNewVersion));

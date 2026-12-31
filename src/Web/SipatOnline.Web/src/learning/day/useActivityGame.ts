@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
-import { saveLearningActivityOutcome, type ActivityResult, type LearningActivity } from '@/api';
+import type { ActivityResult, LearningActivity } from '@/api';
 import type { GameOutcome, GameResult } from '@/games/gameKit';
 import { getErrorMessage } from '@/lib/errorMessage';
+import { useLearnerDoor } from '../door/useLearnerDoor';
 import { dueAtBoundary } from './activityRules';
 
 /** The game open over the page: how it opens, what it sends and where the page goes once it is closed. */
@@ -18,6 +19,7 @@ export function useActivityGame({ trackId, videoRef, resume, opened, goingOn, ac
   setNotice: (notice: string) => void;
   reload: () => void;
 }) {
+  const { games } = useLearnerDoor();
   const [active, setActive] = useState<LearningActivity | null>(null);
   const [saveError, setSaveError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export function useActivityGame({ trackId, videoRef, resume, opened, goingOn, ac
   // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
   const send = (activity: LearningActivity, outcome: GameOutcome, result?: ActivityResult) => {
     const lesson = activity.lessonId && activity.timeMilliseconds !== null ? activity.lessonId : undefined;
-    return saveLearningActivityOutcome(trackId, activity.id, outcome, { lessonId: lesson, result, gameId: activity.module.id });
+    return games.saveOutcome(trackId, activity.id, outcome, { lessonId: lesson, result, gameId: activity.module.id });
   };
 
   // the game ended: its points go at once, so leaving the page on the result screen does not lose them

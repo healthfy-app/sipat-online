@@ -59,6 +59,7 @@ export const limits = {
   dayTitle: 160,
   dayVideos: 10,
   dayGames: 5,
+  completionPercent: 90,
   certificateCoverBytes: 1_000_000,
   certificatePictureBytes: 256 * 1024,
 

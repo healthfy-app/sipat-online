@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Application.Comments.Moderation;
+using SipatOnline.Engagement.Application.Comments.Observation;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -30,6 +31,8 @@ internal static class CommentServices
         services.AddScoped<ICommentQueries, EfCommentQueries>();
         services.AddScoped<ICompanyCommentsReport, CompanyCommentsReport>();
         services.AddScoped<ICommentDirectory, EfCommentDirectory>();
+        services.AddScoped<IOpenVideos, EfCommentDirectory>();
+        services.AddScoped<ObservedVideos>();
         services.AddScoped<ICommentStore, EfCommentStore>();
         services.AddScoped<ICommentReports, EfCommentReports>();
         services.AddScoped<ICommentLikes, EfCommentLikes>();

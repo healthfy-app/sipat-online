@@ -22,6 +22,7 @@ internal static class ParticipationServices
             .ValidateOnStart();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<LearningProgressOptions>>().Value);
 
+        services.AddScoped<DayReading>();
         services.AddScoped<IDeliveredDays, EfDeliveredDays>();
         services.AddScoped<ILessonProgressStore, EfLessonProgressStore>();
         services.AddScoped<AssignedTracks>();
@@ -30,6 +31,7 @@ internal static class ParticipationServices
         services.AddScoped<ILessonMediaStore, EfLessonMediaStore>();
         services.AddScoped<LessonAccess>();
         services.AddScoped<ITrainingCovers, EfTrainingCovers>();
+        services.AddScoped<IDeliveredGames, EfDeliveredGames>();
         services.AddScoped<IActivityStore, EfActivityStore>();
         services.AddScoped<ParticipantActivities>();
         // how far people went, told to the other modules

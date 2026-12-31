@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getLearningHome, type LearningExperience, type LearningHome, type LearningTrackCard } from '@/api';
+import type { LearningExperience, LearningHome, LearningTrackCard } from '@/api';
 import { deviceCopy } from '@/lib/deviceCopy';
+import type { LearnerDays } from './door/learnerDoor';
+import { useLearnerDoor } from './door/useLearnerDoor';
 import { getLearningErrorMessage, sortTracksByProgram } from './learningHelpers';
 import { useDayOpening } from './useDayOpening';
 
@@ -12,18 +14,22 @@ const lastSeen = deviceCopy<LearningHome>('sipat:learning-home:', home => Array.
 
 /**
  * The home last asked for, kept for a short while: the list of trainings, the page of one and the page of a day share
- * it as the person moves between them, instead of each downloading every day again. A day's page, where the progress
- * moves, and a day that opens, drop it (see forgetLearningHome).
+ * it as the person moves between them, instead of each downloading every day again. It is of who asked it and of where it
+ * came from. A day's page, where the progress moves, and a day that opens, drop it (see forgetLearningHome).
  */
 const FRESH_MS = 30_000;
 // a home kept for a while is written on the device once, not on every page that shows it
 const written = new WeakSet<LearningHome>();
-let kept: { who: string | undefined; at: number; answer: Promise<LearningHome>; home?: LearningHome } | null = null;
+let kept: { days: LearnerDays; who: string | undefined; at: number; answer: Promise<LearningHome>; home?: LearningHome } | null = null;
 
-function askHome(who: string | undefined): Promise<LearningHome> {
-  if (kept && kept.who === who && Date.now() - kept.at < FRESH_MS) return kept.answer;
+/** The home kept for this person, read by this door; however long ago. */
+const keptFor = (days: LearnerDays, who: string | undefined) => (kept?.days === days && kept.who === who ? kept : null);
+
+function askHome(days: LearnerDays, who: string | undefined): Promise<LearningHome> {
+  const known = keptFor(days, who);
+  if (known && Date.now() - known.at < FRESH_MS) return known.answer;
   // one call only: a server that cannot answer it is not asked again day by day; the copy on the device, or the error, shows
-  const asked = { who, at: Date.now(), answer: getLearningHome() } as NonNullable<typeof kept>;
+  const asked: NonNullable<typeof kept> = { days, who, at: Date.now(), answer: days.home() };
   kept = asked;
   asked.answer.then(home => { asked.home = home; }, () => { if (kept === asked) kept = null; });
   return asked.answer;
@@ -33,8 +39,9 @@ function askHome(who: string | undefined): Promise<LearningHome> {
 export function forgetLearningHome() { kept = null; }
 
 /** The days assigned to the person, if the home was read a moment ago (and none is being asked again). */
-export function keptTracks(who: string | undefined): LearningTrackCard[] | null {
-  return kept && kept.who === who && kept.home && Date.now() - kept.at < FRESH_MS ? kept.home.tracks : null;
+export function keptTracks(days: LearnerDays, who: string | undefined): LearningTrackCard[] | null {
+  const known = keptFor(days, who);
+  return known?.home && Date.now() - known.at < FRESH_MS ? known.home.tracks : null;
 }
 
 interface Shown { tracks: LearningTrackCard[]; experiences: Record<string, LearningExperience> }
@@ -48,9 +55,9 @@ const toShow = (home: LearningHome): Shown => ({
  * are made of. What was last seen on this device is there from the first paint.
  */
 export function useLearningHome(participantId?: string) {
+  const { days } = useLearnerDoor();
   const [shown, setShown] = useState<Shown | null>(() => {
-    const known = kept;
-    const remembered = (known && known.who === participantId ? known.home : null) ?? lastSeen.read(participantId);
+    const remembered = keptFor(days, participantId)?.home ?? lastSeen.read(participantId);
     return remembered && toShow(remembered);
   });
   // the server's own answer arrived: what is missing from it is really not there
@@ -60,7 +67,7 @@ export function useLearningHome(participantId?: string) {
 
   useEffect(() => {
     let active = true;
-    askHome(participantId)
+    askHome(days, participantId)
       .then(home => {
         if (!active) return;
         setShown(toShow(home));
@@ -69,7 +76,7 @@ export function useLearningHome(participantId?: string) {
       })
       .catch((loadError: unknown) => { if (active) setFailure(getLearningErrorMessage(loadError)); });
     return () => { active = false; };
-  }, [attempt, participantId]);
+  }, [attempt, days, participantId]);
 
   // a day that opens while the page is there shows open without a reload
   useDayOpening(shown?.tracks ?? none.tracks, () => { forgetLearningHome(); setAttempt(value => value + 1); });

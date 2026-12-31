@@ -13,6 +13,7 @@ public static class CommentErrors
     public static DomainError OwnReport { get; } = Forbidden("O comentário é seu: apague em vez de denunciar.");
     public static DomainError OwnKeep { get; } = Forbidden("A denúncia é sobre um comentário seu: outra pessoa da moderação ou a operação decide.");
     public static DomainError OperationReleases { get; } = Forbidden("Somente a operação encerra a preservação.");
+    public static DomainError OperationOnly { get; } = Forbidden("Acesso restrito à operação.");
     public static DomainError MuteSelf { get; } = Forbidden("Você não pode silenciar a si mesmo.");
     public static DomainError AdministratorSwitches { get; } = Forbidden("Só o administrador liga e desliga os comentários.");
     public static DomainError AdministratorReadsLikes { get; } = Forbidden("Só o administrador vê as curtidas da empresa.");

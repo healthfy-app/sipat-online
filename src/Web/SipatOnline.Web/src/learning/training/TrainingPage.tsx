@@ -4,6 +4,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useRankingStanding } from '@/ranking/RankingBadge';
 import { useCoverArrival, useCoverTravel } from '@/learning/coverTravel';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { getTrackDisplayTitle, getTrackProgress, groupTracksByDay, type LearningSummary } from '@/learning/learningHelpers';
 import { stage } from '@/learning/Stage';
 import { TrainingHero } from './TrainingHero';
@@ -24,6 +25,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
   participantId?: string;
   setSummary?: (summary: LearningSummary | null) => void;
 }) {
+  const { paths } = useLearnerDoor();
   const { tracks: allTracks, experiences, isFresh, failure, retry } = useLearningHome(participantId);
   const training = useMemo(() => findTraining(trainingId, groupTrainings(allTracks)), [trainingId, allTracks]);
   const travel = useCoverTravel();
@@ -41,7 +43,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
   const milestone = useMilestone(training);
 
   // not a training of this person (ended by the company, another company's, an old address): theirs are one page back
-  if (!training && isFresh) return <Navigate replace state={{ unavailable: allTracks.length > 0 }} to="/learning" />;
+  if (!training && isFresh) return <Navigate replace state={{ unavailable: allTracks.length > 0 }} to={paths.list} />;
 
   // a training delivered before the days existed has parts without a day: each part is shown as one block, in the
   // same layout as the days of the others
@@ -81,7 +83,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
     {training && <>
       <TrainingHero back={<Link className={cn('inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-white/10 pr-4.5 pl-3.5 text-[0.9375rem] font-bold text-white no-underline shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)]',
         'transition-[background-color,scale] duration-200 ease-out hover:bg-white/18 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
-        onClick={event => travel(event, training.id)} to="/learning"><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
+        onClick={event => travel(event, training.id)} to={paths.list}><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
         allTracks={allTracks} experiences={experiences} participantId={participantId} standing={standing} training={training} />
 
       {milestone !== null && <p className="m-0 mb-[1.25rem] rounded-[10px] border border-solid border-edge-strong bg-doing-soft px-[1rem] py-[0.9rem] font-bold text-doing" role="status">{milestone}</p>}

@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
-import {
-  recordLearningPlaybackRange,
-  saveLearningPosition,
-  sendPlaybackQuality,
-  startLearningPlayback,
-  type LearningExperience,
-  type LearningLessonProgress,
-  type LearningPlaybackSession,
-  type LearningProgress,
-} from '@/api';
+import type { LearningExperience, LearningLessonProgress, LearningProgress } from '@/api';
 import type { PlayerQualitySummary, SaveReason, WatchedRange } from '@sipat/video-player';
+import type { VideoSession } from '../door/learnerDoor';
+import { useLearnerDoor } from '../door/useLearnerDoor';
 import { getLearningErrorMessage } from '../learningHelpers';
 import { withProgress } from './dayProgress';
 import { savedSpan } from './savedSpan';
@@ -30,8 +23,9 @@ export function usePlaybackSaves({
   /** Reads the day again. */
   reload: () => void;
 }) {
+  const { playback } = useLearnerDoor();
   // the session remembers its lesson, so a player never mounts with one lesson's session under another lesson
-  const [playbackSession, setPlaybackSession] = useState<(LearningPlaybackSession & { lessonId: string }) | null>(null);
+  const [playbackSession, setPlaybackSession] = useState<(VideoSession & { lessonId: string }) | null>(null);
   const [isStartingPlayback, setIsStartingPlayback] = useState(false);
   const [playbackError, setPlaybackError] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
@@ -72,7 +66,7 @@ export function usePlaybackSaves({
     lastSavePositionRef.current = selectedLessonRef.current?.lastPlaybackPositionMilliseconds ?? 0;
     forgetEnd();
 
-    startLearningPlayback(apiTrackId, lessonId)
+    playback.open(apiTrackId, lessonId)
       .then((session) => {
         if (active) {
           videoStarted();
@@ -93,7 +87,7 @@ export function usePlaybackSaves({
     return () => {
       active = false;
     };
-  }, [apiTrackId, lessonId, isExtra, playbackRetry, selectedLessonRef, dayWasRead, videoStarted, forgetEnd]);
+  }, [playback, apiTrackId, lessonId, isExtra, playbackRetry, selectedLessonRef, dayWasRead, videoStarted, forgetEnd]);
 
   const applyProgress = useCallback((progress: LearningProgress) => {
     noteProgress(progress);
@@ -129,12 +123,12 @@ export function usePlaybackSaves({
     setIsSaving(true);
     const work = (async () => { try {
       const progress = watched
-        ? await recordLearningPlaybackRange(
+        ? await playback.saveRange(
           assignedTrackId,
-          lesson.id,
+          lesson,
           { sessionId: session.sessionId, startMilliseconds: watched.start, endMilliseconds: watched.end, positionMilliseconds },
         )
-        : await saveLearningPosition(assignedTrackId, lesson.id, positionMilliseconds);
+        : await playback.savePosition(assignedTrackId, lesson, positionMilliseconds);
       applyProgress(progress);
       saveWorked(progress, lesson.id);
       // a save that worked says nothing: the bar of the video in the list is what moves
@@ -166,14 +160,14 @@ export function usePlaybackSaves({
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
-  }, [activeSession, apiTrackId, applyProgress, dayWasRead, saveDidNotWork, saveStarted, saveWorked, selectedLesson]);
+  }, [activeSession, apiTrackId, applyProgress, dayWasRead, playback, saveDidNotWork, saveStarted, saveWorked, selectedLesson]);
 
   function sendQuality(summary: PlayerQualitySummary) {
     const lessonId = selectedLesson?.id;
     const sessionId = activeSession?.sessionId;
     if (!apiTrackId || !lessonId || !sessionId) return;
     // the measurement never disturbs the video: a failed report is dropped
-    void sendPlaybackQuality(apiTrackId, { ...summary, lessonId, playbackSessionId: sessionId }).catch(() => undefined);
+    void playback.sendQuality(apiTrackId, { ...summary, lessonId, playbackSessionId: sessionId }).catch(() => undefined);
   }
 
   return {

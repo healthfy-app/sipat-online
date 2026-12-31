@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { listAssignedLearningTracks, type LearningActivity, type LearningExperience, type LearningTrackCard } from '@/api';
+import type { LearningActivity, LearningExperience, LearningTrackCard } from '@/api';
+import { useLearnerDoor } from '../door/useLearnerDoor';
 import { getLearningErrorMessage, getNextLesson, isClosed } from '../learningHelpers';
 import { useDayOpening } from '../useDayOpening';
 import { askedLesson, loadDay } from './loadDay';
@@ -10,6 +11,7 @@ export function useDayLoad(
   participantId: string | undefined,
   asked: RefObject<{ video: string | null; lesson: string | null }>,
 ) {
+  const door = useLearnerDoor();
   const [assignedTracks, setAssignedTracks] = useState<LearningTrackCard[]>([]);
   const [experience, setExperience] = useState<LearningExperience | null>(null);
   const [apiTrackId, setApiTrackId] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function useDayLoad(
     setActivities([]);
     setSelectedLessonId(null);
 
-    loadDay(trackId, participantId)
+    loadDay(door, trackId, participantId)
       .then(({ tracks, trackId: resolvedTrackId, day: data }) => {
         if (active) {
           setAssignedTracks(tracks);
@@ -49,12 +51,12 @@ export function useDayLoad(
     return () => {
       active = false;
     };
-  }, [trackId, participantId, retry, asked]);
+  }, [door, trackId, participantId, retry, asked]);
 
   // a day that opens while the page is there: the one on it comes with its videos, and the next one can be gone to
   useDayOpening(assignedTracks, () => {
     if (experience && isClosed(experience.track)) setRetry(value => value + 1);
-    else listAssignedLearningTracks().then(setAssignedTracks, () => undefined);
+    else door.days.list().then(setAssignedTracks, () => undefined);
   });
 
   const selectedLesson = useMemo(

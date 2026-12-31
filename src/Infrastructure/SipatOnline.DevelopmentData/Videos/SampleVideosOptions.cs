@@ -1,6 +1,6 @@
 namespace SipatOnline.DevelopmentData.Videos;
 
-/// <summary>The public videos the development trainings play, each by its name, and how long one stays open.</summary>
+/// <summary>The public videos the development trainings play, each by its name.</summary>
 public sealed class SampleVideosOptions
 {
     public const string SectionName = "SipatOnline:Learning:SampleVideos";
@@ -25,9 +25,5 @@ public sealed class SampleVideosOptions
             5_055)
     };
 
-    /// <summary>How long what is watched counts, since the video was opened.</summary>
-    public TimeSpan SessionLifetime { get; set; } = TimeSpan.FromMinutes(30);
-
-    public bool IsValid => SessionLifetime > TimeSpan.Zero &&
-        Videos.Values.All(video => Uri.TryCreate(video.Url, UriKind.Absolute, out _) && video.DurationMilliseconds > 0);
+    public bool IsValid => Videos.Values.All(video => Uri.TryCreate(video.Url, UriKind.Absolute, out _) && video.DurationMilliseconds > 0);
 }

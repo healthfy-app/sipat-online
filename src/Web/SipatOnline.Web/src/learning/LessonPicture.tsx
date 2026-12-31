@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LearningLessonProgress } from '@/api';
-import { lessonMediaUrl } from '@/api/learningMedia';
+import { useLearnerDoor } from './door/useLearnerDoor';
+
+/** The best picture there is of a video, of the ones that did not fail yet. */
+const best = (thumbnail: string | null, video: string | null) => thumbnail ? 'thumbnail' : video ? 'frame' : 'cover';
 
 /**
  * The picture of a lesson's video, as the video library shows it: the one chosen for it (or the frame taken when it
@@ -14,28 +17,29 @@ export default function LessonPicture({ lesson, cover, className, eager = false 
   className?: string;
   eager?: boolean;
 }) {
+  const { playback } = useLearnerDoor();
   const thumbnail = lesson?.thumbnailUrl ?? null;
   // a frame is only possible for our own videos: an extra or a provider video has no file of ours
-  const framePossible = !!lesson && !lesson.isBonus && !lesson.provider;
-  const [step, setStep] = useState<'thumbnail' | 'frame' | 'cover'>(thumbnail ? 'thumbnail' : framePossible ? 'frame' : 'cover');
+  const video = lesson && !lesson.isBonus && !lesson.provider ? playback.frameOf(lesson.id) : null;
+  const [step, setStep] = useState<ReturnType<typeof best>>(best(thumbnail, video));
   const key = `${lesson?.id ?? ''}|${thumbnail ?? ''}`;
   const [shownKey, setShownKey] = useState(key);
   if (shownKey !== key) {
     setShownKey(key);
-    setStep(thumbnail ? 'thumbnail' : framePossible ? 'frame' : 'cover');
+    setStep(best(thumbnail, video));
   }
 
   if (step === 'thumbnail' && thumbnail) {
     return <img alt="" className={className} decoding="async" loading={eager ? 'eager' : 'lazy'}
-      onError={() => setStep(framePossible ? 'frame' : 'cover')} src={thumbnail} />;
+      onError={() => setStep(best(null, video))} src={thumbnail} />;
   }
-  if (step === 'frame' && lesson) {
-    return <LessonFrame className={className} lessonId={lesson.id} onError={() => setStep('cover')} />;
+  if (step === 'frame' && video) {
+    return <LessonFrame className={className} onError={() => setStep('cover')} video={video} />;
   }
   return <img alt="" className={className} decoding="async" loading={eager ? 'eager' : 'lazy'} src={cover} />;
 }
 
-function LessonFrame({ lessonId, className, onError }: { lessonId: string; className?: string; onError: () => void }) {
+function LessonFrame({ video, className, onError }: { video: string; className?: string; onError: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -49,5 +53,5 @@ function LessonFrame({ lessonId, className, onError }: { lessonId: string; class
   }, []);
   return <video aria-hidden="true" className={`pointer-events-none block size-full object-cover ${className ?? ''}`} muted
     onError={onError} playsInline preload="metadata" ref={ref} tabIndex={-1}
-    src={visible ? `${lessonMediaUrl(lessonId)}#t=1` : undefined} />;
+    src={visible ? `${video}#t=1` : undefined} />;
 }

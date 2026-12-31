@@ -38,17 +38,29 @@ public sealed class CommentAccess(ITenantContext tenantContext, ICurrentActor ac
         return found.Value.Reach.Manages ? found : Result<CommentViewer>.Failure(CommentErrors.ModeratorsOnly);
     }
 
+    /// <summary>The operation inside a company, only to look at what its people say (<see cref="CommentViewer.Observing"/>).</summary>
+    public async Task<Result<CommentViewer>> ObserverAsync(CancellationToken cancellationToken)
+    {
+        var found = await ViewerAsync(cancellationToken);
+        if (!found.IsSuccess) return found;
+        return found.Value.Operation ? Result<CommentViewer>.Success(found.Value.Observing()) : Result<CommentViewer>.Failure(CommentErrors.OperationOnly);
+    }
+
     /// <summary>A comment this person can see: of a training they have, in sight, and with what it answers in sight too.</summary>
     public async Task<Result<CommentAt>> ReachedAsync(long commentId, CancellationToken cancellationToken)
     {
         var found = await ViewerAsync(cancellationToken);
         if (!found.IsSuccess) return Result<CommentAt>.Failure(found.Error);
-        var viewer = found.Value;
-        if (!viewer.Enabled) return Result<CommentAt>.Failure(CommentErrors.Unavailable);
-        var comment = await comments.FindAsync(commentId, cancellationToken);
-        if (comment is null || !comment.InSight || (comment.ParentId is { } parent && !await comments.InSightAsync(parent, cancellationToken)) ||
-            !await directory.HasTrainingAsync(viewer, comment.TrainingId, cancellationToken)) return Result<CommentAt>.Failure(CommentErrors.NoComment);
-        return Result<CommentAt>.Success(new CommentAt(viewer, comment));
+        var reached = await InSightAsync(found.Value, commentId, cancellationToken);
+        return !reached.IsSuccess || await directory.HasTrainingAsync(found.Value, reached.Value.Comment.TrainingId, cancellationToken)
+            ? reached : Result<CommentAt>.Failure(CommentErrors.NoComment);
+    }
+
+    /// <summary>The same for who only looks: of the company, whoever has the training.</summary>
+    public async Task<Result<CommentAt>> ObservedAsync(long commentId, CancellationToken cancellationToken)
+    {
+        var found = await ObserverAsync(cancellationToken);
+        return found.IsSuccess ? await InSightAsync(found.Value, commentId, cancellationToken) : Result<CommentAt>.Failure(found.Error);
     }
 
     /// <summary>The same, to like or report it: the training has not ended.</summary>
@@ -66,5 +78,13 @@ public sealed class CommentAccess(ITenantContext tenantContext, ICurrentActor ac
         if (!found.IsSuccess) return Result<CommentAt>.Failure(found.Error);
         return await comments.FindModeratedAsync(found.Value, commentId, ownToo: true, cancellationToken) is { } comment
             ? Result<CommentAt>.Success(new CommentAt(found.Value, comment)) : Result<CommentAt>.Failure(CommentErrors.NoComment);
+    }
+
+    private async Task<Result<CommentAt>> InSightAsync(CommentViewer viewer, long commentId, CancellationToken cancellationToken)
+    {
+        if (!viewer.Enabled) return Result<CommentAt>.Failure(CommentErrors.Unavailable);
+        return await comments.FindAsync(commentId, cancellationToken) is { InSight: true } comment &&
+            (comment.ParentId is not { } parent || await comments.InSightAsync(parent, cancellationToken))
+                ? Result<CommentAt>.Success(new CommentAt(viewer, comment)) : Result<CommentAt>.Failure(CommentErrors.NoComment);
     }
 }

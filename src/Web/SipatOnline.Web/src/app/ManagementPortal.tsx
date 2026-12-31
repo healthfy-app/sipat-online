@@ -2,11 +2,11 @@ import { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { configureCompanyAdministration, getCompanyAdministrationId, setUploadScope } from '../api';
 import { PartnerCompanyBanner, partnerActing } from '../partners/partnerPages';
-import { CompanyStrip, companyStripButton } from '../shell/CompanyStrip';
 import { management } from '../shell/portalFrame';
 import TenantIdentity from '../shell/TenantIdentity';
 import { closedSipat } from './closedSipat';
 import { administersCompany, companyContextKey, managesCompany } from './companyAccess';
+import { OperatorStrip } from './OperatorStrip';
 import { PortalLoading } from './PortalLoading';
 import { PortalMenu } from './PortalMenu';
 import { PortalPage } from './PortalPage';
@@ -50,13 +50,7 @@ export default function ManagementPortal({ tenant, session, onRefreshSession, on
   const frame = (
     <PortalScopes manages={manages} pathname={pathname} place={place} plan={plan} session={session} tenant={tenant}>
       <div className={cn(management.layout, (isPlatformCompanyContext || partnerActing()) && management.companyStrip)} data-portal="management">
-        {isPlatformCompanyContext && (
-          <CompanyStrip note="Você está agindo em nome desta empresa." who={`Modo operador · Administrando ${tenant.tenantName}`}>
-            <a className={companyStripButton} href="/platform" onClick={handleReturnToPlatform}>
-              Voltar à plataforma
-            </a>
-          </CompanyStrip>
-        )}
+        {isPlatformCompanyContext && <OperatorStrip company={tenant.tenantName} onReturn={handleReturnToPlatform} pathname={pathname} />}
         {partnerActing() && <PartnerCompanyBanner company={tenant.tenantName} />}
         <div className={editing ? management.editorBody : management.body}>
           <PortalMenu administers={administers} manages={manages} pathname={pathname} place={place} plan={plan} session={session} signOut={signOut} tenant={tenant} />
