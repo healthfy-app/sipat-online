@@ -11,6 +11,7 @@ public static class EngagementEndpoints
     public static IEndpointRouteBuilder MapEngagementEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapCommentEndpoints();
+        endpoints.MapObservedCommentEndpoints();
         endpoints.MapHelpEndpoints();
         endpoints.MapChatEndpoints();
         return endpoints;

@@ -4,7 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Engagement.Application.Comments.Likes;
 
 /// <summary>The marks of what the person liked, on their list of videos.</summary>
-public sealed class ListMyReactions(CommentAccess access, IVideoLikeStore likes) : IUseCase<MyReactionsQuery, IReadOnlyList<MyVideoReaction>>
+public sealed class ListMyReactions(CommentAccess access, IVideoLikeQueries likes) : IUseCase<MyReactionsQuery, IReadOnlyList<MyVideoReaction>>
 {
     public async Task<Result<IReadOnlyList<MyVideoReaction>>> HandleAsync(MyReactionsQuery query, CancellationToken cancellationToken)
     {

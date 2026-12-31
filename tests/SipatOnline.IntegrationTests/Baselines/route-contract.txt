@@ -59,6 +59,9 @@ GET /api/admin/learning/ranking/ | auth=policy:ManageCompany | rate=- | csrf=- |
 GET /api/admin/learning/ranking/as-participant | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=by:Query:String,scope:Query:String,period:Query:String,top:Query:Int32?
 GET /api/admin/learning/ranking/games | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?
 GET /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=-
+GET /api/admin/observation/comments/{commentId:long}/replies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=commentId:Path:Int64,after:Query:Int64?
+GET /api/admin/observation/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid,before:Query:Int64?
+GET /api/admin/observation/tracks/{trackId:guid}/lessons/{lessonId:guid}/like | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid
 GET /api/admin/registry/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/signup/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/signup/requests | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,linkId:Query:Guid?,q:Query:String,offset:Query:Int32?
