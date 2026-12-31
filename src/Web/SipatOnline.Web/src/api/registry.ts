@@ -29,7 +29,8 @@ export interface PeoplePlace { unitId?: string; sectorId?: string }
 export interface RegistryPerson { id: string; person: string; login: string; unit: string | null; sector: string | null }
 /** The people `peopleCount` counts: the collaborators with access that are in the place. */
 export const listRegistryPeople = ({ unitId, sectorId }: PeoplePlace, part: PartAsked): Promise<Part<RegistryPerson>> =>
-  readPart<Omit<RegistryPerson, 'id'> & { personId: string }>('/api/admin/registry/people', { unitId, sectorId, ...part }, row => row.personId);
+  readPart<SentPerson>('/api/admin/registry/people', { unitId, sectorId, ...part }, row => row.personId);
+type SentPerson = Omit<RegistryPerson, 'id'> & { personId: string };
 
 /** Said by whatever adds, renames or puts away a unit, or moves who is in them, so the switcher at the top follows without a reload. */
 export const registryChangedEvent = 'sipat:registry-changed';
@@ -77,6 +78,9 @@ export async function saveTrainingAudience(sipatId: string, audience: TrainingAu
 export function countAudience(audience: TrainingAudience): Promise<{ receiving: number; leftOutUnplaced: number }> {
   return requestJson<{ receiving: number; leftOutUnplaced: number }>('/api/admin/registry/audience-count', { method: 'POST', body: JSON.stringify(audience) });
 }
+/** The people `countAudience` counts, by name: the ones it reaches, or the ones it leaves out only for having no unit or sector. */
+export const listAudiencePeople = (targets: readonly AudienceTarget[], leftOut: boolean, part: PartAsked): Promise<Part<RegistryPerson>> =>
+  readPart<SentPerson>('/api/admin/registry/audience-people', { leftOut, ...part }, row => row.personId, { method: 'POST', body: JSON.stringify({ targets }) });
 
 export interface ParticipantProfile {
   id: string; registrationNumber: string | null; email: string | null; phone: string | null; unitId: string | null; sectorId: string | null;

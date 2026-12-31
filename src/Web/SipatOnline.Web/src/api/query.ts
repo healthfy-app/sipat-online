@@ -15,8 +15,8 @@ export interface Part<Row> { items: Row[]; totalCount: number }
 /** What is asked of such a list, in the words of its address: the stretch, what is looked for and the order. */
 export interface PartAsked { offset: number; limit: number; search?: string; sort?: string; descending?: boolean }
 
-/** Reads a stretch of such a list, each line with what tells it from the others. */
-export async function readPart<Row extends object>(path: string, asked: Asked, idOf: (row: Row) => string): Promise<Part<Row & { id: string }>> {
-  const part = await requestJson<Part<Row>>(`${path}${queryString(asked)}`);
+/** Reads a stretch of such a list, each line with what tells it from the others. `init`: what is asked in the body, when it does not fit in an address. */
+export async function readPart<Row extends object>(path: string, asked: Asked, idOf: (row: Row) => string, init?: RequestInit): Promise<Part<Row & { id: string }>> {
+  const part = await requestJson<Part<Row>>(`${path}${queryString(asked)}`, init);
   return { ...part, items: part.items.map(row => ({ ...row, id: idOf(row) })) };
 }

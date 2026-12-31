@@ -130,6 +130,7 @@ public static class PartnerAllowList
         "GET /api/admin/registry",
         "GET /api/admin/registry/people",
         "POST /api/admin/registry/audience-count",
+        "POST /api/admin/registry/audience-people",
         "POST /api/admin/registry/sectors",
         "POST /api/admin/registry/units",
         "POST /api/admin/registry/units/{id:guid}/sectors",

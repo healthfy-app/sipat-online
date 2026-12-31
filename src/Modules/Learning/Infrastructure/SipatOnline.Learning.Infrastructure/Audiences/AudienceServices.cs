@@ -15,6 +15,7 @@ internal static class AudienceServices
         services.AddScoped<ITrainingAudiences, EfTrainingAudiences>();
         services.AddScoped<AudienceTraining>();
         services.AddScoped<AudienceCheck>();
+        services.AddScoped<AudienceFinding>();
         services.AddScoped<AudienceSaving>();
         // who a training being created is for, told to the Sipats module
         services.AddScoped<ITrainingGroups, TrainingGroups>();

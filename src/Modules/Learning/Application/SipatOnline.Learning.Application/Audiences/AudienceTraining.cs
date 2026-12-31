@@ -8,12 +8,10 @@ namespace SipatOnline.Learning.Application.Audiences;
 /// <summary>The company the request runs in, and the training of it whoever asks reaches.</summary>
 public sealed class AudienceTraining(ITenantContext tenantContext, IReachedTrainings trainings, ITrainingRecords records)
 {
-    public Result<Guid> Company() => tenantContext.Company().Map(company => company.Value);
-
     /// <summary>The company, when whoever asks sees the training (and, to change it, when it is theirs and not ended).</summary>
     public async Task<Result<Guid>> FindAsync(Guid sipatId, bool changes, CancellationToken token)
     {
-        var company = Company();
+        var company = tenantContext.Company().Map(company => company.Value);
         if (!company.IsSuccess) return company;
         var refused = changes
             ? await trainings.RefuseChangingAsync(company.Value, sipatId, token)

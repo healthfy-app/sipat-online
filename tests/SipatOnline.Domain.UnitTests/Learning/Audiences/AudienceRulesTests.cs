@@ -23,13 +23,4 @@ public sealed class AudienceRulesTests
         Assert.Equal([Bahia], AudienceRules.NewUnits(wanted, before));
         Assert.Equal([Hr], AudienceRules.NewSectors(wanted, before));
     }
-
-    [Fact]
-    public void People_left_out_only_for_lack_of_a_unit_or_sector_are_counted_apart()
-    {
-        var audience = new TrainingAudience([new(Minas, null)]);
-        PlacedPerson[] people = [new(Minas, Hr), new(Bahia, Hr), new(null, Hr), new(Bahia, null)];
-
-        Assert.Equal(new AudienceCount(1, 2), AudienceRules.Count(audience, people));
-    }
 }

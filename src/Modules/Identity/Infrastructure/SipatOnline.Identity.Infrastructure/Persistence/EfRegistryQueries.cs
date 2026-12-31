@@ -40,20 +40,11 @@ public sealed class EfRegistryQueries(PlatformDbContext db) : IRegistryQueries
             await people.CountAsync(cancellationToken), unplaced, reach.WholeCompany ? await CoordinatorsAsync(tenant, cancellationToken) : null);
     }
 
-    public async Task<Page<RegistryPerson>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken)
+    public Task<Page<PersonInPlace>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken)
     {
         var people = Participants(tenant.Value).Within(scope);
         if (sectorId is { } sector) people = people.Where(person => person.SectorId == sector);
-        var rows = people.Select(person => person.Id).WithPeople(db, id => id).Named(list.Words);
-        var (column, down) = list.OrderOr(RegistryPerson.ByName);
-        var ordered = column switch
-        {
-            RegistryPersonColumn.Unit => rows.ByOptional(row => row.Unit, down),
-            RegistryPersonColumn.Sector => rows.ByOptional(row => row.Sector, down),
-            _ => rows.By(row => row.Name, down),
-        };
-        return await ordered.ThenBy(row => row.Name).ThenBy(row => row.Fact)
-            .PageAsync(list.Page, row => new RegistryPerson(row.Fact, row.Name!, row.Login!, row.Unit, row.Sector), cancellationToken);
+        return people.InPlaceAsync(db, list, cancellationToken);
     }
 
     public Task<int> PeopleInAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) =>

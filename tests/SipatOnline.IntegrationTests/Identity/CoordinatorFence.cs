@@ -112,6 +112,7 @@ public abstract class CoordinatorFence
         Try("POST /api/admin/registry/units/{id:guid}/sectors", $"/api/admin/registry/units/{serra}/sectors", new { names = new[] { "Novo" } });
         Try("DELETE /api/admin/registry/units/{id:guid}/sectors/{sectorId:guid}", $"/api/admin/registry/units/{serra}/sectors/{sector}", null);
         Try("POST /api/admin/registry/audience-count", "/api/admin/registry/audience-count", new { targets = new[] { new { unitId = serra } } }, refused: false);
+        Try("POST /api/admin/registry/audience-people", "/api/admin/registry/audience-people", new { targets = new[] { new { unitId = serra } } }, refused: false);
 
         // a training for who is not theirs, said or copied
         var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);

@@ -11,7 +11,7 @@ public interface IRegistryQueries
     Task<CompanyRegistry> LoadAsync(TenantId tenant, CompanyReach reach, CancellationToken cancellationToken);
 
     /// <summary>The collaborators with access who are in the scope and in the sector (none: in any), by name: the same people <see cref="LoadAsync"/> counts.</summary>
-    Task<Page<RegistryPerson>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken);
+    Task<Page<PersonInPlace>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken);
 
     /// <summary>How many collaborators with access are in a unit or a sector.</summary>
     Task<int> PeopleInAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken);

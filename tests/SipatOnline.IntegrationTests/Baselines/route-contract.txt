@@ -265,6 +265,7 @@ POST /api/admin/help/support/{id:long}/close | auth=policy:ManageCompany,policy:
 POST /api/admin/help/support/{id:long}/messages | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=AnswersWhenClosed { Who = Administrators } | in=id:Path:Int64,message:Body:{text:String}
 POST /api/admin/help/support/{id:long}/read | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=AnswersWhenClosed { Who = Administrators } | in=id:Path:Int64,read:Body:{lastId:Int64}
 POST /api/admin/registry/audience-count | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{targets:IReadOnlyList<AudienceTarget>}
+POST /api/admin/registry/audience-people | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{targets:IReadOnlyList<AudienceTarget>},leftOut:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 POST /api/admin/registry/sectors | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{names:String[]}
 POST /api/admin/registry/units | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{names:String[]}
 POST /api/admin/registry/units/{id:guid}/sectors | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{names:String[]}

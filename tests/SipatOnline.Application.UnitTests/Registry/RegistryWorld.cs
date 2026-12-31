@@ -88,9 +88,9 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
             Sectors.Values.OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
             Links.Select(link => new UnitSector(link.Unit, link.Sector, 0)).ToArray()));
 
-    public Task<Page<RegistryPerson>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken)
+    public Task<Page<PersonInPlace>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken)
     {
-        var found = Placed.Where(person => scope.Includes(person.Unit)).Select(person => new RegistryPerson(Guid.NewGuid(), person.Name, person.Name, null, null)).ToArray();
+        var found = Placed.Where(person => scope.Includes(person.Unit)).Select(person => new PersonInPlace(Guid.NewGuid(), person.Name, person.Name, null, null)).ToArray();
         return Task.FromResult(list.Page.Of(found, found.Length));
     }
 
