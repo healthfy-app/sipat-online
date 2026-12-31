@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import type { LearningExperience, LearningTrackCard } from '@/api';
+import { useLearnerDoor } from '../door/useLearnerDoor';
 import type { LearningSummary } from '../learningHelpers';
-import { getTrainingPath, groupTrainings } from '../trainings';
+import { groupTrainings } from '../trainings';
 import { forgetLearningHome } from '../useLearningHome';
 import { forgetRankingStanding } from '@/ranking/RankingBadge';
 
@@ -14,6 +15,7 @@ export function useDayTraining(
   experience: LearningExperience | null,
   setSummary: ((summary: LearningSummary | null) => void) | undefined,
 ) {
+  const { paths } = useLearnerDoor();
   const journeyTracks = useMemo(
     () => experience
       ? assignedTracks.map((track) => track.id === experience.track.id
@@ -42,5 +44,5 @@ export function useDayTraining(
   // leaving the day: the progress moved here, so the pages of the trainings ask for the home (and the ranking) again
   useEffect(() => () => { setSummary?.(null); forgetLearningHome(); forgetRankingStanding(); }, [setSummary]);
 
-  return training ? getTrainingPath(training, trainings) : '/learning';
+  return training ? paths.training(training, trainings) : paths.list;
 }

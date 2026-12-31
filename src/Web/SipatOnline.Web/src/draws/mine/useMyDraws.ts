@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listMyDraws, type MyDraw } from '@/api';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { deviceCopy } from '@/lib/deviceCopy';
 import { keptAnswer } from '@/lib/keptAnswer';
 
@@ -13,11 +14,14 @@ const none: MyDraw[] = [];
 
 /**
  * The draws of the participant's trainings; empty where the company has the draw off or nothing was drawn yet. They are
- * asked for right away and given once there is something on screen to show them in (`shown`), as the place in the ranking.
+ * asked for right away and given once there is something on screen to show them in (`shown`), as the place in the ranking;
+ * who only looks at the trainings is in none of them.
  */
 export function useMyDraws(participantId?: string, shown = true): MyDraw[] {
+  const { isParticipant } = useLearnerDoor();
   const [draws, setDraws] = useState<MyDraw[]>(() => lastSeen.read(participantId) ?? none);
   useEffect(() => {
+    if (!isParticipant) return undefined;
     let current = true;
     kept.ask(participantId).then(answer => {
       if (!current) return;
@@ -25,7 +29,7 @@ export function useMyDraws(participantId?: string, shown = true): MyDraw[] {
       lastSeen.write(participantId, answer.map(draw => ({ ...draw, winners: [], prizeList: [] })));
     }, () => undefined);
     return () => { current = false; };
-  }, [participantId]);
+  }, [isParticipant, participantId]);
   return shown ? draws : none;
 }
 

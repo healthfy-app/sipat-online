@@ -2,8 +2,9 @@ import { cn } from '@/lib/utils';
 import type { LearningExperience, LearningTrackCard, MyDraw } from '@/api';
 import { cascade } from '@/ui/motion';
 import type { useCoverTravel } from '@/learning/coverTravel';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import TrainingBox from './TrainingBox';
-import { getPlayPath, getTrainingPath, type Training } from '@/learning/trainings';
+import { getPlayPath, type Training } from '@/learning/trainings';
 
 /** How many boxes fit side by side, by how many there are and by the room there is for them. */
 const columns = (count: number) => cn(
@@ -23,10 +24,11 @@ export function TrainingList({ listed, trainings, tracks, experiences, draws, on
   draws: MyDraw[];
   onOpen: ReturnType<typeof useCoverTravel>;
 }) {
+  const { paths } = useLearnerDoor();
   return <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)}>
     {listed.map((training, index) => <li className={cn('min-w-0', trainings.length === 1 && 'mx-auto w-full max-w-[72rem]')} key={training.id}>
-      <TrainingBox alone={trainings.length === 1} draw={draws.some(draw => draw.sipatEventId === training.id)} eager={index < 4} onOpen={event => onOpen(event, training.id)} playTo={getPlayPath(training, tracks, experiences)}
-        to={getTrainingPath(training, trainings)} training={training} />
+      <TrainingBox alone={trainings.length === 1} draw={draws.some(draw => draw.sipatEventId === training.id)} eager={index < 4} onOpen={event => onOpen(event, training.id)} playTo={getPlayPath(training, tracks, experiences, paths)}
+        to={paths.training(training, trainings)} training={training} />
     </li>)}
   </ul>;
 }

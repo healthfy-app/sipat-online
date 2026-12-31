@@ -1,7 +1,8 @@
 import { Check, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { saveVideoLikeComment, type VideoLike } from '@/api';
+import type { VideoLike } from '@/api';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { sayError } from '@/lib/errorMessage';
 import { useSending } from '@/lib/useSending';
 import { easeOut } from '@/ui/motion';
@@ -22,6 +23,7 @@ export function LikeCommentBox({ trackId, lessonId, reduced, onClose, onPublishe
   onPublished: (state: VideoLike) => void;
   onWriting?: (writing: boolean) => void;
 }) {
+  const { likes } = useLearnerDoor();
   const id = useId();
   const frame = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
@@ -60,7 +62,7 @@ export function LikeCommentBox({ trackId, lessonId, reduced, onClose, onPublishe
     const body = text.trim();
     if (!body || busy) return;
     await send(async () => {
-      const saved = await saveVideoLikeComment(trackId, lessonId, body);
+      const saved = await likes.saveFeedback(trackId, lessonId, body);
       setSent(true);
       setText('');
       onPublished(saved);
