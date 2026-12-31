@@ -21,7 +21,7 @@ public sealed record LearningLessonProgress(
     string? ExternalId = null,
     string? ThumbnailUrl = null)
 {
-    public static LearningLessonProgress Of(DeliveredLesson lesson)
+    public static LearningLessonProgress Of(DeliveredLesson lesson, IDayDoor door)
     {
         var external = LessonReference.TryParseExternal(lesson.Reference, out var provider, out var externalId);
         var progress = lesson.Progress;
@@ -40,6 +40,6 @@ public sealed record LearningLessonProgress(
             lesson.IsBonus,
             external ? provider.ToString() : null,
             external ? externalId : null,
-            LessonPicture.Address(lesson));
+            LessonPicture.Address(lesson, door));
     }
 }

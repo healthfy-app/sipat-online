@@ -3,36 +3,22 @@ using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Activities;
-using SipatOnline.Learning.Domain.Distribution;
 using SipatOnline.Learning.Infrastructure.Distribution;
 
 namespace SipatOnline.Learning.Infrastructure.Activities;
 
-/// <summary>The games of a day are read from what the day delivered (its snapshot), and the outcomes go in one row per game.</summary>
-public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, TimeProvider clock) : IActivityStore
+/// <summary>The games of a day come from what the day delivered (<see cref="IDeliveredGames"/>), and the outcomes go in one row per game.</summary>
+public sealed class EfActivityStore(PlatformDbContext db, IDeliveredDays days, IDeliveredGames games, TimeProvider clock) : IActivityStore
 {
     public Task HoldDayAsync(Guid trackId, CancellationToken token) => DayTurn.OfParticipantAsync(db, trackId, token);
 
     public async Task<LearningActivities?> FindAsync(LearningParticipant participant, Guid trackId, CancellationToken token)
     {
-        var tenantId = participant.Tenant.Value;
         if (await days.FindAsync(participant.Tenant, participant.Id, trackId, token) is not { } day) return null;
-        var games = await ContentAsync(tenantId, day.RevisionId, token) is { GamificationEnabled: true } content
-            ? ActivityList.Of(content, LearningExperience.Of(day).Lessons, await CountingAsync(content, token), await OutcomesAsync(participant, day.RevisionId, token))
+        var items = await games.FindAsync(day, token) is { } delivered
+            ? delivered.PlayedIn(day, await OutcomesAsync(participant, day.RevisionId, token))
             : [];
-        return new LearningActivities(day.RevisionId, games, day.Place.OpensOn, day.Training?.EndsAt);
-    }
-
-    /// <summary>What the day delivered; null when it delivered nothing, or nothing that can be read.</summary>
-    private async Task<LearningContentSnapshot?> ContentAsync(Guid tenantId, Guid revisionId, CancellationToken token) =>
-        FrozenContent.Read(await db.LearningContentSnapshots.AsNoTracking().OfCompany(tenantId)
-            .Where(item => item.RevisionId == revisionId).Select(item => item.ContentJson).SingleOrDefaultAsync(token));
-
-    private async Task<IReadOnlySet<Guid>> CountingAsync(LearningContentSnapshot content, CancellationToken token)
-    {
-        var gameIds = content.Modules.Select(item => item.Id).ToArray();
-        return (await db.GameModules.AsNoTracking().Where(game => game.CountsForRanking && gameIds.Contains(game.Id))
-            .Select(game => game.Id).ToListAsync(token)).ToHashSet();
+        return new LearningActivities(day.RevisionId, items, day.Place.OpensOn, day.Training?.EndsAt);
     }
 
     private async Task<IReadOnlyDictionary<string, string>> OutcomesAsync(LearningParticipant participant, Guid revisionId, CancellationToken token) =>
