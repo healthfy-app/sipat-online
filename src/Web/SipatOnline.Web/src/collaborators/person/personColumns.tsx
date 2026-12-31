@@ -13,6 +13,11 @@ export const whoColumn = (many = false): RecordColumn<Someone, 'name'> => ({
     : <PersonName login={[row.login, many && row.company].filter(Boolean).join(' · ')} name={row.person} />),
 });
 
+/** How much of what they were given they have done, whoever has done the most first. */
+export const progressColumn: RecordColumn<{ progressPercentage: number }, 'progress'> = {
+  key: 'progress', label: 'Progresso', by: row => row.progressPercentage, show: row => `${row.progressPercentage}%`, first: 'descending', className: 'text-right tabular-nums',
+};
+
 /** Where they are, by the name the company gave it. */
 export const unitColumn: RecordColumn<{ unit: string | null }, 'unit'> = {
   key: 'unit', label: 'Unidade', by: row => row.unit, show: row => <span data-no-translate>{row.unit}</span>, className: 'max-sm:hidden',

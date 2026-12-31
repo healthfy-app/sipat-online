@@ -17,6 +17,7 @@ export default function CompanyFilters({ search, onSearch, status, onStatus }: {
         onChange={(event) => onStatus(event.target.value as StatusFilter)}>
         <option value="all">Todos os status</option>
         <option value="active">Ativas</option>
+        <option value="demo">De demonstração</option>
         <option value="inactive">Inativas</option>
         <option value="closed">Encerradas</option>
         <option value="soon">Vencem em 7 dias</option>

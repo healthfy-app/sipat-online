@@ -1,6 +1,7 @@
 import { forCompany, request, requestJson } from './http';
 import { type Place, placeParams } from './people';
 import type { CompanyPlan } from './plans';
+import { type PartAsked, readPart } from './query';
 import { registryChanged } from './registry';
 import type { CompanyLevel } from './session';
 
@@ -143,6 +144,10 @@ export function getPlatformCompanyEmployees(
     `/api/platform/companies/${encodeURIComponent(companyId)}/employees?${query.toString()}`,
   );
 }
+
+/** Who has access in a company, for the operation: what its count of participants counts. */
+export const listCompanyPeople = (companyId: string, part: PartAsked) =>
+  readPart<PlatformCompanyEmployee>(`/api/platform/companies/${companyId}/employees`, { ...part }, person => person.id);
 
 export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise<{ plan: CompanyPlan }> {
   return requestJson<{ plan: CompanyPlan }>(`/api/platform/companies/${companyId}/plan`, { method: 'PUT', body: JSON.stringify({ plan }) });

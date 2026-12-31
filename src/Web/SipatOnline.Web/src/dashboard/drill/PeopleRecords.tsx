@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { progressColumn } from '@/collaborators/person/personColumns';
 import { PersonName } from '@/collaborators/person/PersonName';
 import { formatShortDate, statusShortLabels, type ParticipantRow } from '@/dashboard/companyDashboardData';
 import { participantProgressStatuses } from '@/dashboard/participantProgress';
@@ -29,7 +30,7 @@ export default function PeopleRecords({ group, rows, unitOf, onOpen }: {
           <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: statusColors[row.status] }} />{statusShortLabels[row.status]}
         </span>,
       },
-      receiving && { key: 'progress', label: 'Progresso', by: row => row.progressPercentage, show: row => `${row.progressPercentage}%`, first: 'descending', className: 'text-right tabular-nums' },
+      receiving && progressColumn,
       receiving && {
         key: 'access', label: 'Último acesso', by: row => (row.lastAccessedAt ? Date.parse(row.lastAccessedAt) : null), show: row => formatShortDate(row.lastAccessedAt),
         first: 'descending', className: 'text-right tabular-nums',
