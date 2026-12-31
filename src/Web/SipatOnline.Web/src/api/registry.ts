@@ -1,5 +1,6 @@
 import { forCompany, json, request, requestJson } from './http';
 import { type MovedCoordinator, type Place, type TeamMember, placeQuery } from './people';
+import { readPart, type Part, type PartAsked } from './query';
 
 /** What is asked for in place of a unit: the people who are of none. */
 export const NO_UNIT = 'none';
@@ -22,6 +23,13 @@ export type RegistryKind = 'units' | 'sectors';
 export function getCompanyRegistry(companyId?: string): Promise<CompanyRegistry> {
   return requestJson<CompanyRegistry>('/api/admin/registry', { headers: forCompany(companyId) });
 }
+
+/** Which people: of a unit, of a sector, of a sector of a unit or, with nothing said, everyone of the company. */
+export interface PeoplePlace { unitId?: string; sectorId?: string }
+export interface RegistryPerson { id: string; person: string; login: string; unit: string | null; sector: string | null }
+/** The people `peopleCount` counts: the collaborators with access that are in the place. */
+export const listRegistryPeople = ({ unitId, sectorId }: PeoplePlace, part: PartAsked): Promise<Part<RegistryPerson>> =>
+  readPart<Omit<RegistryPerson, 'id'> & { personId: string }>('/api/admin/registry/people', { unitId, sectorId, ...part }, row => row.personId);
 
 /** Said by whatever adds, renames or puts away a unit, or moves who is in them, so the switcher at the top follows without a reload. */
 export const registryChangedEvent = 'sipat:registry-changed';

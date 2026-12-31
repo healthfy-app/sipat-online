@@ -9,8 +9,12 @@ import LoadingState from '@/components/LoadingState';
 import { useUnitScope } from '@/trainings/audience/unitScope';
 import RegistryList from './RegistryList';
 import UnitTree from './UnitTree';
+import { placeStep } from './people/placeStep';
+import { placeViews } from './people/placeViews';
 import { companyRegistry } from '@/collaborators/companyPeople';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
+import { DrillPanel } from '@/drill/DrillPanel';
+import { useDrill } from '@/drill/useDrill';
 import { useLoaded } from '@/lib/useLoaded';
 
 /**
@@ -24,7 +28,7 @@ export default function RegistryPage() {
   const { answer: registry, setAnswer: setRegistry, down, load } = useLoaded<CompanyRegistry>(companyRegistry);
   const [notice, setNotice] = useState('');
   const [delegating, setDelegating] = useState<RegistryItem | null>(null);
-
+  const drill = useDrill();
 
   const remove = async (kind: RegistryKind, item: RegistryItem) => {
     const { deleted } = await removeRegistryItem(kind, item.id);
@@ -50,6 +54,7 @@ export default function RegistryPage() {
         onAddUnits={mine ? undefined : async names => setRegistry(await addRegistryItems('units', names))}
         onChangeUnit={mine ? undefined : async (unit, change) => replaceItem('units', await updateRegistryItem('units', unit.id, change))}
         onDelegate={mine ? undefined : setDelegating}
+        onPeople={place => drill.open(placeStep(place))}
         onRemoveUnit={mine ? undefined : unit => remove('units', unit)}
         onRemoveSector={async (unit, sector) => setRegistry(await removeUnitSector(unit.id, sector.id))}
         registry={registry}
@@ -58,8 +63,10 @@ export default function RegistryPage() {
         description="Os nomes dos setores valem para a empresa toda: o RH de Minas e o RH de São Paulo são o mesmo setor, em duas unidades. Renomear aqui muda em todas."
         idPrefix="sectors" items={registry.sectors} title="Nomes dos setores"
         onChange={async (item, change) => replaceItem('sectors', await updateRegistryItem('sectors', item.id, change))}
+        onPeople={sector => drill.open(placeStep({ sectorId: sector.id }))}
         onRemove={item => remove('sectors', item)}
       />}
+      <DrillPanel drill={drill} views={placeViews(drill, registry)} />
     </>}
     {delegating && <DelegateDialog onClose={() => setDelegating(null)} onDone={async message => { setDelegating(null); setNotice(message); await load(); }} unit={delegating} />}
   </Page>;

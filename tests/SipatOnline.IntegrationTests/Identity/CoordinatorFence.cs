@@ -33,6 +33,7 @@ public abstract class CoordinatorFence
         "GET /api/admin/learning/participants/{participantId:guid}/report",
         "GET /api/admin/learning/participation",
         "GET /api/admin/registry",
+        "GET /api/admin/registry/people",
         "GET /api/admin/signup",
         "GET /api/admin/signup/requests",
         "GET /api/admin/signup/requests/clean",

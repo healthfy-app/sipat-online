@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Registry;
@@ -17,6 +18,10 @@ public static class CompanyRegistryEndpoints
         group.MapGet("/", async (IUseCase<GetCompanyRegistryQuery, CompanyRegistry> get, CancellationToken cancellationToken) =>
                 (await get.HandleAsync(new GetCompanyRegistryQuery(), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
             .RequireAuthorization("ManageUnits").WithName("GetCompanyRegistry");
+        // who is behind each number of the lists
+        group.MapGet("/people", async (Guid? unitId, bool? unplaced, Guid? sectorId, [AsParameters] ListRequest list, IUseCase<ListRegistryPeopleQuery, Page<RegistryPerson>> find, CancellationToken cancellationToken) =>
+                (await find.HandleAsync(new ListRegistryPeopleQuery(PeopleScope.Asked(unitId, unplaced), sectorId, list.Asked()), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
+            .RequireAuthorization("ManageUnits").WithName("ListRegistryPeople");
         foreach (var (kind, plural, single) in new[] { (RegistryKind.Unit, "units", "Unit"), (RegistryKind.Sector, "sectors", "Sector") })
         {
             group.MapPost($"/{plural}", async (AddRegistryItemsRequest request, IUseCase<AddRegistryItemsCommand, CompanyRegistry> add, CancellationToken cancellationToken) =>

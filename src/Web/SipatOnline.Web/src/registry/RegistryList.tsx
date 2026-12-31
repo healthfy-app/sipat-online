@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
+import { DrillNumber } from '@/drill/DrillNumber';
 import { useSending } from '@/lib/useSending';
 import { plural } from '@/lib/format';
 
 const peopleText = (count: number) => plural(count, 'pessoa', 'pessoas');
 
 /** One registry list: rename inline, deactivate or reactivate; with `onAdd`, add one or many names too. */
-export default function RegistryList({ title, description, idPrefix, items, onAdd, onChange, onRemove }: {
+export default function RegistryList({ title, description, idPrefix, items, onAdd, onChange, onRemove, onPeople }: {
   title: string;
   description?: string;
   idPrefix: string;
@@ -21,6 +22,8 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
   onChange: (item: RegistryItem, change: { name?: string; isActive?: boolean }) => Promise<void>;
   /** Deletes the item; one in use is only put away. */
   onRemove?: (item: RegistryItem) => Promise<void>;
+  /** Shows who is in it. */
+  onPeople: (item: RegistryItem) => void;
 }) {
   const [text, setText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className={item.isActive ? 'font-medium' : 'font-medium text-muted-foreground'} data-no-translate>{item.name}</span>
                 {!item.isActive && <Badge variant="neutral">Desativado</Badge>}
-                <span className="text-sm text-muted-foreground">{peopleText(item.peopleCount)}</span>
+                <span className="text-sm text-muted-foreground"><DrillNumber onOpen={() => onPeople(item)} value={item.peopleCount}>{peopleText(item.peopleCount)}</DrillNumber></span>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Button aria-label={`Editar ${item.name}`} disabled={busy} onClick={() => { setEditingId(item.id); setDraft(item.name); setError(''); }} size="sm" variant="ghost"><Pencil aria-hidden="true" />Editar</Button>

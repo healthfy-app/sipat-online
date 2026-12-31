@@ -126,6 +126,7 @@ public static class PartnerAllowList
         "PUT /api/admin/users/{userId:guid}/profile",
         "PUT /api/admin/users/{userId:guid}/status",
         "GET /api/admin/registry",
+        "GET /api/admin/registry/people",
         "POST /api/admin/registry/audience-count",
         "POST /api/admin/registry/sectors",
         "POST /api/admin/registry/units",

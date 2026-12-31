@@ -13,7 +13,7 @@ import FirstCoordinationCard from './FirstCoordinationCard';
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
   getCompanyTeam: vi.fn(), setCoordination: vi.fn(), delegateCoordination: vi.fn(), addRegistryItems: vi.fn(), getCompanyRegistry: vi.fn(),
-  listAllParticipants: vi.fn(), listParticipantProfiles: vi.fn(), promoteToAdministrator: vi.fn(), changeEmployeeLogin: vi.fn(),
+  listAllParticipants: vi.fn(), listParticipantProfiles: vi.fn(), promoteToAdministrator: vi.fn(), changeEmployeeLogin: vi.fn(), listRegistryPeople: vi.fn(),
 }));
 
 const member = (id: string, name: string, unitId: string | null = null, unitName: string | null = null): api.TeamMember =>
@@ -154,6 +154,14 @@ describe('the administration of the company', () => {
     const history = within(screen.getByRole('region', { name: 'Histórico' }));
     expect(history.getByText('Rita Paes delegou Vila Velha a Maria Souza')).toBeVisible();
     expect(history.getByText('Equipe SIPAT Online deu a administração a Rita Paes')).toBeVisible();
+  });
+
+  it('opens who is in the unit from how many they are', async () => {
+    vi.mocked(api.listRegistryPeople).mockResolvedValue({ items: [{ id: 'ana', person: 'Ana Costa', login: 'ana', unit: 'Serra', sector: null }], totalCount: 300 });
+    const user = await open();
+    await user.click(within(screen.getByRole('listitem', { name: 'Serra' })).getByRole('button', { name: '300 pessoas' }));
+    expect(await within(await screen.findByRole('dialog', { name: 'Serra' })).findByText('Ana Costa')).toBeInTheDocument();
+    expect(api.listRegistryPeople).toHaveBeenLastCalledWith({ unitId: 'serra' }, expect.objectContaining({ offset: 0 }));
   });
 
   it('chooses who coordinates the unit that has nobody, and reads everything again', async () => {

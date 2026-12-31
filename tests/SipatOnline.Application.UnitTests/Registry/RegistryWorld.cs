@@ -23,6 +23,7 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
         var audited = new AuditedChange(this, this);
         var lines = new AuditLines(this, this, new FixedClock(Now));
         Get = new GetCompanyRegistry(access, this);
+        Find = new ListRegistryPeople(access, this);
         Add = new AddRegistryItems(access, this, this, audited, lines);
         Update = new UpdateRegistryItem(access, this, this, audited, lines);
         Drop = new RemoveRegistryItem(access, this, this, Coordination, audited, lines);
@@ -35,6 +36,7 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
     public bool IsInRole(string role) => false;
 
     public GetCompanyRegistry Get { get; }
+    public ListRegistryPeople Find { get; }
     public AddRegistryItems Add { get; }
     public UpdateRegistryItem Update { get; }
     public RemoveRegistryItem Drop { get; }
@@ -46,6 +48,7 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
     public HashSet<(Guid Unit, Guid Sector)> Links { get; } = [];
     public HashSet<Guid> InUse { get; } = [];
     public Dictionary<(Guid Unit, Guid Sector), int> PeopleIn { get; } = [];
+    public List<(string Name, Guid? Unit)> Placed { get; } = [];
     public FakeCoordination Coordination { get; } = new();
     public bool Race { get; set; }
     public List<AuditRecord> Audit { get; } = [];
@@ -84,6 +87,12 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
             Units.Values.Where(item => reach.Covers(item.Id)).OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
             Sectors.Values.OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
             Links.Select(link => new UnitSector(link.Unit, link.Sector, 0)).ToArray()));
+
+    public Task<Page<RegistryPerson>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken)
+    {
+        var found = Placed.Where(person => scope.Includes(person.Unit)).Select(person => new RegistryPerson(Guid.NewGuid(), person.Name, person.Name, null, null)).ToArray();
+        return Task.FromResult(list.Page.Of(found, found.Length));
+    }
 
     public Task<int> PeopleInAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) => Task.FromResult(InUse.Contains(id) ? 3 : 0);
 
