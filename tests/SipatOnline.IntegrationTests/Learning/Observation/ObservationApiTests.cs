@@ -26,6 +26,8 @@ public sealed class ObservationApiTests
         await scenario.TrainingAsync("Rascunho", days: 1);
         using var operation = await scenario.OperationAsync();
         var (day, video) = ($"{Observed}/tracks/{track}", $"{Observed}/tracks/{track}/lessons/{lesson}");
+        // going into the company is written down, once a day, as from any page of its administration: looking around it is not
+        await LookAsync(operation, scenario, "/api/admin/registry");
         var before = await EveryTable.HoldsAsync(scenario);
 
         var home = await LookAsync(operation, scenario, $"{Observed}/home");

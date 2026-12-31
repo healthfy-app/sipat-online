@@ -12,7 +12,7 @@ Hoje a operação entra na empresa (`/admin/*`) e vê números, mas não vê a t
 
 1. Dentro de uma empresa, a operação abre **os treinamentos como um colaborador os vê agora**: a lista, a página do treinamento, o dia, o vídeo, os jogos, as curtidas e os comentários.
 2. Ela pode **usar** a tela: tocar o vídeo, jogar, curtir. A tela reage como reagiria para o colaborador.
-3. **Nada fica registrado**: nem progresso, nem sessão de reprodução, resultado de jogo, curtida, comentário, ranking, certificado, distribuição de dia ou medida de qualidade.
+3. **Nada fica registrado**: nem progresso, nem sessão de reprodução, resultado de jogo, curtida, comentário, ranking, certificado, distribuição de dia ou medida de qualidade. O que continua anotado é a entrada da operação na empresa, uma vez por dia e por pessoa, como em qualquer tela da administração.
 4. A tela diz o tempo todo que é o modo observador, e a saída está à vista.
 
 ## Fora deste projeto
