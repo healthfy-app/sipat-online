@@ -6602,6 +6602,7 @@ const es: Dictionary = {
   "Ver os outros treinamentos": "Ver las otras capacitaciones",
   "Ver os treinamentos": "Ver las capacitaciones",
   "Ver outra palavra": "Ver otra palabra",
+  "Ver o que fez": "Ver lo que hizo",
   "Ver PDF": "Ver PDF",
   "Ver progresso": "Ver avance",
   "Ver quem curtiu": "Ver a quién le gustó",
