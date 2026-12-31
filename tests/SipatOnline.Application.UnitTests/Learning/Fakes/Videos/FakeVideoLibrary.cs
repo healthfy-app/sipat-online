@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Application.Videos.Trainings;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
@@ -14,7 +14,7 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
     public VideoUsage Usage { get; init; } = new(0, 0);
 
     /// <summary>The trainings every video is in.</summary>
-    public IReadOnlyList<TrainingWithVideo> Trainings { get; init; } = [];
+    public IReadOnlyList<UsingTraining> Trainings { get; init; } = [];
 
     /// <summary>Someone who registers the same link between the look and the save.</summary>
     public PlatformCourseVideo? RegisteredMeanwhile { get; init; }
@@ -44,7 +44,7 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
             Videos.Values.Where(video => video.Status == PlatformVideoStatus.Uploading).ToArray());
     }
 
-    public Task<Page<TrainingWithVideo>> TrainingsAsync(Guid videoId, ListAsked list, CancellationToken cancellationToken) =>
+    public Task<Page<UsingTraining>> TrainingsAsync(Guid videoId, ListAsked list, CancellationToken cancellationToken) =>
         Task.FromResult(list.Page.Cut(Trainings, training => training));
 
     public Task<VideoUsage> UsageAsync(Guid videoId, CancellationToken cancellationToken) => Task.FromResult(Usage);

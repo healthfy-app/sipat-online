@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Application.Videos.Playing;
 using SipatOnline.Learning.Application.Videos.Trainings;
@@ -29,7 +30,7 @@ public static class VideoLibraryEndpoints
             .WithName("ListPlatformLibraryVideos");
 
         catalog.MapGet("/videos/{videoId:guid}/trainings", async (
-            Guid videoId, [AsParameters] ListRequest list, IUseCase<TrainingsWithVideoQuery, Page<TrainingWithVideo>> trainings, CancellationToken cancellationToken) =>
+            Guid videoId, [AsParameters] ListRequest list, IUseCase<TrainingsWithVideoQuery, Page<UsingTraining>> trainings, CancellationToken cancellationToken) =>
             (await trainings.HandleAsync(new TrainingsWithVideoQuery(videoId, list.Asked()), cancellationToken)).ToHttp(page => TypedResults.Ok(page)))
             .WithName("ListTrainingsWithVideo");
 

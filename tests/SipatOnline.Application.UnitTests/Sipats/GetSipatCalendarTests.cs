@@ -98,9 +98,11 @@ public sealed class GetSipatCalendarTests
 
         var day = (await new GetCalendarDay(actor, nowhere, reading).HandleAsync(new(monday, new(Drafts: true, Demos: false)), default)).Value;
         Assert.Equal(["Aurora"], day.Companies.Select(company => company.Name));
-        Assert.Equal((2, 0), (day.InTraining.Held.Count, day.InTraining.OnlyOpen));
+        Assert.Equal(2, day.InTraining.Held.Count);
+        Assert.Empty(day.OnlyOpen);
         var later = (await new GetCalendarDay(actor, nowhere, reading).HandleAsync(new(monday.AddDays(10), new(Drafts: true, Demos: true)), default)).Value;
-        Assert.Equal((0, 1), (later.InTraining.Held.Count, later.InTraining.OnlyOpen));
+        Assert.Empty(later.InTraining.Held);
+        Assert.Equal(["Aurora"], later.OnlyOpen.Select(company => company.Name));
         // the day asks only for the trainings that are of it, not for the whole month nor for the companies still open
         Assert.Equal((monday.AddDays(10), monday.AddDays(10)), reading.Between);
     }

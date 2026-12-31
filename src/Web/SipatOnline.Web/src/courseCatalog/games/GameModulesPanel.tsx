@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { GameDifficulty, GameModule, LibraryGameMetric } from '@/api';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
+import type { DrillStep } from '@/drill/drillSteps';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ export default function GameModulesPanel({
   onVersion,
   onRemake,
   onToggleRanking,
+  onOpen,
   metrics,
   ownerLabel = () => null,
   showType = true,
@@ -47,6 +49,8 @@ export default function GameModulesPanel({
   metrics?: ReadonlyMap<string, LibraryGameMetric>;
   /** Turns "Vale para o ranking" on or off for a game, from its row (offered on the games that can be changed). */
   onToggleRanking?: (module: GameModule) => void;
+  /** Opens what is behind a number of a game (see gameSteps); absent, the numbers are only read. */
+  onOpen?: (step: DrillStep) => void;
   /** Whose the game is, said on its row: a company's name in the operation's list, "Da operação" in a company's. */
   ownerLabel?: (module: GameModule) => string | null | undefined;
   /** Says the kind of each game on its row; off where the whole list is of one kind. */
@@ -62,7 +66,7 @@ export default function GameModulesPanel({
       ) : (
         <ul className={cn('m-0 grid list-none overflow-hidden rounded-lg bg-card p-0 shadow-card', cascade)}>
           {modules.map((module) => <GameModuleRow busy={busy} canChange={canChange(module)} key={module.id} metric={metrics?.get(module.id)} module={module} onDelete={onDelete} onDuplicate={onDuplicate}
-            onEdit={onEdit} onRemake={onRemake} onTest={setTesting} onToggleRanking={onToggleRanking} onVersion={onVersion} owner={ownerLabel(module)} showType={showType} subjects={(subjectNames.get(module.id) ?? []).join(', ')} />)}
+            onEdit={onEdit} onOpen={onOpen} onRemake={onRemake} onTest={setTesting} onToggleRanking={onToggleRanking} onVersion={onVersion} owner={ownerLabel(module)} showType={showType} subjects={(subjectNames.get(module.id) ?? []).join(', ')} />)}
         </ul>
       )}
       {testing && <GameStage label={testing.title} onClose={() => setTesting(null)}>

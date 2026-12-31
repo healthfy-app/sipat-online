@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Subjects;
 using SipatOnline.Learning.Domain.Games;
@@ -33,6 +34,11 @@ public static class GameExtrasEndpoints
             (await set.HandleAsync(new SetGameSubjectsCommand(moduleId, request.SubjectIds), cancellationToken))
                 .ToHttp(game => TypedResults.Ok(GameSubjectsResponse.From(game))))
             .WithName("SetGameSubjects");
+
+        catalog.MapGet("/modules/{moduleId:guid}/trainings", async (
+            Guid moduleId, [AsParameters] ListRequest list, IUseCase<TrainingsWithGameQuery, Page<UsingTraining>> trainings, CancellationToken cancellationToken) =>
+            (await trainings.HandleAsync(new TrainingsWithGameQuery(moduleId, list.Asked()), cancellationToken)).ToHttp(page => TypedResults.Ok(page)))
+            .WithName("ListTrainingsWithGame");
 
         catalog.MapPost("/game-images", async (HttpContext context, IUseCase<AddGameImageCommand, GameImage> add, CancellationToken cancellationToken) =>
             (await add.HandleAsync(new AddGameImageCommand(await context.ReadPictureAsync(cancellationToken)), cancellationToken))

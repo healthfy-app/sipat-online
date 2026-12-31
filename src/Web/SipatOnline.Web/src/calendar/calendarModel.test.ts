@@ -25,7 +25,7 @@ describe('the calendar in numbers', () => {
 describe('the companies of a day', () => {
   it('come once each, with where they are in their training and until when', () => {
     const detail = {
-      day: '2026-12-08', onlyOpen: 0,
+      day: '2026-12-08', onlyOpen: [],
       companies: [company('a'), company('b'), company('c')],
       trainings: [
         training('one', 'a', week[0], week[2], { heldOn: week }), training('two', 'a', week[0], week[1], { heldOn: week.slice(0, 2) }),

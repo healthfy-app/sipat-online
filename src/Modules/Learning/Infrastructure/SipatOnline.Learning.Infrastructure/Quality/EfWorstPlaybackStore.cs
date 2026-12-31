@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Infrastructure.Quality;
 

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CircleHelp, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getCompanyPlaybackQuality, playbackQualitySummaryUrl, type CompanyPlaybackQuality, type QualityBreakdownItem, type QualityLevel } from '@/api';
+import { getCompanyPlaybackQuality, playbackQualitySummaryUrl, type CompanyPlaybackQuality, type QualityBreakdownItem, type QualityCut, type QualityLevel, type QualityTrait } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,9 +9,15 @@ import { EmptyState, Page, PageHeader, PageContent } from '@/components/ui/page'
 import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/components/LoadingState';
+import { personStep } from '@/collaborators/person/personStep';
+import { DrillNumber, DrillText } from '@/drill/DrillNumber';
+import { useHeldDrill } from '@/drill/useHeldDrill';
+import { viewersStep } from './drill/qualitySteps';
 import { BarList, HourChart } from './QualityCharts';
 import { connectionLabel, dayLabel, deliveryLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
 import { getErrorMessage } from '@/lib/errorMessage';
+
+const QualityDrill = lazy(() => import('./drill/QualityDrill'));
 
 const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground';
 
@@ -22,7 +28,7 @@ export function Light({ level }: { level: QualityLevel | null }) {
   return <Badge variant={variant}><Icon aria-hidden="true" />{levelLabel(level)}</Badge>;
 }
 
-function IndicatorCard({ label, value, level, hint }: { label: string; value: string; level: QualityLevel | null; hint?: string }) {
+function IndicatorCard({ label, value, level, hint }: { label: string; value: ReactNode; level: QualityLevel | null; hint?: ReactNode }) {
   return (
     <div aria-label={label} className="grid gap-1.5 rounded-lg bg-card px-5 py-4 shadow-card" role="group">
       <span className="text-[0.8125rem] font-medium text-muted-foreground">{label}</span>
@@ -33,7 +39,7 @@ function IndicatorCard({ label, value, level, hint }: { label: string; value: st
 }
 
 const asItems = (items: QualityBreakdownItem[], label: (key: string | null) => string) =>
-  items.map(item => ({ label: label(item.key), percent: item.indicators.stalledSessionsPercent.value, sessions: item.indicators.sessions }));
+  items.map(item => ({ key: item.key, label: label(item.key), percent: item.indicators.stalledSessionsPercent.value, sessions: item.indicators.sessions }));
 
 const percentOrDash = (value: number | null) => (value === null ? '—' : formatPercent(value));
 
@@ -50,7 +56,7 @@ const videoValues: Record<VideoColumn, (video: Video) => SortValue> = {
 };
 
 /** The videos that stall the most, the worst first until a title asks for another order. */
-function StallingVideos({ videos }: { videos: Video[] }) {
+function StallingVideos({ videos, onOpen }: { videos: Video[]; onOpen: (videoId: string) => void }) {
   const sort = useSort<VideoColumn>('stalled', 'descending', key => (key === 'title' ? 'ascending' : 'descending'));
   return (
     <Table>
@@ -59,10 +65,10 @@ function StallingVideos({ videos }: { videos: Video[] }) {
         <SortHead column="stalled" sort={sort}>Com travamento</SortHead><SortHead column="level" sort={sort}>Situação</SortHead>
       </TableRow></TableHeader>
       <TableBody>
-        {sorted(videos, videoValues[sort.key], sort.direction).map(video => (
-          <TableRow key={video.videoId ?? video.title}>
+        {sorted(videos, videoValues[sort.key], sort.direction).map(({ videoId, ...video }) => (
+          <TableRow key={videoId ?? video.title}>
             <TableCell data-no-translate>{video.title}</TableCell>
-            <TableCell>{video.indicators.sessions}</TableCell>
+            <TableCell>{videoId ? <DrillNumber onOpen={() => onOpen(videoId)} value={video.indicators.sessions} /> : video.indicators.sessions}</TableCell>
             <TableCell>{percentOrDash(video.indicators.stalledSessionsPercent.value)}</TableCell>
             <TableCell><Light level={video.indicators.stalledSessionsPercent.level} /></TableCell>
           </TableRow>
@@ -78,6 +84,10 @@ export default function PlaybackQualityPage() {
   const [day, setDay] = useState<number | null>(null);
   const [data, setData] = useState<CompanyPlaybackQuality | null>(null);
   const [error, setError] = useState('');
+  // the training and the day are only chosen on the page: what they open is not in the address either
+  const drill = useHeldDrill();
+  const see = (cut?: QualityCut) => drill.open(viewersStep(cut));
+  const group = (by: QualityTrait) => (of: string | null) => see({ by, of });
 
   useEffect(() => {
     let current = true;
@@ -118,28 +128,30 @@ export default function PlaybackQualityPage() {
           : <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <IndicatorCard
-                hint={indicators.neverStartedPercent.value === null ? undefined : `${formatPercent(indicators.neverStartedPercent.value)} não começaram`}
-                label="Vídeos assistidos" level={indicators.neverStartedPercent.level} value={String(indicators.startedSessions)} />
-              <IndicatorCard label="Sessões com travamento" level={indicators.stalledSessionsPercent.level} value={percentOrDash(indicators.stalledSessionsPercent.value)} />
+                hint={indicators.neverStartedPercent.value === null ? undefined
+                  : <DrillNumber onOpen={() => see({ trouble: 'neverStarted' })} value={indicators.neverStartedPercent.value}>{`${formatPercent(indicators.neverStartedPercent.value)} não começaram`}</DrillNumber>}
+                label="Vídeos assistidos" level={indicators.neverStartedPercent.level} value={<DrillNumber onOpen={() => see()} value={indicators.startedSessions} />} />
+              <IndicatorCard label="Sessões com travamento" level={indicators.stalledSessionsPercent.level}
+                value={<DrillNumber onOpen={() => see({ trouble: 'stalled' })} value={indicators.stalledSessionsPercent.value ?? 0}>{percentOrDash(indicators.stalledSessionsPercent.value)}</DrillNumber>} />
               <IndicatorCard label="Tempo médio para começar" level={startup.level} value={startup.value === null ? '—' : formatSeconds(startup.value)} />
               <IndicatorCard label="Tempo travado" level={indicators.stalledTimePercent.level} value={percentOrDash(indicators.stalledTimePercent.value)} />
             </div>
             <Card>
               <CardHeader><CardTitle as="h2">Travamentos por hora do dia</CardTitle></CardHeader>
-              <CardContent><HourChart hours={data.byHour} /></CardContent>
+              <CardContent><HourChart hours={data.byHour} onOpen={hour => see({ by: 'hour', of: String(hour) })} /></CardContent>
             </Card>
             <div className="grid gap-4 md:grid-cols-2">
-              <BarList items={asItems(data.byConnection, connectionLabel)} title="Por conexão" />
-              <BarList items={asItems(data.byDevice, deviceLabel)} title="Por aparelho" />
-              <BarList items={asItems(data.byQuality, qualityLabel)} title="Por qualidade" />
-              <BarList items={asItems(data.byDay, dayLabel)} title="Por Dia" />
+              <BarList items={asItems(data.byConnection, connectionLabel)} onOpen={group('connection')} title="Por conexão" />
+              <BarList items={asItems(data.byDevice, deviceLabel)} onOpen={group('device')} title="Por aparelho" />
+              <BarList items={asItems(data.byQuality, qualityLabel)} onOpen={group('quality')} title="Por qualidade" />
+              <BarList items={asItems(data.byDay, dayLabel)} onOpen={group('day')} title="Por Dia" />
               {/* how many videos needed our server, and how they went next to the ones straight from the storage */}
-              {(data.byDelivery?.length ?? 0) > 0 && <BarList items={asItems(data.byDelivery ?? [], deliveryLabel)} title="Por caminho do vídeo" />}
+              {(data.byDelivery?.length ?? 0) > 0 && <BarList items={asItems(data.byDelivery ?? [], deliveryLabel)} onOpen={group('delivery')} title="Por caminho do vídeo" />}
             </div>
             <Card>
               <CardHeader><CardTitle as="h2">Vídeos que mais travam</CardTitle></CardHeader>
               <CardContent>
-                <StallingVideos videos={data.videos} />
+                <StallingVideos onOpen={group('video')} videos={data.videos} />
               </CardContent>
             </Card>
             <Card>
@@ -150,7 +162,7 @@ export default function PlaybackQualityPage() {
                   {data.people.map(person => (
                     <li className="flex flex-wrap items-center justify-between gap-3 text-sm" key={person.participantId}>
                       <div className="grid">
-                        <strong data-no-translate>{person.displayName}</strong>
+                        <DrillText className="font-semibold text-foreground" onOpen={() => drill.open(personStep(person.participantId))} says="Ver o que fez"><span data-no-translate>{person.displayName}</span></DrillText>
                         <span className="text-muted-foreground">{person.loginIdentifier}</span>
                       </div>
                       <span className="text-muted-foreground">
@@ -162,6 +174,7 @@ export default function PlaybackQualityPage() {
                 </ul>
               </CardContent>
             </Card>
+            {drill.steps.length > 0 && <Suspense fallback={null}><QualityDrill companyId={companyId} drill={drill} filter={{ sipatId: effectiveSipat, day }} videos={data.videos} /></Suspense>}
           </>}
       </Page>
     </PageContent>

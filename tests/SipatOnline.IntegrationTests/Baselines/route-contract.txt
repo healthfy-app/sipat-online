@@ -154,6 +154,8 @@ GET /api/platform/catalog/courses/{courseId:guid}/days/limit | auth=policy:Manag
 GET /api/platform/catalog/game-subjects | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/modules | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/modules/metrics | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/platform/catalog/modules/{moduleId:guid}/people | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=moduleId:Path:Guid,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
+GET /api/platform/catalog/modules/{moduleId:guid}/trainings | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=moduleId:Path:Guid,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 GET /api/platform/catalog/plan-subjects/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/sipat-weeks | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/subjects | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -176,6 +178,7 @@ GET /api/platform/companies/{companyId:guid}/learning/certificate-logo/image | a
 GET /api/platform/companies/{companyId:guid}/learning/certificates/{certificateId:guid}/pdf | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,certificateId:Path:Guid,inline:Query:Boolean?
 GET /api/platform/companies/{companyId:guid}/learning/participants/{participantId:guid}/outcomes | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,participantId:Path:Guid
 GET /api/platform/companies/{companyId:guid}/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
+GET /api/platform/companies/{companyId:guid}/playback-quality/people | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?,by:Query:String,of:Query:String,trouble:Query:String,offset:Query:Int32?,limit:Query:Int32?,search:Query:String,sort:Query:String,descending:Query:Boolean?
 GET /api/platform/companies/{companyId:guid}/playback-quality/summary.pdf | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{tenantId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/companies/{tenantId:guid}/employees | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,unitId:Query:Guid?,unplaced:Query:Boolean?,search:Query:String,includeInactive:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?,sort:Query:String,descending:Query:Boolean?

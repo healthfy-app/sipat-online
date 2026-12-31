@@ -66,12 +66,15 @@ export interface PlatformLibraryVideo {
 export const companyVideos = '/api/admin/company-videos';
 
 /** A training a video of the library is in: a company's, on its dates, or a model of the operation, which has neither. */
-export interface TrainingWithVideo {
+export interface UsingTraining {
   id: string; title: string; sipatEventId: string | null; companyId: string | null; company: string | null; startsAt: string | null; endsAt: string | null;
 }
 /** The trainings behind "used in N" of a video, in every company. */
-export const listTrainingsWithVideo = (videoId: string, part: PartAsked): Promise<Part<TrainingWithVideo>> =>
-  readPart<Omit<TrainingWithVideo, 'id'> & { courseId: string }>(`${platformCatalog}/videos/${videoId}/trainings`, { ...part }, row => row.courseId);
+export const listTrainingsWithVideo = (videoId: string, part: PartAsked) => trainingsUsing(`videos/${videoId}`, part);
+/** The trainings behind "used N times" of a game. */
+export const listTrainingsWithGame = (gameId: string, part: PartAsked) => trainingsUsing(`modules/${gameId}`, part);
+const trainingsUsing = (what: string, part: PartAsked): Promise<Part<UsingTraining>> =>
+  readPart<Omit<UsingTraining, 'id'> & { courseId: string }>(`${platformCatalog}/${what}/trainings`, { ...part }, row => row.courseId);
 
 /** A training of the company that has one of its videos. */
 export interface CompanyVideoTraining { id: string; title: string; startsAt: string; endsAt: string }

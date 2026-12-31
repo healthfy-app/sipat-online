@@ -32,6 +32,8 @@ public sealed class CompanyFilterExceptionsTests
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/EfVideoLibraryStore.cs"] = 2,
         // the operation's game library counts every company, in one cache entry
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/GameMetrics/EfGameMetricsReads.cs"] = 1,
+        // and who they are, when it asks
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/GameMetrics/EfGamePlayers.cs"] = 1,
         // the trainings that are out, for the pages of a partner, kept to the companies they are asked for
         ["src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/Adapters/PublishedTrainings.cs"] = 1,
         // the pages of a partner read who received and finished the trainings of its companies, kept to their ids

@@ -19,6 +19,9 @@ public sealed class HelpOptions
     /// <summary>How far back the operation looks to see what is asked the most.</summary>
     public int DemandDays { get; set; } = 90;
 
+    /// <summary>The moment the demand is counted from: the same for the count and for the requests behind it.</summary>
+    public DateTimeOffset DemandSince(DateTimeOffset now) => now - TimeSpan.FromDays(DemandDays);
+
     /// <summary>How long a request is kept after its last message: a promise of the texts, not a setting (<see cref="HelpLimits.KeptDays"/>).</summary>
     public TimeSpan Kept { get; } = TimeSpan.FromDays(HelpLimits.KeptDays);
 

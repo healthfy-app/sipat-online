@@ -1,6 +1,7 @@
 import type { PlayerQualitySummary } from '@sipat/video-player';
 import { currentAntiforgeryToken, forgetAntiforgeryToken } from './antiforgery';
 import { requestJson } from './http';
+import { readPart, type Part, type PartAsked } from './query';
 
 /** The player's quality summary plus the lesson and the API playback session it belongs to. */
 export interface PlaybackQualitySummary extends PlayerQualitySummary { lessonId: string; playbackSessionId: string }
@@ -51,6 +52,18 @@ function qualityQuery(filter: QualityFilter = {}): string {
 export function getCompanyPlaybackQuality(companyId: string, filter: QualityFilter = {}): Promise<CompanyPlaybackQuality> {
   return requestJson<CompanyPlaybackQuality>(`/api/platform/companies/${encodeURIComponent(companyId)}/playback-quality${qualityQuery(filter)}`);
 }
+
+/** What the sessions behind a number of the page have in common. */
+export type QualityTrait = 'connection' | 'device' | 'quality' | 'day' | 'delivery' | 'hour' | 'video';
+/** The sessions behind a number: `of` is which one of the trait (none: the ones it is not known of), and `trouble` only the ones with it. */
+export interface QualityCut { by?: QualityTrait; of?: string | null; trouble?: 'stalled' | 'neverStarted' }
+/** Somebody behind a number of the page, and how the videos went for them. Without a name, the account is gone. */
+export interface QualityViewer {
+  id: string; person: string | null; login: string | null; unit: string | null; sessions: number; stalled: number; neverStarted: number; stalledTimePercent: number;
+}
+export const listQualityViewers = (companyId: string, filter: QualityFilter, cut: QualityCut, part: PartAsked): Promise<Part<QualityViewer>> =>
+  readPart<Omit<QualityViewer, 'id'> & { personId: string }>(`/api/platform/companies/${encodeURIComponent(companyId)}/playback-quality/people`,
+    { sipatId: filter.sipatId, day: filter.day, by: cut.by, of: cut.of, trouble: cut.trouble, ...part }, row => row.personId);
 
 export function playbackQualitySummaryUrl(companyId: string, filter: QualityFilter = {}): string {
   return `/api/platform/companies/${encodeURIComponent(companyId)}/playback-quality/summary.pdf${qualityQuery(filter)}`;

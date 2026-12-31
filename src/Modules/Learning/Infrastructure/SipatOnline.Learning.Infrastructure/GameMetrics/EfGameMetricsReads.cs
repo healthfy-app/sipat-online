@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.GameMetrics;
-using SipatOnline.Learning.Domain.Activities;
 using SipatOnline.Learning.Infrastructure.Games;
 
 namespace SipatOnline.Learning.Infrastructure.GameMetrics;
@@ -39,8 +38,7 @@ public sealed class EfGameMetricsReads(PlatformDbContext db) : IGameMetricsReads
     }
 
     public async Task<IReadOnlyList<LibraryGameMetric>> OfLibraryAsync(CancellationToken cancellationToken) =>
-        await db.LearningActivityOutcomes.AsNoTracking().AcrossCompanies()
-            .Where(item => item.Outcome == ActivityOutcomes.Completed && item.GameModuleId != null)
+        await db.LearningActivityOutcomes.AsNoTracking().AcrossCompanies().Finished()
             .GroupBy(item => item.GameModuleId!.Value)
             .Select(group => new LibraryGameMetric(
                 group.Key,

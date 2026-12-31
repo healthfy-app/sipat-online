@@ -95,6 +95,11 @@ export function getLibraryGameMetrics(): Promise<LibraryGameMetric[]> {
   return requestJson<LibraryGameMetric[]>(`${platformCatalog}/modules/metrics`);
 }
 
+/** Somebody of any company who finished a game of the library; without a name, the account is gone. */
+export interface LibraryGamePlayer { id: string; person: string | null; login: string | null; companyId: string; company: string | null; stars: number; points: number; playedAt: string }
+export const listLibraryGamePlayers = (gameId: string, part: PartAsked): Promise<Part<LibraryGamePlayer>> =>
+  readPart<Omit<LibraryGamePlayer, 'id'> & { personId: string }>(`${platformCatalog}/modules/${gameId}/people`, { ...part }, row => row.personId);
+
 /** What the company lets its participants see of the ranking. */
 export interface RankingSettings { visible: boolean; showGroups: boolean; firstNameOnly: boolean; prize: string | null }
 export function getRankingSettings(): Promise<RankingSettings> {

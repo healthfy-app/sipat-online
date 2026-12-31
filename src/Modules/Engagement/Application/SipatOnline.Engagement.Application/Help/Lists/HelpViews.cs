@@ -8,6 +8,9 @@ public static class HelpViews
     /// <summary>In the operation, what the people of the companies asked their administration.</summary>
     public const string Participants = "participants";
 
+    /// <summary>In the operation, everything that was asked lately, by the companies and by their people: what the demand of the frequent questions counts.</summary>
+    public const string Lately = "lately";
+
     /// <summary>waiting, answered or closed; anything else is every status.</summary>
     public static HelpStatus? StatusOf(string? view) => view switch
     {

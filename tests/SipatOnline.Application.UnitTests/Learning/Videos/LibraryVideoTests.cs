@@ -32,7 +32,7 @@ public sealed class LibraryVideoTests
     {
         var scene = new VideoScene();
         var video = VideoScene.Video();
-        var model = new TrainingWithVideo(Guid.NewGuid(), "Integração", null, null, null, null, null);
+        var model = new UsingTraining(Guid.NewGuid(), "Integração", null, null, null, null, null);
         scene.Library = new FakeVideoLibrary(scene.Journal, video) { Trainings = [model] };
         var asked = new TrainingsWithVideoQuery(video.Id, ListAsked.Of(null, null, null, null, null));
 

@@ -46,7 +46,7 @@ interface TimelinePaging { page: number; size: number; onPage: (page: number) =>
  * who has training in the month first. It is read the same with five companies and with a thousand, which come a page at
  * a time; a name written in the search leaves only the companies it finds in the month.
  */
-export function CompaniesTimeline({ month, today, year, periods, behind, down, onRetry, search, paging, onCompany, onMonth }: {
+export function CompaniesTimeline({ month, today, year, periods, behind, down, onRetry, search, paging, onCompany, onDay, onMonth }: {
   /** The month asked for. */
   month: string; today: string;
   /** The last year that came; null while none has. */
@@ -55,7 +55,7 @@ export function CompaniesTimeline({ month, today, year, periods, behind, down, o
   periods: CalendarPeriods | null;
   behind: boolean; down: string; onRetry: () => unknown;
   search: string; paging: TimelinePaging;
-  onCompany: (id: string) => void; onMonth: (month: string) => void;
+  onCompany: (id: string) => void; onDay: (day: string) => void; onMonth: (month: string) => void;
 }) {
   // the lines of before stay under their own days until the ones of the month asked for come
   const shown = periods ? monthOf(periods.from) : month;
@@ -81,6 +81,7 @@ export function CompaniesTimeline({ month, today, year, periods, behind, down, o
         behind={behind}
         // the count is of every company: over the ones a search left, it would say another thing
         counting={!search}
+        onDay={onDay}
         empty={nothing()}
         foot={periods && periods.total > 0 && <>
           <TimelineKey drafts={periods.companies.some(line => !line.isOut)} />

@@ -44,8 +44,8 @@ export interface CalendarYear {
   months: number[]; days: { date: string; companies: number }[];
 }
 
-/** Who is in training on a day. `onlyOpen` counts the other companies, with a training open and none held on it. */
-export interface CalendarDayDetail { day: string; companies: CalendarCompany[]; trainings: CalendarTraining[]; onlyOpen: number }
+/** Who is in training on a day. `onlyOpen` are the other companies, with a training open and none held on it. */
+export interface CalendarDayDetail { day: string; companies: CalendarCompany[]; trainings: CalendarTraining[]; onlyOpen: CalendarCompany[] }
 
 /** One company with every training it has, of any year: without its drafts when the calendar does not show them. */
 export interface CalendarCompanyDetail { company: CalendarCompany; trainings: CalendarTraining[] }

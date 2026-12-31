@@ -1,9 +1,13 @@
 import { ArrowLeft, Trophy } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import type { GameDifficulty, GameModule, GamificationGameType, LibraryGameMetric } from '@/api';
 import { Button } from '@/components/ui/button';
+import { useDrill } from '@/drill/useDrill';
 import type { gameTypeOptions } from '@/games/gamificationGames';
 import GameModulesPanel from './GameModulesPanel';
 import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
+
+const GamesDrill = lazy(() => import('./drill/GamesDrill'));
 
 /** The games of the library: the kinds of game first, then the games of one kind (or of a search). */
 export default function GamesTab({ showGameTypes, gameType, modules, typeModules, shownModules, subjectNames, metrics: gameMetrics, busy, onPickType, onBackToTypes, onClearFilters, onCreate, onDelete, onEdit, onMarkRanking, onRemake, onVersion }: {
@@ -15,6 +19,7 @@ export default function GamesTab({ showGameTypes, gameType, modules, typeModules
   onMarkRanking: (games: GameModule[], counts: boolean) => void; onVersion: (module: GameModule, level: GameDifficulty) => void;
   onRemake: (start: GameModule) => void;
 }) {
+  const drill = useDrill();
   const rankedShown = shownModules.filter(module => module.countsForRanking).length;
   return (
     showGameTypes
@@ -54,8 +59,10 @@ export default function GamesTab({ showGameTypes, gameType, modules, typeModules
           onRemake={onRemake}
           onToggleRanking={(module) => onMarkRanking([module], !module.countsForRanking)}
           onVersion={onVersion}
+          onOpen={drill.open}
           ownerLabel={(module) => module.companyName}
         />
+        {drill.steps.length > 0 && <Suspense fallback={null}><GamesDrill drill={drill} games={modules} /></Suspense>}
       </div>
   );
 }

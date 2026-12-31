@@ -21,6 +21,7 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
         var listed = Reached(list.Scope, list.Company);
         if (list.ToOperation is { } toOperation) listed = listed.Where(item => item.ToOperation == toOperation);
         if (list.Statuses is { } statuses) listed = listed.Where(item => statuses.Contains(item.Status));
+        if (list.Since is { } since) listed = listed.Where(item => item.OpenedAt >= since);
         return reading.RowsAsync(Ordered(Matching(listed, list.Subject, list.Search), list.OrderedFor), offset, list.Companies, cancellationToken);
     }
 

@@ -63,7 +63,8 @@ export const closeCompanySupport = (id: number): Promise<HelpThread> => requestJ
 export interface SupportDesk {
   counts: Record<HelpStatus | 'participants', number>; companies: { id: string; name: string }[]; items: HelpRow[]; more: boolean;
 }
-export interface SupportQuery { view: HelpStatus | 'participants'; status?: HelpStatus | ''; companyId?: string; subject?: string; q?: string; offset?: number }
+/** `lately`: what the companies and their people asked in the days the demand of the frequent questions counts. */
+export interface SupportQuery { view: HelpStatus | 'participants' | 'lately'; status?: HelpStatus | ''; companyId?: string; subject?: string; q?: string; offset?: number }
 const platformHelp = '/api/platform/help';
 export const listSupportDesk = (query: SupportQuery): Promise<SupportDesk> => requestJson<SupportDesk>(`${platformHelp}/requests${queryString({ ...query })}`);
 export const getSupportAttention = (): Promise<{ waiting: number }> => requestJson(`${platformHelp}/attention`);

@@ -57,6 +57,28 @@ describe('Platform course catalog', () => {
     confirm.mockRestore();
   });
 
+  it('opens the trainings a game is in and who played it, of every company', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listGameModules).mockResolvedValue([{ ...memoryModule, usageCount: 2 }]);
+    vi.mocked(api.getLibraryGameMetrics).mockResolvedValue([{ id: memoryModule.id, players: 1, averageStars: 3, likes: 0, dislikes: 0 }]);
+    vi.mocked(api.listTrainingsWithGame).mockResolvedValue({ items: [{ id: 'c-1', title: 'SIPAT 2026', sipatEventId: null, companyId: null, company: null, startsAt: null, endsAt: null }], totalCount: 1 });
+    vi.mocked(api.listLibraryGamePlayers).mockResolvedValue({
+      items: [{ id: 'p-1', person: 'Ana Lima', login: 'ana', companyId: 'e-1', company: 'Aurora', stars: 3, points: 90, playedAt: '2026-12-08T12:00:00Z' }], totalCount: 1,
+    });
+    render(<PlatformCoursesPage />);
+    await user.click(await screen.findByRole('tab', { name: /Jogos e perguntas/ }));
+    await user.click(screen.getByRole('button', { name: /^Jogo da memória/ }));
+
+    await user.click(screen.getByRole('button', { name: 'usado 2×' }));
+    expect(await screen.findByText('SIPAT 2026')).toBeVisible();
+    expect(screen.getByText('Modelo da operação')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^Fechar/ }));
+    await user.click(await screen.findByRole('button', { name: '1 pessoa jogou' }));
+    expect(await screen.findByRole('button', { name: /^Ana Lima/ })).toBeVisible();
+    expect(screen.getByText(/Aurora/)).toBeVisible();
+    expect(api.listLibraryGamePlayers).toHaveBeenLastCalledWith(memoryModule.id, expect.objectContaining({ sort: 'points', descending: true }));
+  });
+
   it('adds a game at the end of a título, from beside "Novo vídeo"', async () => {
     const user = userEvent.setup();
     vi.mocked(api.listGameModules).mockResolvedValue([memoryModule]);

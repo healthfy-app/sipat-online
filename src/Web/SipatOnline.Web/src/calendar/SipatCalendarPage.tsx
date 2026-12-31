@@ -144,7 +144,7 @@ export default function SipatCalendarPage() {
     }
     if (alone && !lines.listed) return <CompanyTimeline behind={seeking || lines.searching} detail={company} down={companyDown} month={month} onLeave={leave} onMonth={goToMonth} onRetry={loadCompany} today={today} />;
     return (
-      <CompaniesTimeline behind={lines.behind || seeking} down={lines.down} month={month} onCompany={id => void chooseCompany(id)} onMonth={goToMonth} onRetry={lines.load}
+      <CompaniesTimeline behind={lines.behind || seeking} down={lines.down} month={month} onCompany={id => void chooseCompany(id)} onDay={openDay} onMonth={goToMonth} onRetry={lines.load}
         paging={{ page, size, onPage: setPage, onSize: setSize }} periods={lines.periods} search={search} today={today} year={lastYear} />
     );
   };
@@ -152,7 +152,7 @@ export default function SipatCalendarPage() {
   return (
     <PageContent>
       <Page className="short:gap-3">
-        <CalendarHero behind={behind} year={lastYear}>
+        <CalendarHero behind={behind} choice={choice} onCompany={id => void chooseCompany(id, true)} year={lastYear}>
           <CalendarToolbar actions={actions} alone={alone} chosen={company?.company ?? null} demos={lastYear?.hasDemos ? choice.demos : null} drafts={choice.drafts} isCurrent={month === current} month={month} search={typed} view={ask.view} />
         </CalendarHero>
         <ErrorNote retry={load}>{down}</ErrorNote>

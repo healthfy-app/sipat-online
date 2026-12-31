@@ -44,8 +44,8 @@ const beside = (title: string) => within(screen.getByRole('heading', { name: tit
 beforeEach(() => {
   vi.mocked(api.getCalendarYear).mockImplementation(async year => (year === 2026 ? calendarYear({ '2026-12-07': 1, '2026-12-08': 2, '2026-12-09': 1 }) : calendarYear({}, { year, companies: 0, trainings: 0 })));
   vi.mocked(api.getCalendarDay).mockImplementation(async day => (day === '2026-12-08'
-    ? { day, companies: [aurora, boreal], trainings: [sipat, branch, heights], onlyOpen: 0 }
-    : { day, companies: [], trainings: [], onlyOpen: 1 }));
+    ? { day, companies: [aurora, boreal], trainings: [sipat, branch, heights], onlyOpen: [] }
+    : { day, companies: [], trainings: [], onlyOpen: [aurora] }));
   vi.mocked(api.getCalendarCompany).mockResolvedValue(alone);
   vi.mocked(api.findCalendarCompanies).mockResolvedValue({ companies: [aurora], total: 1 });
   vi.mocked(api.getSipatCalendar).mockResolvedValue(sipatCalendar([aurora, boreal], [sipat, heights]));
@@ -110,7 +110,7 @@ describe('the operation\'s calendar of trainings', () => {
     expect(day.getByText('1 empresa em treinamento')).toBeInTheDocument();
     expect(day.getByRole('button', { name: /^Boreal/ })).toBeInTheDocument();
 
-    answer({ day: '2026-12-07', companies: [aurora], trainings: [sipat], onlyOpen: 0 });
+    answer({ day: '2026-12-07', companies: [aurora], trainings: [sipat], onlyOpen: [] });
     await waitFor(() => expect(day.queryByRole('button', { name: /^Boreal/ })).not.toBeInTheDocument());
     expect(await day.findByRole('button', { name: /^Aurora/ })).toHaveTextContent('AuroraSIPAT 2026até 09/12');
   });

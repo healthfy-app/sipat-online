@@ -29,11 +29,17 @@ public static class GameMetricEndpoints
             (await players.HandleAsync(new ListGamePlayersQuery(gameId, PeopleScope.Asked(unitId, unplaced), sectorId, list.Asked()), cancellationToken))
                 .ToHttp(page => TypedResults.Ok(page)));
 
-        endpoints.MapGet("/api/platform/catalog/modules/metrics", async (
-            IUseCase<ListLibraryGameMetricsQuery, IReadOnlyList<LibraryGameMetric>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListLibraryGameMetricsQuery(), cancellationToken)).ToHttp(games => TypedResults.Ok(games)))
+        var library = endpoints.MapGroup("/api/platform/catalog/modules")
             .RequireAuthorization("ManagePlatform")
             .WithTags("Game ranking");
+
+        library.MapGet("/metrics", async (
+            IUseCase<ListLibraryGameMetricsQuery, IReadOnlyList<LibraryGameMetric>> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListLibraryGameMetricsQuery(), cancellationToken)).ToHttp(games => TypedResults.Ok(games)));
+
+        library.MapGet("/{moduleId:guid}/people", async (
+            Guid moduleId, [AsParameters] ListRequest list, IUseCase<ListLibraryGamePlayersQuery, Page<LibraryGamePlayer>> players, CancellationToken cancellationToken) =>
+            (await players.HandleAsync(new ListLibraryGamePlayersQuery(moduleId, list.Asked()), cancellationToken)).ToHttp(page => TypedResults.Ok(page)));
 
         return endpoints;
     }
