@@ -114,11 +114,16 @@ public sealed class OperationListsTests
             Mail(SiteMailKind.QuoteRequested, sent), Mail(SiteMailKind.QuoteRequested, downloaded));
         await db.SaveChangesAsync();
 
-        var listed = await new EfQuoteRequestStore(db).PageAsync(null, new PageRequest(0, 10), ReadQuoteRequestPageQuery.Newest, CancellationToken.None);
+        var store = new EfQuoteRequestStore(db);
+        var listed = await store.PageAsync(null, null, new PageRequest(0, 10), ReadQuoteRequestPageQuery.Newest, CancellationToken.None);
+        var recent = await store.PageAsync(null, givenUp.RequestedAt, new PageRequest(0, 10), ReadQuoteRequestPageQuery.Newest, CancellationToken.None);
 
         Assert.Equal(
             [(sent.Id, "email"), (waiting.Id, "email"), (givenUp.Id, "email-held"), (held.Id, "email-held"), (downloaded.Id, "pdf")],
             listed.Items.Select(quote => (quote.Id, quote.Delivery)));
+        // the list of the last days is as long as its number says
+        Assert.Equal([sent.Id, waiting.Id, givenUp.Id], recent.Items.Select(quote => quote.Id));
+        Assert.Equal(new QuoteTotals(All: 5, Recent: recent.TotalCount, People: 250), await store.TotalsAsync(null, givenUp.RequestedAt, CancellationToken.None));
 
         QuoteRequestEntity Quote(int daysAgoFromLast, string delivery) => new()
         {

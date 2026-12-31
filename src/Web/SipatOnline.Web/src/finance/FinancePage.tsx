@@ -1,6 +1,6 @@
 import { Plus, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { getFinanceReport, getPaymentAccount, type FinanceCompanyRow, type FinanceReport, type FinanceSale, type PaymentAccount } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -15,22 +15,16 @@ import { QuoteRequestsTab } from './QuoteRequestsTab';
 import { RemoveSaleDialog } from './RemoveSaleDialog';
 import { SaleDialog, type SaleTarget } from './SaleDialog';
 import { SalesTab } from './SalesTab';
+import { tabs, useFinanceView, type Tab } from './useFinanceView';
 import { getErrorMessage } from '@/lib/errorMessage';
-
-const tabs = { resumo: 'Resumo', vendas: 'Vendas', orcamentos: 'Orçamentos', recebimento: 'Recebimento' } as const;
-type Tab = keyof typeof tabs;
-const isTab = (value: string | null): value is Tab => value !== null && value in tabs;
 
 /**
  * The operation's finance, in one place: the year, every sale (paid on the site or written by hand), the quotes asked on
- * the site and the account that receives its payments. The tab is in the address, so each one can be linked to. The map
- * was a tab here and has a page of its own now: its old address goes there.
+ * the site and the account that receives its payments. The map was a tab here and has a page of its own now: its old
+ * address goes there.
  */
 export default function FinancePage() {
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('aba');
-  const tab = isTab(asked) ? asked : 'resumo';
-  const [year, setYear] = useState<number>();
+  const { asked, tab, year, openTab, openYear } = useFinanceView();
   const [report, setReport] = useState<FinanceReport | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -61,7 +55,7 @@ export default function FinancePage() {
     return () => { current = false; };
   }, [atAccount]);
 
-  const open = (next: string) => { setNotice(''); setParams(next === 'resumo' ? {} : { aba: next }, { replace: true }); };
+  const open = (next: Tab) => { setNotice(''); openTab(next); };
   /** After a sale was written, changed or taken away: the dialog closes and the numbers are read again. */
   const changed = (message: string) => { setWriting(null); setRemoving(null); setNotice(message); load(); };
   const newSale = () => setWriting({ company: null, sale: null });
@@ -79,7 +73,7 @@ export default function FinancePage() {
       <PageHeader
         actions={yearly && report && <>
           <Field htmlFor="finance-year" label="Ano">
-            <NativeSelect id="finance-year" onChange={event => setYear(Number(event.target.value))} value={report.year}>
+            <NativeSelect id="finance-year" onChange={event => openYear(Number(event.target.value))} value={report.year}>
               {report.years.map(item => <option key={item} value={item}>{item}</option>)}
             </NativeSelect>
           </Field>
@@ -95,7 +89,7 @@ export default function FinancePage() {
       </ErrorNote>}
       <DoneNote>{notice}</DoneNote>
 
-      <Tabs onValueChange={open} value={tab}>
+      <Tabs onValueChange={next => open(next as Tab)} value={tab}>
         <TabsList aria-label="Gestor financeiro">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]}</TabsTrigger>)}
         </TabsList>

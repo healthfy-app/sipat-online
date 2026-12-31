@@ -15,8 +15,10 @@ public sealed class ReadQuoteRequestPage(ICurrentActor actor, ITenantContext ten
         if (!PlatformOperation.IsAsking(actor, tenantContext)) return TenancyErrors.QuotesForbidden;
         if (!query.Page.IsValid || ReadQuoteRequestPageQuery.Newest.Or(query.Sort, query.Descending) is not { } order) return TenancyErrors.PageInvalid;
 
-        var found = await store.PageAsync(query.Search, query.Page, order, cancellationToken);
-        var totals = await store.TotalsAsync(query.Search, clock.GetUtcNow().AddDays(-RecentDays), cancellationToken);
+        // the number and the list it opens go by the same moment
+        var recent = clock.GetUtcNow().AddDays(-RecentDays);
+        var found = await store.PageAsync(query.Search, query.Recent ? recent : null, query.Page, order, cancellationToken);
+        var totals = await store.TotalsAsync(query.Search, recent, cancellationToken);
         return Result<QuoteRequestPage>.Success(new QuoteRequestPage(found, totals));
     }
 }

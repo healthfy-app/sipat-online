@@ -1,4 +1,4 @@
-import type { CompanyPlan, PriceBracket } from '@/api';
+import type { CompanyPlan, FinanceSale, PriceBracket } from '@/api';
 
 export { money, roundMoney } from '@/lib/format';
 
@@ -54,3 +54,5 @@ export type SaleStatus = 'received' | 'due' | 'late';
 export const saleStatus = (sale: { received: boolean; day: string }, today: string): SaleStatus => (sale.received ? 'received' : sale.day < today ? 'late' : 'due');
 
 export const statusNames: Record<SaleStatus, string> = { received: 'Recebido', due: 'A receber', late: 'Em atraso' };
+
+export const originNames: Record<FinanceSale['origin'], string> = { Site: 'Pelo site', Direct: 'Por fora' };

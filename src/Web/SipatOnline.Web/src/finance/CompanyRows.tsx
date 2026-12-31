@@ -8,12 +8,11 @@ import { Expand } from '@/components/ui/expand';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
 import { cascade } from '@/ui/motion';
+import { companyKey } from './companyKey';
 import { money, perPerson } from './format';
 import { SaleLines, type SaleActions } from './SaleLines';
 import { plural } from '@/lib/format';
 import { medals } from '@/lib/medals';
-
-const keyOf = (company: FinanceCompanyRow) => company.id ?? `gone:${company.name}`;
 
 /** The plan as the platform shows it everywhere: in its metal. */
 function PlanTag({ company }: { company: FinanceCompanyRow }) {
@@ -43,7 +42,7 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
     </header>
     {sold.length > 0 && <ol className={cn('m-0 grid list-none gap-2 p-0', cascade)}>
       {sold.map((company, index) => {
-        const key = keyOf(company);
+        const key = companyKey(company);
         const expanded = open === key;
         const panel = `finance-company-${index}`;
         const total = company.received + company.toReceive;
@@ -90,7 +89,7 @@ export function CompanyRows({ report, actions }: { report: FinanceReport; action
         {plural(idle.length, 'empresa', 'empresas')} sem venda em {report.year}
       </button>
       {idleShown && <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 xl:grid-cols-3">
-        {idle.map(company => <li className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card" key={keyOf(company)}>
+        {idle.map(company => <li className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card" key={companyKey(company)}>
           <CompanyAvatar name={company.name} />
           <span className="grid min-w-0 flex-1 gap-1">
             <strong className="truncate text-sm font-semibold" data-no-translate>{company.name}</strong>

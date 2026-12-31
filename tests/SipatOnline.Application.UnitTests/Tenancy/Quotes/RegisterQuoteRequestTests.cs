@@ -108,7 +108,7 @@ public sealed class RegisterQuoteRequestTests
     public async Task Only_a_cnpj_goes_in_its_place() =>
         Assert.Equal(TenancyErrors.QuoteInvalid, (await Register(Asked with { Cnpj = "premio.com.br" })).Error);
 
-    private async Task<IReadOnlyList<QuoteRequest>> KeptAsync() => (await store.PageAsync(null, new PageRequest(0, 10), ReadQuoteRequestPageQuery.Newest, CancellationToken.None)).Items;
+    private async Task<IReadOnlyList<QuoteRequest>> KeptAsync() => (await store.PageAsync(null, null, new PageRequest(0, 10), ReadQuoteRequestPageQuery.Newest, CancellationToken.None)).Items;
 
     private Task<BuildingBlocks.Domain.Result<RegisteredQuote>> Register(RegisterQuoteRequestCommand command) =>
         new RegisterQuoteRequest(store, ceiling, mails, new FakeUnitOfWork([]), TimeProvider.System).HandleAsync(command, CancellationToken.None);

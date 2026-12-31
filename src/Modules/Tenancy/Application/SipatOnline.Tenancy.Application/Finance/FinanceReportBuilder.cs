@@ -25,7 +25,7 @@ internal static class FinanceReportBuilder
         var known = companies.Select(company => company.Id).ToHashSet();
         var renewals = RenewalForecast.Of(companies, entries.ToLookup(entry => entry.CompanyId ?? Guid.Empty), today);
         var inYear = entries.Where(entry => entry.Day.Year == year).ToList();
-        var rows = Rows(companies, known, inYear);
+        var rows = Rows(companies, known, [.. entries.Where(entry => entry.Day.Year == year || !entry.Received)], year);
         var late = entries.Where(entry => !entry.Received && entry.Day < today).ToList();
         var totals = new FinanceTotals(
             Received: rows.Sum(row => row.Received),
@@ -48,18 +48,19 @@ internal static class FinanceReportBuilder
             .OrderDescending()
             .ToList();
 
-        return new FinanceReport(year, years, today, totals, months, Forecast(entries, renewals, today), rows, Prices());
+        return new FinanceReport(year, years, today, totals, months, Forecast(entries, renewals, today, year), rows, Prices());
     }
 
     /// <summary>Every company, then the sales whose company is gone under the name they carry; who brought the most comes first.</summary>
-    private static List<FinanceCompanyRow> Rows(IReadOnlyList<FinanceCompany> companies, HashSet<Guid> known, List<LedgerEntry> inYear)
+    /// <param name="shown">The sales of the year, and what is still owed of the others.</param>
+    private static List<FinanceCompanyRow> Rows(IReadOnlyList<FinanceCompany> companies, HashSet<Guid> known, List<LedgerEntry> shown, int year)
     {
-        var bySeller = inYear.ToLookup(entry => entry.CompanyId is { } id && known.Contains(id) ? id : Guid.Empty);
+        var bySeller = shown.ToLookup(entry => entry.CompanyId is { } id && known.Contains(id) ? id : Guid.Empty);
         var own = companies.Select(company =>
-            Row(company.Id, company.Name, company.Plan, company.IsActive, [.. bySeller[company.Id]]));
+            Row(company.Id, company.Name, company.Plan, company.IsActive, bySeller[company.Id], year));
         var gone = bySeller[Guid.Empty]
             .GroupBy(entry => entry.Company.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(sales => Row(null, sales.Key, null, false, [.. sales]));
+            .Select(sales => Row(null, sales.Key, null, false, sales, year));
 
         return
         [
@@ -69,8 +70,10 @@ internal static class FinanceReportBuilder
         ];
     }
 
-    private static FinanceCompanyRow Row(Guid? id, string name, CompanyPlan? plan, bool isActive, List<LedgerEntry> sales)
+    private static FinanceCompanyRow Row(Guid? id, string name, CompanyPlan? plan, bool isActive, IEnumerable<LedgerEntry> shown, int year)
     {
+        var byYear = shown.ToLookup(sale => sale.Day.Year == year);
+        var sales = byYear[true].ToList();
         var people = sales.Count == 0 ? 0 : sales.Max(sale => sale.People);
         return new FinanceCompanyRow(
             id,
@@ -81,12 +84,16 @@ internal static class FinanceReportBuilder
             sales.Where(sale => sale.Received).Sum(sale => sale.Value),
             sales.Where(sale => !sale.Received).Sum(sale => sale.Value),
             plan is { } bought ? PlanPrices.Of(bought, people)?.Value : null,
-            [
-                .. sales.OrderByDescending(sale => sale.Day)
-                    .ThenByDescending(sale => sale.At)
-                    .Select(sale => new FinanceSale(sale.Id, sale.Origin, sale.Day, sale.Value, sale.People, sale.Received, sale.Note, sale.Number)),
-            ]);
+            NewestFirst(sales),
+            NewestFirst(byYear[false]));
     }
+
+    private static List<FinanceSale> NewestFirst(IEnumerable<LedgerEntry> sales) =>
+    [
+        .. sales.OrderByDescending(sale => sale.Day)
+            .ThenByDescending(sale => sale.At)
+            .Select(sale => new FinanceSale(sale.Id, sale.Origin, sale.Day, sale.Value, sale.People, sale.Received, sale.Note, sale.Number)),
+    ];
 
     private static FinanceMonth Month(int month, List<LedgerEntry> inYear, IEnumerable<ExpectedRenewal> renewals)
     {
@@ -100,7 +107,7 @@ internal static class FinanceReportBuilder
             Sum(renewals));
     }
 
-    private static FinanceForecast Forecast(IReadOnlyList<LedgerEntry> entries, IReadOnlyList<ExpectedRenewal> renewals, DateOnly today)
+    private static FinanceForecast Forecast(IReadOnlyList<LedgerEntry> entries, IReadOnlyList<ExpectedRenewal> renewals, DateOnly today, int year)
     {
         var start = new DateOnly(today.Year, today.Month, 1);
         var end = start.AddMonths(MonthsAhead);
@@ -114,7 +121,7 @@ internal static class FinanceReportBuilder
             return new ForecastMonth(first.Year, first.Month, toReceive, Sum(renewals.Where(renewal => renewal.Day >= first && renewal.Day < next)));
         }).ToList();
 
-        return new FinanceForecast(months, [.. renewals.Where(renewal => renewal.Day < end)]);
+        return new FinanceForecast(months, [.. renewals.Where(renewal => renewal.Day < end || renewal.Day.Year == year)]);
     }
 
     private static RenewalAmount Sum(IEnumerable<ExpectedRenewal> renewals)

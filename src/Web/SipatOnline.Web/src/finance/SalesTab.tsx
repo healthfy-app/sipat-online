@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import LoadingState from '@/components/LoadingState';
 import { JoinToCompany, OrderMarks } from '@/entries/JoinToCompany';
 import { downloadSales } from './exportSheet';
-import { money, perPerson } from './format';
+import { money, originNames, perPerson } from './format';
 import { PendingLink, StatusBadge, type SaleActions } from './SaleLines';
 import { filterSales, historyStatusNames, salesHistory, sortSales, type HistoryFilter, type HistorySale, type HistoryStatus, type SaleColumn } from './salesHistory';
 import { useResetOn } from '@/lib/useResetOn';
@@ -99,7 +99,7 @@ function SaleRow({ sale, actions, onJoined }: { sale: HistorySale; actions: Pick
   return <TableRow>
     <TableCell className="whitespace-nowrap tabular-nums">
       <span className="block">{dayLabel(sale.day)}</span>
-      <span className="text-sm text-muted-foreground">{sale.origin === 'Site' ? 'Pelo site' : 'Por fora'}</span>
+      <span className="text-sm text-muted-foreground">{originNames[sale.origin]}</span>
     </TableCell>
     <TableCell>
       <span className="block font-medium" data-no-translate>{sale.company}</span>
