@@ -29,14 +29,18 @@ describe('how a training stands today', () => {
     expect([...standing.upToDate]).toEqual(['ana']);
     expect([...standing.behind].sort()).toEqual(['bia', 'caio']);
     expect([...standing.notStarted]).toEqual(['davi']);
-    expect(standing).toMatchObject({ people: 4, started: 3, completed: 0 });
+    expect([...standing.started]).toEqual(['ana', 'bia', 'caio']);
+    expect([...standing.completed]).toEqual([]);
+    expect(standing.people).toBe(4);
   });
 
-  it('says how many did each day, and which days are still closed', () => {
-    expect(standingOf(rows, TODAY).days.map(({ name, closed, people, done, started }) => ({ name, closed, people, done, started }))).toEqual([
-      { name: 'Dia 1', closed: false, people: 4, done: 2, started: 1 },
-      { name: 'Dia 2', closed: false, people: 4, done: 1, started: 1 },
-      { name: 'Dia 3', closed: true, people: 4, done: 0, started: 0 },
+  it('says who did each day, and which days are still closed', () => {
+    const days = standingOf(rows, TODAY).days.map(({ name, closed, people, done, started, notStarted }) =>
+      ({ name, closed, people, done: [...done], started: [...started], notStarted: [...notStarted] }));
+    expect(days).toEqual([
+      { name: 'Dia 1', closed: false, people: 4, done: ['ana', 'bia'], started: ['caio'], notStarted: ['davi'] },
+      { name: 'Dia 2', closed: false, people: 4, done: ['ana'], started: ['bia'], notStarted: ['caio', 'davi'] },
+      { name: 'Dia 3', closed: true, people: 4, done: [], started: [], notStarted: ['ana', 'bia', 'caio', 'davi'] },
     ]);
   });
 

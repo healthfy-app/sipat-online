@@ -6,6 +6,8 @@ import { filterByTraining, type useTrainingFilter } from '../trainings/useTraini
 import { totalWatchedMilliseconds } from './activity';
 import { byUnit, type UnitGroup } from './units/byUnit';
 import { toParticipantRows, type ParticipantRow } from './companyDashboardData';
+import { peopleGroups } from './drill/peopleGroups';
+import { paceOf } from './pace';
 import type { useCompanyOverview } from './useCompanyOverview';
 import { standingOf, type Standing } from './whereAreThey';
 
@@ -13,8 +15,8 @@ export interface DashboardData {
   overview: CompanyLearningOverview;
   rows: ParticipantRow[];
   participation: LearningParticipantProgress[];
-  /** How many people with access do not receive the training: they are in no number of the page. */
-  outside: number;
+  /** Who has access and does not receive the training: they are in no other number of the page. */
+  outside: ParticipantRow[];
 }
 
 /** Every number of the overview, worked out of what was read, for the training and the unit on screen. */
@@ -35,7 +37,7 @@ export function useDashboardNumbers(
       overview: summarizeCompanyProgress(people, participation, summaries),
       rows: toParticipantRows(summaries),
       participation,
-      outside: outside.length,
+      outside: toParticipantRows(summarizeParticipants(outside, [])),
     };
   }, [loaded, training.selectedId, profiles, place]);
   const certificatesByPerson = useMemo(() => {
@@ -52,6 +54,7 @@ export function useDashboardNumbers(
   // where each person is, who is up to date and how each day goes: one read of the rows for all of it
   const standing: Standing | null = useMemo(() => (data && !byTraining && data.participation.length > 0 ? standingOf(data.participation) : null), [data, byTraining]);
   const watched = useMemo(() => (data ? totalWatchedMilliseconds(data.participation) : 0), [data]);
+  const pace = useMemo(() => paceOf(data?.participation ?? []), [data]);
   // how each unit that receives it is doing, while the whole company is on screen; a unit put away is still where its people are
   const unitRows = useMemo(() => {
     if (!data || !profiles || !unitScope.active || place !== null) return [];
@@ -60,5 +63,8 @@ export function useDashboardNumbers(
       : (row: ParticipantRow): UnitGroup => (row.status === 'completed' ? 'ok' : row.status === 'in-progress' ? 'behind' : 'not-started');
     return byUnit(data.rows, profiles, registry?.units ?? unitScope.units, groupOf);
   }, [data, profiles, unitScope.active, place, unitScope.units, registry, standing]);
-  return { data, certificatesByPerson, byTraining, standing, watched, unitRows };
+  const groups = useMemo(() => peopleGroups({
+    rows: data?.rows ?? [], outside: data?.outside ?? [], participation: data?.participation ?? [], standing, unitRows, pace,
+  }), [data, standing, unitRows, pace]);
+  return { data, certificatesByPerson, byTraining, standing, watched, pace, unitRows, groups };
 }

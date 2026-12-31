@@ -4,21 +4,26 @@ import { pluralize } from './dashboardText';
 import type { DashboardData } from './useDashboardNumbers';
 import type { Standing } from './whereAreThey';
 
+/** A piece of the line, and the people it opens when it counts them. */
+export interface StripPart { text: string; opens?: string }
+
 /** The training on screen in one line: where it is today and whose numbers these are. */
 export function stripOf({ data, unit, standing, current, watched }: {
   data: DashboardData | null; unit: { name: string } | null; standing: Standing | null; current: object | null | undefined; watched: number;
-}): string[] {
+}): StripPart[] {
   if (!data) return [];
-  const { outside } = data;
+  const outside = data.outside.length;
   const people = data.overview.participantCount;
   const oneTraining = !!(current || standing);
   return [
-    unit?.name,
-    ...(standing ? daysToday(standing) : []),
-    oneTraining ? pluralize(people, 'pessoa recebe', 'pessoas recebem') : pluralize(people, 'pessoa recebe algum treinamento', 'pessoas recebem algum treinamento'),
-    outside > 0 ? pluralize(outside, 'com acesso não recebe', 'com acesso não recebem') : people > 0 ? 'Todos os que têm acesso recebem' : null,
-    watched > 0 ? `${formatDuration(watched)} assistidos` : null,
-  ].filter((part): part is string => !!part);
+    ...[unit?.name, ...(standing ? daysToday(standing) : [])].map(text => (text ? { text } : null)),
+    {
+      text: oneTraining ? pluralize(people, 'pessoa recebe', 'pessoas recebem') : pluralize(people, 'pessoa recebe algum treinamento', 'pessoas recebem algum treinamento'),
+      opens: people > 0 ? 'recebem' : undefined,
+    },
+    outside > 0 ? { text: pluralize(outside, 'com acesso não recebe', 'com acesso não recebem'), opens: 'nao-recebem' } : people > 0 ? { text: 'Todos os que têm acesso recebem' } : null,
+    watched > 0 ? { text: `${formatDuration(watched)} assistidos`, opens: 'tempo-assistido' } : null,
+  ].filter(part => part !== null);
 }
 
 /** Where the days of the training are today. */

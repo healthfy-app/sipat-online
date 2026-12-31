@@ -158,7 +158,7 @@ function addPaceTable(sheet: Worksheet, from: number, input: CompanyExcelReportI
   const timelineStart = row + 1;
   for (const point of timeline) {
     row++;
-    writeRow(sheet, row, [excelDay(point.date), point.count], 2, row % 2 === 0);
+    writeRow(sheet, row, [excelDay(point.date), point.people.size], 2, row % 2 === 0);
     sheet.getRow(row).getCell(2).numFmt = '[$-416]ddd, dd/mm/yyyy';
     sheet.getRow(row).getCell(2).alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
     sheet.getRow(row).getCell(3).numFmt = '#,##0';

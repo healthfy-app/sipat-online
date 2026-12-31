@@ -5,6 +5,7 @@ import { hasStarted } from './participantProgress';
 
 /** A step of the training and who is in it. Each person is in exactly one, so the steps add up to everyone who receives it. */
 export interface Step {
+  /** A word that says which step it is, for a list and for an address ("no-dia-2"). */
   key: string;
   kind: 'not-started' | 'day' | 'waiting' | 'completed';
   label: string;
@@ -22,11 +23,13 @@ export interface DayStanding {
   opensOn: string | null;
   /** Still to open. */
   closed: boolean;
+  /** How many receive it: the three groups add up to them. */
   people: number;
   /** Who finished the day. */
-  done: number;
+  done: ReadonlySet<string>;
   /** Who started it and has not finished. */
-  started: number;
+  started: ReadonlySet<string>;
+  notStarted: ReadonlySet<string>;
 }
 
 /**
@@ -41,9 +44,9 @@ export interface Standing {
   days: DayStanding[];
   people: number;
   /** Who watched something. */
-  started: number;
+  started: ReadonlySet<string>;
   /** Who finished every day. */
-  completed: number;
+  completed: ReadonlySet<string>;
   /** Who finished every day already open: they owe nothing today. The three groups add up to everyone. */
   upToDate: ReadonlySet<string>;
   /** Who started and has a day already open to finish. */
@@ -68,7 +71,12 @@ interface Track {
   day: number;
 }
 
-interface Day extends DayStanding { titles: Set<string>; at: Set<string>; waiting: Set<string> }
+interface Day extends DayStanding {
+  done: Set<string>; started: Set<string>; notStarted: Set<string>;
+  titles: Set<string>;
+  /** Who is at the day today, and who waits for it to open. */
+  at: Set<string>; waiting: Set<string>;
+}
 
 interface Person { started: boolean; own: number[] }
 
@@ -76,6 +84,10 @@ const UNFINISHED = 1;
 const TOUCHED = 2;
 // one for every call: asking for the order of two names with the locale each time was what took a second with 5.000 people
 const byTitle = new Intl.Collator('pt-BR', { numeric: true });
+
+/** Which day a row is of: tracks with the same position in a training are one day, and one with no position is a day of its own. */
+export const dayKeyOf = (row: Pick<LearningParticipantProgress, 'trackId' | 'sipatEventId' | 'dayPosition'>): string =>
+  (row.dayPosition != null ? `${row.sipatEventId ?? ''}#${row.dayPosition}` : row.trackId);
 
 /** What the rows say: each track once, and one number per row of each person. */
 function readRows(rows: readonly LearningParticipantProgress[], today: string) {
@@ -89,8 +101,7 @@ function readRows(rows: readonly LearningParticipantProgress[], today: string) {
       const numbered = row.dayPosition != null;
       const opensOn = row.opensOn ?? null;
       track = {
-        index: found.length, numbered, position: row.dayPosition ?? 1e6, title: row.trackTitle, opensOn,
-        key: numbered ? `${row.sipatEventId ?? ''}#${row.dayPosition}` : row.trackId,
+        index: found.length, key: dayKeyOf(row), numbered, position: row.dayPosition ?? 1e6, title: row.trackTitle, opensOn,
         closed: !!opensOn && opensOn > today, rank: 0, day: 0,
       };
       tracks.set(row.trackId, track);
@@ -120,7 +131,7 @@ function daysOf(found: readonly Track[]): Day[] {
       // the first track of a day says its name and when it opens
       days.push({
         key: track.key, numbered: track.numbered, name: track.numbered ? `Dia ${track.position}` : track.title, title: null, opensOn: track.opensOn,
-        closed: track.closed, people: 0, done: 0, started: 0, titles: new Set(), at: new Set(), waiting: new Set(),
+        closed: track.closed, people: 0, done: new Set(), started: new Set(), notStarted: new Set(), titles: new Set(), at: new Set(), waiting: new Set(),
       });
     }
     days[day].titles.add(track.title);
@@ -140,11 +151,11 @@ function placePeople(people: ReadonlyMap<string, Person>, found: readonly Track[
   const behind = new Set<string>();
   const upToDate = new Set<string>();
   const completed = new Set<string>();
+  const started = new Set<string>();
   // what each day holds for the person being read: whose turn it was the last time the day was seen, and what was found
   const seenBy = new Int32Array(days.length).fill(-1);
   const state = new Uint8Array(days.length);
   const mine = new Int32Array(days.length);
-  let started = 0;
   let turn = 0;
   for (const [id, person] of people) {
     // the first row left to do, and the first one already open, in the order of the days; among rows that tie, the one read first
@@ -165,10 +176,11 @@ function placePeople(people: ReadonlyMap<string, Person>, found: readonly Track[
       const day = days[mine[index]];
       const flags = state[mine[index]];
       day.people++;
-      if (!(flags & UNFINISHED)) day.done++;
-      else if (flags & TOUCHED) day.started++;
+      if (!(flags & UNFINISHED)) day.done.add(id);
+      else if (flags & TOUCHED) day.started.add(id);
+      else day.notStarted.add(id);
     }
-    if (person.started) started++;
+    if (person.started) started.add(id);
     if (!left) { completed.add(id); upToDate.add(id); }
     else if (!open) { days[left.day].waiting.add(id); upToDate.add(id); }
     else if (!person.started) notStarted.add(id);
@@ -180,19 +192,19 @@ function placePeople(people: ReadonlyMap<string, Person>, found: readonly Track[
 
 /** Who is at each step: not started, at a day open, waiting for one still closed, or done. */
 function stepsOf(days: readonly Day[], notStarted: ReadonlySet<string>, completed: ReadonlySet<string>): Step[] {
-  const steps: Step[] = [{ key: 'not-started', kind: 'not-started', label: 'Não começaram', people: notStarted }];
-  for (const day of days) {
+  const steps: Step[] = [{ key: 'nao-comecaram', kind: 'not-started', label: 'Não começaram', people: notStarted }];
+  for (const [index, day] of days.entries()) {
     const name = day.title ? `${day.name} · ${day.title}` : day.name;
     // nobody is at a day still closed, and nobody waits for one already open
-    if (!day.closed) steps.push({ key: `at:${day.key}`, kind: 'day', label: `Estão ${day.numbered ? 'no' : 'em'} ${name}`, people: day.at });
+    if (!day.closed) steps.push({ key: `no-dia-${index + 1}`, kind: 'day', label: `Estão ${day.numbered ? 'no' : 'em'} ${name}`, people: day.at });
     else if (day.waiting.size > 0) {
       steps.push({
-        key: `waiting:${day.key}`, kind: 'waiting', people: day.waiting,
+        key: `esperando-dia-${index + 1}`, kind: 'waiting', people: day.waiting,
         label: `Esperando ${day.numbered ? 'o ' : ''}${day.name} abrir, em ${dayAndMonth(day.opensOn!)}`,
       });
     }
   }
-  steps.push({ key: 'completed', kind: 'completed', label: 'Concluíram', people: completed });
+  steps.push({ key: 'concluiram', kind: 'completed', label: 'Concluíram', people: completed });
   return steps;
 }
 
@@ -215,11 +227,11 @@ export function standingOf(rows: readonly LearningParticipantProgress[], today: 
     steps,
     days: days.map(day => ({
       key: day.key, numbered: day.numbered, name: day.name, title: day.title, opensOn: day.opensOn, closed: day.closed,
-      people: day.people, done: day.done, started: day.started,
+      people: day.people, done: day.done, started: day.started, notStarted: day.notStarted,
     })),
     people: people.size,
     started,
-    completed: completed.size,
+    completed,
     upToDate,
     behind,
     notStarted,
