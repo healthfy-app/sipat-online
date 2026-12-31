@@ -2,11 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { sorted, useSort } from '@/components/ui/sort';
 import { finder } from '@/lib/search';
-import { RecordSearch } from './RecordSearch';
+import { RecordSearch, worthSearching } from './RecordSearch';
 import { RecordTable, type RecordColumn } from './RecordTable';
-
-/** With this many lines or fewer everything is in sight, and there is nothing to look for. */
-const inSight = 8;
 
 /**
  * The records behind a number, when the page already has them all: looked for, put in order and paged right here.
@@ -41,7 +38,7 @@ export function RecordList<Row extends { id: string }, Key extends string>({ lab
   const current = Math.min(page, Math.max(0, Math.ceil(found.length / size) - 1));
   return (
     <div className="grid gap-4">
-      {rows.length > inSight && <RecordSearch label={find} onChange={value => { setTyped(value); setPage(0); }} value={typed} />}
+      {worthSearching(rows.length) && <RecordSearch label={find} onChange={value => { setTyped(value); setPage(0); }} value={typed} />}
       <RecordTable columns={columns} empty={rows.length === 0 ? empty : 'Nada encontrado com essa busca.'} label={label} onOpen={onOpen}
         rows={found.slice(current * size, (current + 1) * size)} sort={sort} />
       <Pagination label={`Paginação: ${label}`} onPage={setPage} onSize={setSize} page={current} size={size} total={found.length} />

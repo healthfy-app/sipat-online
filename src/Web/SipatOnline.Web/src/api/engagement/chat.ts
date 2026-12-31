@@ -1,4 +1,4 @@
-import { adminCompany, chatCompanyId, json, manyCompanies, request, requestJson } from './http';
+import { adminCompany, chatCompanyId, json, manyCompanies, request, requestJson } from '../http';
 
 // ---------- Chat da empresa ----------
 

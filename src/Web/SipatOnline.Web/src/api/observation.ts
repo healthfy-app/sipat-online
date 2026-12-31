@@ -1,7 +1,7 @@
-import type { VideoComment, VideoCommentPage, VideoLike } from './comments';
+import type { VideoComment, VideoCommentPage, VideoLike } from './engagement/comments';
 import { requestJson } from './http';
 import type { LearningActivity, LearningExperience, LearningHome } from './learning';
-import { queryString } from './ranking';
+import { queryString } from './query';
 import type { LearningPlaybackSession } from './session';
 
 // ---------- Modo observador ----------

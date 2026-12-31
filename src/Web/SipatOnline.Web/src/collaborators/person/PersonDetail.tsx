@@ -1,6 +1,6 @@
 import { Award, Download } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
-import { certificatePdfUrl, getLearningParticipantReport, getParticipantOutcomes, type ParticipantOutcomes } from '@/api';
+import { certificatePdfUrl, getLearningParticipantReport, getParticipantOutcomes, onPartnerAddress, type ParticipantOutcomes } from '@/api';
 import { downloadCsv } from '@/collaborators/sheet/csvFile';
 import { participantReportCsv, reportFileName } from '@/collaborators/participantReports';
 import { Badge } from '@/components/ui/badge';
@@ -44,8 +44,9 @@ function Certificates({ certificates, companyId }: { certificates: ParticipantOu
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-no-translate>{certificate.eventTitle}</span>
           {certificate.isDemonstration && <Badge variant="neutral">Demonstrativo</Badge>}
           <span className="text-xs text-muted-foreground tabular-nums">Emitido em {brasiliaDay(certificate.issuedAt)}</span>
-          <a aria-label={`Ver o certificado de ${certificate.eventTitle}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-            href={certificatePdfUrl(certificate.id, true, companyId)} rel="noopener noreferrer" target="_blank">Ver PDF</a>
+          {/* a partner's address has the ZIP of every certificate, and no route to the file of one */}
+          {!onPartnerAddress() && <a aria-label={`Ver o certificado de ${certificate.eventTitle}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            href={certificatePdfUrl(certificate.id, true, companyId)} rel="noopener noreferrer" target="_blank">Ver PDF</a>}
         </li>)}
       </ul>
     </section>

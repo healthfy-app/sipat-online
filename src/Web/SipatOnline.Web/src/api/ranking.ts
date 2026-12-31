@@ -1,6 +1,7 @@
 import type { GamificationGameType } from './games';
 import { okJson, platformCatalog, requestJson, takeBoot } from './http';
 import { type Place, placeParams } from './people';
+import { queryString } from './query';
 
 // ---------- the games ranking
 
@@ -56,12 +57,6 @@ export interface CompanyRanking {
 /** The columns the list of the people of the ranking is put in order by, on the server; unasked, the order of the dispute. */
 export type RankingPeopleColumn = 'position' | 'name' | 'unit' | 'sector' | 'games' | 'stars' | 'points';
 export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number; sort?: RankingPeopleColumn; descending?: boolean }
-
-export const queryString = (query: Record<string, string | number | null | undefined>) => {
-  const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
-    .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
-  return text ? `?${text}` : '';
-};
 
 export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<CompanyRanking> {
   const { place, descending, ...rest } = query;

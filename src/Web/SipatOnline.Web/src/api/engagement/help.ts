@@ -1,5 +1,5 @@
-import { json, request, requestJson } from './http';
-import { queryString } from './ranking';
+import { json, request, requestJson } from '../http';
+import { queryString } from '../query';
 
 // ---------- No chat: ajuda (a pessoa pede à administração), suporte (a administração pede à operação) e perguntas frequentes ----------
 

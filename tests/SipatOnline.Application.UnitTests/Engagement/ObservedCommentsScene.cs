@@ -17,16 +17,14 @@ internal sealed class ObservedCommentsScene
 {
     private static readonly Guid Company = Guid.NewGuid();
     private static readonly Guid Training = Guid.NewGuid();
-    private readonly FakeRest rest;
-
     public ObservedCommentsScene(string role = PlatformRoles.PlatformOperator, bool switchedOn = true, bool published = true)
     {
         var actor = new FakeCurrentActor(role, Me.ToString("D"));
         var clock = new FixedClock(DateTimeOffset.UnixEpoch);
-        rest = new FakeRest(new CommentMember("Ana", "/foto", true, Company, Muted: false, switchedOn));
-        Access = new CommentAccess(new FakeTenantContext(Company), actor, new FakeCompanyReach(role), rest, Comments,
-            new CommentWindow(rest, new TrainingWindow(new FakeCompanyAccess(), actor, clock)));
-        Videos = new ObservedVideos(Access, rest, new FakeTrainings(published));
+        var directory = new FakeCommentDirectory(new CommentMember("Ana", "/foto", true, Company, Muted: false, switchedOn));
+        Access = new CommentAccess(new FakeTenantContext(Company), actor, new FakeCompanyReach(role), directory, Comments,
+            new CommentWindow(directory, new TrainingWindow(new FakeCompanyAccess(), actor, clock)));
+        Videos = new ObservedVideos(Access, new FakeOpenVideos(), new FakeTrainings(published));
     }
 
     public static Guid Me { get; } = Guid.NewGuid();
@@ -81,21 +79,11 @@ internal sealed class ObservedCommentsScene
         public Task UpdateAsync(CommentEntry entry, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    /// <summary>The account of who asks, and the one video open; nobody asks here whose the day is.</summary>
-    private sealed class FakeRest(CommentMember member) : ICommentDirectory, IOpenVideos
+    /// <summary>The one video open; nobody asks here whose the day is.</summary>
+    private sealed class FakeOpenVideos : IOpenVideos
     {
-        public Task<CommentMember?> MemberAsync(Guid user, Guid tenant, CancellationToken cancellationToken) => Task.FromResult<CommentMember?>(member);
-
         public Task<CommentPlace?> FindAsync(Guid trackId, Guid lessonId, CancellationToken cancellationToken) =>
             Task.FromResult((trackId, lessonId) == (Track, Lesson) ? new CommentPlace(Training, "catalog:x", "Vídeo") : null);
-
-        public Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<DateTimeOffset?> TrainingEndAsync(Guid trainingId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<bool> SwitchAsync(Guid tenant, bool off, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakeTrainings(bool published) : IPublishedTrainings

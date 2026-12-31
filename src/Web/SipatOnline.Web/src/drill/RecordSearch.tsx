@@ -1,6 +1,9 @@
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
+/** With fewer lines than this everything is in sight, and there is nothing to look for. */
+export const worthSearching = (lines: number) => lines > 8;
+
 /** The search over a list of records. */
 export function RecordSearch({ label, value, onChange }: { label: string; value: string; onChange: (typed: string) => void }) {
   return (

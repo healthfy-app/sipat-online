@@ -51,7 +51,7 @@ public sealed class VideoLikeReportView
             Attention: attention.Select(item => new VideoLikeAttention(item.Reference, Title(item.Reference), cards[item.Reference].Picture, cards[item.Reference].Frame,
                 item.Viewers, liked.GetValueOrDefault(item.Reference), item.Rate)).ToArray(),
             LatestFeedback: figures.LatestFeedback.Select(words => new VideoLikeWords(names.Person(words.PersonId), names.Company(words.CompanyId), words.Body, words.At, Title(words.Video))).ToArray(),
-            TopComments: figures.TopComments.Select(comment => new VideoLikeTopComment(names.Person(comment.AuthorId, comment.FromOperation), names.Company(comment.CompanyId),
+            TopComments: figures.TopComments.Select(comment => new VideoLikeTopComment(comment.Id, names.Person(comment.AuthorId, comment.FromOperation), names.Company(comment.CompanyId),
                 comment.Body, comment.SentAt, comment.Likes, comment.ParentId is not null, Title(comment.Video), cards[comment.Video].Picture, cards[comment.Video].Frame)).ToArray());
     }
 

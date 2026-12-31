@@ -5,11 +5,11 @@ using SipatOnline.Learning.Contracts;
 namespace SipatOnline.Engagement.Application.Comments.Likes;
 
 /// <summary>The report of the likes of the companies of a scope: the same one for the operation, a partner and a company, each with its own.</summary>
-public sealed class VideoLikeReporting(IVideoLikeFigures figures, IVideoCards videos, IVideoLikeMemory memory, CommentOptions options, TimeProvider clock)
+public sealed class VideoLikeReporting(IVideoLikeFigures figures, IVideoCards videos, IVideoLikeMemory memory, LikePeriods periods, CommentOptions options)
 {
     public Task<VideoLikeReport> ReportAsync(CompanyScope scope, int? days, CancellationToken cancellationToken)
     {
-        var period = VideoLikePeriod.Of(days, options.LikeReportLongestPeriod, options.LikeReportChartDays, Brasilia.Today(clock));
+        var period = periods.Of(days);
         return memory.KeptAsync(scope, period, token => CountAsync(scope, period, token), cancellationToken);
     }
 

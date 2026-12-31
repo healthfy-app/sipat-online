@@ -1,6 +1,6 @@
-import { json, manyCompanies, operationCatalogLinks, request, requestJson } from './http';
-import { type Place, placeParams } from './people';
-import { queryString } from './ranking';
+import { json, manyCompanies, request, requestJson } from '../http';
+import { type Place, placeParams } from '../people';
+import { queryString } from '../query';
 
 // ---------- Comentários nos vídeos ----------
 
@@ -41,44 +41,6 @@ export const saveVideoLike = (trackId: string, lessonId: string, liked: boolean)
 /** Keeps the feedback of the like: the person, the company's administrator and the operation read it. */
 export const saveVideoLikeComment = (trackId: string, lessonId: string, text: string): Promise<VideoLike> =>
   requestJson<VideoLike>(`${likeOf(trackId, lessonId)}/comment`, json('PUT', { text }));
-
-/** The view of the likes: the operation's, of any company, or the administrator's, of their own. `comments`: under the videos; `feedbacks`: of the likes (the box after liking). */
-export interface VideoLikeCompany { id: string; name: string; likes: number }
-export interface VideoLikeWords { author: string; company: string; body: string; sentAt: string; video: string | null; likes: number }
-export interface VideoLikeRow {
-  reference: string; title: string; picture: string | null; frame: string | null; provider: string; likes: number; viewers: number; rate: number;
-  comments: number; feedbacks: number; lastLikedAt: string; companies: VideoLikeCompany[];
-}
-/** Everything said about one video: every feedback of its likes and every comment under it, with its answers. */
-export interface VideoLikeThread { author: string; company: string; body: string; sentAt: string; replies: VideoLikeWords[]; likes: number }
-export interface VideoLikeConversation { feedback: VideoLikeWords[]; comments: VideoLikeThread[] }
-/** Whose likes: a company's, named by the operation; every company's, for the operation; or (null) those of the company of who is signed in. */
-export type LikesScope = string | 'all' | null;
-const likesOf = (scope: LikesScope): string => (scope ? manyCompanies('/video-likes') : '/api/admin/video-likes');
-export const getVideoLikeConversation = (reference: string, companyId: LikesScope): Promise<VideoLikeConversation> => {
-  const query = new URLSearchParams({ reference });
-  if (companyId && companyId !== 'all') query.set('companyId', companyId);
-  return requestJson<VideoLikeConversation>(`${likesOf(companyId)}/conversation?${query.toString()}`);
-};
-/** A comment (or an answer) among the most liked, with the video it is under. */
-export interface VideoLikeTopComment {
-  author: string; company: string; body: string; sentAt: string; likes: number; answer: boolean; video: string; picture: string | null; frame: string | null;
-}
-export interface VideoLikeAttention { reference: string; title: string; picture: string | null; frame: string | null; viewers: number; likes: number; rate: number }
-export interface VideoLikeReport {
-  likes: number; previousLikes: number | null; videos: number; people: number; comments: number; replies: number; commentLikes: number; feedbacks: number; rate: number;
-  days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
-  topComments: VideoLikeTopComment[];
-}
-export const getVideoLikeReport = (companyId: LikesScope, days?: number): Promise<VideoLikeReport> => {
-  const query = new URLSearchParams();
-  if (companyId && companyId !== 'all') query.set('companyId', companyId);
-  if (days) query.set('days', String(days));
-  const text = query.toString();
-  const report = requestJson<VideoLikeReport>(`${likesOf(companyId)}${text ? `?${text}` : ''}`);
-  // the company's report gives the company's own picture routes; the operation inside it reads them by the catalog's
-  return companyId ? report : report.then(operationCatalogLinks);
-};
 
 /** The comments of one company in numbers; `enabled` false: its plan has none, or they are turned off. */
 export interface CompanyComments { id: string; name: string; isActive: boolean; enabled: boolean; comments: number; questions: number; reported: number; lastAt: string | null }
