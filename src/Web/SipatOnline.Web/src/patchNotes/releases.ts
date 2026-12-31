@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.83.0', date: '31/12/2026', title: 'Modo observador: ver como o colaborador',
+    changes: [
+      { kind: 'novo', text: 'Dentro de uma empresa, a operação ganhou no menu "Ver como colaborador": os treinamentos, os dias, os vídeos, os jogos e os comentários aparecem como o colaborador vê. Dá para assistir, pular para a frente, jogar e curtir, e nada fica registrado na empresa.' },
+      { kind: 'correcao', text: 'O próximo vídeo volta a começar sozinho também para quem tocou na caixinha da curtida enquanto ela sumia da tela.' },
+      { kind: 'melhoria', text: 'No celular, o botão da faixa escura do topo, que leva de volta à plataforma ou ao painel, ficou mais fácil de tocar.' },
+    ],
+  },
+  {
     version: '1.82.4', date: '30/12/2026', title: 'Vídeo toca em celular com a hora errada',
     changes: [
       { kind: 'correcao', text: 'Em celular com a data ou a hora adiantada, o vídeo parava ao tocar em play e dizia que a sessão tinha expirado. Agora toca normalmente.' },
