@@ -8,10 +8,12 @@ import { openRow, rowName } from './openRow';
 export interface RecordColumn<Row, Key extends string = string> {
   key: Key;
   label: string;
-  /** What it puts a row by; nothing is shown as a dash and comes last. */
+  /** What it puts a row by; nothing comes last. */
   by: (row: Row) => SortValue;
   /** What it shows, when that is not the value itself. */
   show?: (row: Row) => ReactNode;
+  /** What it says of a row that has nothing there, when a dash does not say it all. */
+  missing?: string;
   /** The direction of the first click on its title. */
   first?: SortDirection;
   /** The list is never put in the order of it: its title is only a title. */
@@ -30,7 +32,7 @@ export function RecordTable<Row extends { id: string }, Key extends string>({ la
   const [known, ...rest] = columns;
   const shown = (column: RecordColumn<Row, Key>, row: Row) => {
     const value = column.by(row);
-    return value === null || value === undefined || value === '' ? <span className="text-muted-foreground">—</span> : column.show?.(row) ?? String(value);
+    return value === null || value === undefined || value === '' ? <span className="text-muted-foreground">{column.missing ?? '—'}</span> : column.show?.(row) ?? String(value);
   };
   return (
     <div className="overflow-x-auto">

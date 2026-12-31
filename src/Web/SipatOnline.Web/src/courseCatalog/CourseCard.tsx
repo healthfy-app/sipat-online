@@ -2,6 +2,7 @@ import type { PlatformCourse } from '@/api';
 import { extrasSuffix, houseVideos, pluralize } from '@/courseEditor/courseFormat';
 import { phaseLabel } from '@/sipatBuilder/sipatPhase';
 import TrainingCard from '@/trainings/card/TrainingCard';
+import { trainingBoard } from '@/trainings/trainingBoard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
 import { coursePhase, type CourseOwner } from './catalogFilters';
 import type { CourseActions } from './CoursesPanel';
@@ -35,8 +36,7 @@ export default function CourseCard({ course, owner, category, busy, actions }: {
       onPublish={owner && phase === 'created' ? () => actions.onPublish(course, owner) : undefined}
       onReactivate={owner && phase === 'cancelled' ? () => actions.onReactivate(course, owner) : undefined}
       onShare={owner?.status === 'Published' ? () => actions.onShare(course, owner) : undefined}
-      // the card opens the days: a company's training in that company, a template on the same board without dates
-      openTo={owner ? `/platform/companies/${owner.tenantId}/treinamentos/${owner.sipatEventId}` : `/platform/courses/${course.id}`}
+      openTo={trainingBoard({ courseId: course.id, companyId: owner?.tenantId, sipatEventId: owner?.sipatEventId })}
       owner={owner ? <span data-no-translate>{owner.companyName}</span> : 'Template'}
       period={owner?.startsAt && owner.endsAt ? periodLabel(owner.startsAt, owner.endsAt) : null}
       phase={phaseLabel[phase]}

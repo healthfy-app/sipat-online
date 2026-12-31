@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Learning.Application.Videos.Trainings;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Learning.Application.Videos;
@@ -18,6 +20,9 @@ public interface IVideoLibraryReads
 
     /// <summary>Videos the browser is still sending, opened at or after <paramref name="since"/>, newest first.</summary>
     Task<IReadOnlyList<PlatformCourseVideo>> ListUploadingAsync(DateTimeOffset since, CancellationToken cancellationToken);
+
+    /// <summary>The trainings that have a video, the ones <see cref="PlatformLibraryVideo.CourseCount"/> counts.</summary>
+    Task<Page<TrainingWithVideo>> TrainingsAsync(Guid videoId, ListAsked list, CancellationToken cancellationToken);
 
     /// <summary>Where a video is still used, so it is only deleted when nothing depends on it.</summary>
     Task<VideoUsage> UsageAsync(Guid videoId, CancellationToken cancellationToken);

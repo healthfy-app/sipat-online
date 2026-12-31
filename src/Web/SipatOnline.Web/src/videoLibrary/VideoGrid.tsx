@@ -14,6 +14,7 @@ export interface VideoCardActions {
   remove: (item: LibraryItem) => void;
   rename: (item: LibraryItem, title: string) => void;
   thumbnail: (item: LibraryItem, image: File | null) => void;
+  uses: (videoId: string) => void;
   associate?: (videoId: string) => void;
   captionsFor?: (item: LibraryItem) => CaptionActions;
 }
@@ -44,7 +45,7 @@ export default function VideoGrid({ sending, items, selected, playing, videoComp
       <VideoCard captions={captionsFor?.(item)} checked={selected.has(item.video.id)} item={item}
         onAssociate={associate && (() => associate(item.video.id))} onCheck={checked => actions.check(item.video.id, checked)}
         onPlay={() => actions.play(item.video.id)} onRemove={() => actions.remove(item)} onRename={title => actions.rename(item, title)}
-        onThumbnail={image => actions.thumbnail(item, image)} playing={playing === item.video.id}
+        onThumbnail={image => actions.thumbnail(item, image)} onUses={() => actions.uses(item.video.id)} playing={playing === item.video.id}
         privateTo={(videoCompanies.get(item.video.id) ?? []).map(id => companyNames.get(id) ?? 'empresa removida')}
         subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => subjectNames.get(id) ?? [])} />
     </li>)}

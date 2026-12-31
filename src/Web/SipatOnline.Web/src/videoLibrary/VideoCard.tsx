@@ -4,6 +4,7 @@ import { isExternal, isExtra, videoProvider, type PlatformCourseVideo } from '@/
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatDuration, pluralize } from '@/courseEditor/courseFormat';
 import InlineText from '@/courseEditor/InlineText';
+import { DrillText } from '@/drill/DrillNumber';
 import { cn } from '@/lib/utils';
 import type { CaptionActions } from './captionActions';
 import type { LibraryItem } from './libraryItem';
@@ -15,8 +16,8 @@ import VideoCardStage from './VideoCardStage';
  * there), its name, length and size, who it is private to, its assuntos with "Editar", and where it is used. A check
  * on the corner picks several; a picture of its own and deleting are behind "⋯".
  */
-export default function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, captions, subjects, privateTo }: {
-  item: LibraryItem; checked: boolean; playing: boolean; onCheck: (checked: boolean) => void; onPlay: () => void; onRemove: () => void;
+export default function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onUses, onAssociate, captions, subjects, privateTo }: {
+  item: LibraryItem; checked: boolean; playing: boolean; onCheck: (checked: boolean) => void; onPlay: () => void; onRemove: () => void; /** Which trainings have it. */ onUses: () => void;
   onRename: (title: string) => void; onThumbnail: (image: File | null) => void; onAssociate?: () => void;
   /** The operation's (a company's page has none). */
   captions?: CaptionActions; subjects: string[]; privateTo: string[];
@@ -50,9 +51,11 @@ export default function VideoCard({ item, checked, playing, onCheck, onPlay, onR
     </div>
 
     <footer className="flex items-center justify-between gap-2 border-t border-edge px-4 py-2.5">
-      <span className={cn('min-w-0 truncate rounded-full px-2.5 py-0.5 text-xs font-semibold', uses > 0 ? 'bg-accent text-primary' : 'bg-warning-soft text-warning')}>
-        {trainings.length === 1 ? `Usado em ${trainings[0]}` : uses > 0 ? `Usado em ${pluralize(uses, 'treinamento', 'treinamentos')}` : 'Ainda não usado em treinamentos'}
-      </span>
+      {uses > 0
+        ? <DrillText className="inline-block max-w-full min-w-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold" onOpen={onUses} says="Ver em quais treinamentos">
+          <span className="block truncate">{trainings.length === 1 ? `Usado em ${trainings[0].title}` : `Usado em ${pluralize(uses, 'treinamento', 'treinamentos')}`}</span>
+        </DrillText>
+        : <span className="min-w-0 truncate rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Ainda não usado em treinamentos</span>}
       <Button aria-label={`Excluir vídeo ${video.title}`} data-write onClick={onRemove} size="icon-sm" title="Excluir vídeo" variant="ghost"><Trash2 /></Button>
     </footer>
   </article>;

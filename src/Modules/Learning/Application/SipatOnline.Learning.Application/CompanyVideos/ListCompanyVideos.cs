@@ -15,7 +15,7 @@ public sealed class ListCompanyVideos(ITenantContext tenant, ICompanyPlans plans
         var trainings = await videos.TrainingsWithAsync(company.Value, own.Select(video => video.Id).ToHashSet(), cancellationToken);
         var room = await accounts.RoomAsync(company.Value, except: null, cancellationToken);
         return Result<CompanyVideoLibrary>.Success(new CompanyVideoLibrary(
-            own.Select(video => new CompanyVideo(video, trainings[video.Id].Distinct().ToArray())).ToArray(),
+            own.Select(video => new CompanyVideo(video, trainings[video.Id].ToArray())).ToArray(),
             own.Sum(video => video.SizeBytes),
             room.QuotaBytes,
             await accounts.HasAcceptedTermsAsync(company.Value, cancellationToken),

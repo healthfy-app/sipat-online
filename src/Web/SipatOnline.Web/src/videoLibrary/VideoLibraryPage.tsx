@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Page } from '@/components/ui/page';
+import { useDrill } from '@/drill/useDrill';
 import { useBriefly } from '@/lib/useBriefly';
 import LoadingState from '@/components/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
@@ -18,6 +19,8 @@ import { useLibraryFilters } from './useLibraryFilters';
 import { useLibraryVideos } from './useLibraryVideos';
 import { useShownVideos } from './useShownVideos';
 import { useVideoSelection } from './useVideoSelection';
+import UsesDrill from './uses/UsesDrill';
+import { usesStep } from './uses/usesStep';
 
 /** How long a success notice stays before it leaves on its own. */
 const noticeFor = 6000;
@@ -41,6 +44,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const [notice, setNotice] = useBriefly('', noticeFor);
   const queue = useUploadQueue();
   const plan = usePlan();
+  const drill = useDrill();
 
   const library = useLibraryVideos(company, setError);
   const { items, room, subjects, videoSubjects, companies, videoCompanies, load } = library;
@@ -71,11 +75,14 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     {!company && all.length > 0 && <CaptionsPanel refresh={captionsAsked} />}
 
     <LibraryShelf actions={{
-      play: setPlaying, rename: (item, title) => void rename(item, title), thumbnail: (item, image) => void changeThumbnail(item, image), captionsFor: company ? undefined : actionsFor,
+      play: setPlaying, rename: (item, title) => void rename(item, title), thumbnail: (item, image) => void changeThumbnail(item, image), uses: videoId => drill.open(usesStep(videoId)),
+      captionsFor: company ? undefined : actionsFor,
     }} busy={busy} companies={companies} company={company} filters={filters} onAssociate={setAssociating} onCaption={ids => void caption(ids)}
       playing={playing} selection={selection} sending={sending} subjects={subjects} videoCompanies={videoCompanies} videoSubjects={videoSubjects} views={views} />
 
     {company && room?.canSend && <RoomMeter quotaBytes={room.quotaBytes} usedBytes={room.usedBytes} />}
+
+    <UsesDrill company={company} drill={drill} items={all} />
 
     <LibraryDialogs addingLink={addingLink} associating={associating} company={company} library={library} onAssociated={() => selection.setSelected(new Set())}
       onNotice={setNotice} setAddingLink={setAddingLink} setAssociating={setAssociating} />
