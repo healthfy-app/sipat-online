@@ -57,11 +57,11 @@ describe('observer mode', () => {
     const { user } = enterCompany('/admin/observador');
 
     const strip = await screen.findByRole('status', { name: 'Modo de administração da empresa' });
-    expect(strip).toHaveTextContent('Modo observador · Vendo Acme como colaborador');
+    expect(strip).toHaveTextContent('Modo observador · Vendo Acme');
     expect(await screen.findByRole('link', { name: 'Ver como colaborador' })).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('link', { name: 'Começar: SIPAT 2026' })).toHaveAttribute('href', '/admin/observador/treinamentos/sipat-2026');
 
-    await user.click(within(strip).getByRole('link', { name: 'Sair do modo observador' }));
+    await user.click(within(strip).getByRole('link', { name: 'Voltar ao painel' }));
     expect(await screen.findByRole('link', { name: 'Voltar à plataforma' })).toBeVisible();
     expect(strip).toHaveTextContent('Modo operador · Administrando Acme');
   });

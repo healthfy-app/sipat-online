@@ -68,7 +68,7 @@ As mesmas leituras, por um observador que não é ninguém ali: nada é "meu", n
 - O observador tem a porta dele: lê pelas rotas novas e guarda **na memória da aba** o que ele faz, para a tela reagir. Ao sair do modo, acaba.
 - Uma trava de lint impede tela de treinamento de falar com o servidor sem passar pela porta. É o que mantém o "nada fica registrado" quando alguém mexer nessas telas depois.
 - O vídeo anda livre para a frente: quem confere não precisa assistir tudo. Chegar ao fim conclui o vídeo na visita, e aparece o que vem depois dele.
-- As páginas moram em `/admin/observador`. O menu da empresa ganha "Ver como colaborador", só para a operação, e a faixa do topo passa de "Modo operador" para "Modo observador · Vendo X como colaborador", com a saída.
+- As páginas moram em `/admin/observador`. O menu da empresa ganha "Ver como colaborador", só para a operação, e a faixa do topo passa de "Modo operador · Administrando X" para "Modo observador · Vendo X", com "Voltar ao painel".
 - O seletor de unidade some nessas páginas: os treinamentos observados são os da empresa inteira. A unidade escolhida volta ao sair.
 - Comentários: dá para ler. Escrever, denunciar e curtir comentário ficam fora.
 
