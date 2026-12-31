@@ -93,6 +93,17 @@ public sealed class TrainingWindowTests
         Assert.Equal(TrainingFreeze.None, await Window(Term, FakeCurrentActor.Operator).FreezeAsync(CancellationToken.None));
     }
 
+    /// <summary>The operation leaves nothing out of its own lists, and still knows what is out of theirs.</summary>
+    [Fact]
+    public async Task What_the_participants_no_longer_see_is_the_same_whoever_asks()
+    {
+        var participant = new FakeCurrentActor(PlatformRoles.Participant, "participant-1");
+
+        Assert.Equal(await Window(Term, participant).FreezeAsync(CancellationToken.None),
+            await Window(Term, FakeCurrentActor.Operator).ParticipantsFreezeAsync(CancellationToken.None));
+        Assert.Equal(TrainingFreeze.None, await Window(CompanyAccess.Open, FakeCurrentActor.Operator).ParticipantsFreezeAsync(CancellationToken.None));
+    }
+
     [Fact]
     public async Task Participant_is_refused_an_ended_training_from_the_brasilia_midnight_after_its_last_day()
     {

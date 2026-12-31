@@ -9,8 +9,14 @@ namespace SipatOnline.Sipats.Contracts;
 /// </summary>
 public interface ITrainingWindow
 {
-    /// <summary>What the participants' lists leave out now: the trainings that ended, when the company has a term.</summary>
+    /// <summary>What the lists of who asks leave out now: what the participants' do, and nothing for the operation.</summary>
     Task<TrainingFreeze> FreezeAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the participants' lists leave out now, whoever asks: the trainings that ended, when the company has a term. For
+    /// the operation to see what they see.
+    /// </summary>
+    Task<TrainingFreeze> ParticipantsFreezeAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Why a training that ends at <paramref name="endsAt"/> is closed now, or null: nobody changes it any more, and no

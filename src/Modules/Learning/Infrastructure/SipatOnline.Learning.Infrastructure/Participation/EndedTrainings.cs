@@ -24,6 +24,14 @@ internal static class EndedTrainings
         return lessons.Where(lesson => !ended.Contains(lesson.TrackId));
     }
 
+    public static IQueryable<LearningTrackEntity> StillRunning(
+        this IQueryable<LearningTrackEntity> days, PlatformDbContext db, TrainingFreeze freeze)
+    {
+        if (!freeze.Applies) return days;
+        var ended = Ended(db, freeze.EndedBy);
+        return days.Where(track => !ended.Contains(track.Id));
+    }
+
     /// <summary>
     /// The days whose training ends at or before <paramref name="endedBy"/>, the Brasília midnight that began today: their
     /// last day is over. The instant comes ready, so the comparison stays one the database runs.

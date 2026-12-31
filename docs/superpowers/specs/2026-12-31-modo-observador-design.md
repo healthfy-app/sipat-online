@@ -41,7 +41,7 @@ Hoje a operação entra na empresa (`/admin/*`) e vê números, mas não vê a t
 
 ### Domínio e aplicação (Learning)
 
-- `Observation/` reúne os casos de uso: a home, o dia, os jogos do dia e o vídeo. `ObservedDays` guarda a regra comum: quem pergunta é a operação dentro de uma empresa, e os dias são os dos treinamentos **publicados** da empresa que os colaboradores têm agora.
+- `Observation/` reúne os casos de uso: a home, o dia, os jogos do dia e o vídeo. `ObservedCompany` guarda a regra comum: quem pergunta é a operação dentro de uma empresa, e os dias são os dos treinamentos **publicados** da empresa que os colaboradores têm agora.
 - "Agora" é regra de quem já a tem: `ITrainingWindow` ganha `ParticipantsFreezeAsync`, o que a lista dos colaboradores deixa de fora, seja quem for que pergunte. `FreezeAsync` continua dispensando a operação e passa a usar o mesmo cálculo.
 - Um dia que ainda não abriu aparece fechado, sem os vídeos, como para o colaborador. Os jogos seguem o plano da empresa.
 - O dia observado é o mesmo `DeliveredDay`, sem o progresso de ninguém. O que a tela recebe é o mesmo `LearningExperience`.
@@ -52,13 +52,15 @@ O colaborador abre capa, foto e vídeo pelo dia dele; a operação abre os mesmo
 - `ParticipantDoor` dá os endereços de `/api/learning/*`;
 - `OperationDoor` dá os de `/api/platform/catalog/*`.
 
+Os endereços dos arquivos de um vídeo ficam num lugar só (`VideoFileAddresses`), para as duas portas.
+
 ### O vídeo sem a sessão
 
-Hoje abrir um vídeo faz duas coisas: acha os arquivos e abre a sessão que prova o que foi assistido. `IVideoMediaProvider` passa a fazer a primeira, sem gravar. O colaborador soma a sessão (`CatalogPlayback`); o observador fica só com ela. Em desenvolvimento muda só quem acha os arquivos.
+Hoje abrir um vídeo faz duas coisas: acha os arquivos e abre a sessão que prova o que foi assistido. `IVideoMediaProvider` passa a fazer a primeira, sem gravar. O colaborador soma a sessão (`ParticipantPlayback`); o observador fica só com a primeira. Em desenvolvimento muda só quem acha os arquivos.
 
 ### Curtidas e comentários (Engagement)
 
-As mesmas leituras, por um observador que não é ninguém ali: nada é "meu", nada está curtido por ele, e ele não modera. O vídeo é achado pelo treinamento publicado, sem precisar da distribuição. A leitura das curtidas sai da porta que grava.
+As mesmas leituras, por um observador que não é ninguém ali: nada é "meu", nada está curtido por ele, e ele não modera. O vídeo é achado pelo dia (`IOpenVideos`), sem precisar da distribuição, e quem diz que o treinamento está publicado é o módulo dos treinamentos (`IPublishedTrainings`). A leitura das curtidas sai da porta que grava.
 
 ### Tela
 

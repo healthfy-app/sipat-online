@@ -2761,6 +2761,7 @@ const es: Dictionary = {
   "Este dia e esta hora já passaram. Escolha outro dia ou outra hora.": "Este día y esta hora ya pasaron. Elige otro día u otra hora.",
   "Este dia mudou enquanto a página estava aberta. Atualize a página para continuar.": "Este día cambió mientras la página estaba abierta. Actualiza la página para continuar.",
   "Este dia mudou enquanto a página estava aberta. Já está atualizado: é só continuar.": "Este día cambió mientras la página estaba abierta. Ya está actualizado: solo continúa.",
+  "Este dia não está na lista dos colaboradores.": "Este día no está en la lista de los colaboradores.",
   "Este envio já foi concluído.": "Este envío ya fue completado.",
   "Este item não está esperando na fila.": "Este elemento no está esperando en la fila.",
   "Este jogo é da empresa. Duplique-o para ter uma cópia sua e alterá-la.": "Este juego es de la empresa. Duplícalo para tener una copia tuya y cambiarla.",
