@@ -6621,6 +6621,7 @@ const es: Dictionary = {
   "Ver o certificado de {} de {}": "Ver el certificado de {} de {}",
   "Ver o crachá de {}": "Ver la credencial de {}",
   "Ver o estado todo": "Ver todo el estado",
+  "Ver na empresa": "Ver en la empresa",
   "Ver o link": "Ver el enlace",
   "Ver o pedido de {}": "Ver el pedido de {}",
   "Ver o QR Code de {}": "Ver el código QR de {}",

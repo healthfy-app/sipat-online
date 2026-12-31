@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import ReactionsPage from './ReactionsPage';
@@ -16,12 +16,14 @@ const report: api.VideoLikeReport = {
   latestFeedback: [{ author: 'Ana', company: 'Aurora', body: 'Gostei', sentAt: '2026-12-12T12:00:00Z', video: 'NR-35', likes: 0 }],
 };
 
+const Address = () => { const { pathname, search } = useLocation(); return <output data-testid="address">{pathname + search}</output>; };
+
 describe("the operation's likes and comments", () => {
   it('opens on every company, narrows the likes to one, and puts first who has something waiting', async () => {
     vi.mocked(api.getVideoLikeReport).mockResolvedValue(report);
     vi.mocked(api.listCompanyComments).mockResolvedValue([company('a', 'Aurora', { comments: 9 }), company('b', 'Boreal', { comments: 2, questions: 1, reported: 1 }), company('c', 'Cedro')]);
     const user = userEvent.setup();
-    render(<MemoryRouter><ReactionsPage /></MemoryRouter>);
+    render(<MemoryRouter><ReactionsPage /><Address /></MemoryRouter>);
 
     expect((await screen.findByText(/Gostei/)).closest('li')).toHaveTextContent('Ana · Aurora');
     expect(api.getVideoLikeReport).toHaveBeenLastCalledWith('all', undefined);
@@ -34,5 +36,9 @@ describe("the operation's likes and comments", () => {
     await user.click(screen.getByRole('tab', { name: /Comentários/ }));
     const rows = within(await screen.findByRole('table', { name: 'Comentários por empresa' })).getAllByRole('row').slice(1);
     expect(rows.map(row => within(row).getByRole('link').getAttribute('href'))).toEqual(['b', 'a', 'c'].map(id => `/platform/companies/${id}/comentarios`));
+    // each number opens the company on the comments it counts; no comment opens nothing
+    expect(within(rows[2]).queryByRole('button')).toBeNull();
+    await user.click(within(rows[0]).getAllByRole('button', { name: '1' })[1]);
+    expect(screen.getByTestId('address')).toHaveTextContent('/platform/companies/b/comentarios?aba=denunciados');
   });
 });
