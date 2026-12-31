@@ -19,6 +19,10 @@ public sealed class LearningActor(ITenantContext tenantContext, ICurrentActor cu
 
     public Result<TenantId> Company() => tenantContext.Company();
 
+    /// <summary>The company the operation is in, to look at its days as the participants have them.</summary>
+    public Result<TenantId> ObservedCompany() =>
+        currentActor.IsInRole(PlatformRoles.PlatformOperator) ? Company() : LearningErrors.OperationOnly;
+
     /// <summary>The administrator who is acting, for the audit.</summary>
     public string AdministratorId => string.IsNullOrWhiteSpace(currentActor.UserId)
         ? throw new InvalidOperationException("The authenticated administrator identity is unavailable.")

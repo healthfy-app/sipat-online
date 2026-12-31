@@ -1,4 +1,4 @@
-namespace SipatOnline.Engagement.Application.Comments.Likes;
+namespace SipatOnline.Engagement.Application.Comments.Likes.CompanyReport;
 
 /// <summary>The report of the likes as the company itself reads it: nothing that compares companies.</summary>
 internal static class CompanyVideoLikes

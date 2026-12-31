@@ -29,7 +29,7 @@ public sealed record LearningTrackCard(
     // it has not opened yet, as the participant it is closed for is told
     bool IsLocked = false)
 {
-    public static LearningTrackCard Of(DeliveredDay day, IReadOnlyList<LearningLessonProgress> lessons)
+    public static LearningTrackCard Of(DeliveredDay day, IReadOnlyList<LearningLessonProgress> lessons, IDayDoor door)
     {
         // extras are listed in their place but never counted
         var counted = lessons.Where(lesson => !lesson.IsBonus).ToArray();
@@ -54,7 +54,7 @@ public sealed record LearningTrackCard(
             training?.StartsAt,
             training?.Status,
             training?.EndsAt,
-            training is { HasCover: true } ? DayAddresses.TrainingCover(day.TrackId, training.CoverUpdatedAt) : null,
+            training?.Cover is { } cover ? door.Cover(day.TrackId, cover) : null,
             day.Place.OpensOn);
     }
 }

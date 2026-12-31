@@ -12,12 +12,13 @@ import { Closed } from './Closed';
 import { administersCompany, managesCompany } from './companyAccess';
 import {
   AdministrationPage, BrandingPage, CertificatesRepositoryPage, ChatOperationPage, ChatTaste, CollaboratorsPage,
-  CommentsPage, CompanyHome, CompanyRankingPage, LearningPage, OperationRanking, PlanPage,
+  CommentsPage, CompanyHome, CompanyRankingPage, OperationRanking, PlanPage,
   PlatformCompanyEmployeesPage, PlatformCoursesPage, PlatformHomePage, PlatformSettingsPage,
   PlaybackQualityComparisonPage, PlaybackQualityPage, RankingTaste, RegistryPage, SignupDeskPage, SipatBuilderPage,
   SipatsPage, TenantLearningDashboardPage, TrainingEditorPage, VideoLibraryPage, VideoLikesPage,
 } from './lazyPages';
 import { CertificatesPage, ProfilePage } from './learnerLazyPages';
+import { trainingPages } from './trainingPages';
 
 /** The pages inside the management's portal, each behind the door of who it is for. `onTenant`: the company's look was saved. */
 export function portalPages({ tenant, session, onTenant }: {
@@ -33,7 +34,6 @@ export function portalPages({ tenant, session, onTenant }: {
   const operated = (page: ReactNode) => (tenant.tenantKey === 'platform' && session.can.operate ? page : <Closed session={session} />);
   /** A page of whoever takes the trainings. */
   const learned = (page: ReactNode) => (session.can.learn ? page : <Closed session={session} />);
-  const trainings = <LearningPage participantId={session.id} participantName={session.displayName} />;
 
   return <>
     <Route
@@ -137,22 +137,10 @@ export function portalPages({ tenant, session, onTenant }: {
       path="/admin/certificate"
       element={administered(<Navigate replace to="/admin/appearance?aba=certificado" />)}
     />
-    <Route
-      path="/learning"
-      element={learned(trainings)}
-    />
+    {trainingPages(session)}
     {/* each person's own page; the operation's accounts belong to no company and have none */}
     <Route path="/perfil" element={!session.can.operate ? <ProfilePage brandColor={tenant.primaryColor} live3d={tenant.avatar3d === true} /> : <Closed session={session} />} />
     <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
-    {/* the page of one training, by its name (or its id) */}
-    <Route
-      path="/learning/treinamentos/:trainingId"
-      element={learned(trainings)}
-    />
-    <Route
-      path="/learning/tracks/:trackId"
-      element={learned(trainings)}
-    />
     <Route path="/platform" element={operated(<PlatformHomePage />)} />
     {/* the operator's overview left the menu: the companies list already says what it said */}
     <Route path="/platform/dashboard" element={operated(<Navigate replace to="/platform" />)} />

@@ -1,7 +1,8 @@
 import { Check, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { saveVideoLikeComment, type VideoLike } from '@/api';
+import type { VideoLike } from '@/api';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { sayError } from '@/lib/errorMessage';
 import { useSending } from '@/lib/useSending';
 import { easeOut } from '@/ui/motion';
@@ -22,6 +23,7 @@ export function LikeCommentBox({ trackId, lessonId, reduced, onClose, onPublishe
   onPublished: (state: VideoLike) => void;
   onWriting?: (writing: boolean) => void;
 }) {
+  const { likes } = useLearnerDoor();
   const id = useId();
   const frame = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
@@ -33,7 +35,8 @@ export function LikeCommentBox({ trackId, lessonId, reduced, onClose, onPublishe
   const close = useRef(onClose);
   close.current = onClose;
 
-  useEffect(() => { onWriting?.(writing); }, [onWriting, writing]);
+  // gone from the screen it is not being written in, even if it was touched on its way out
+  useEffect(() => { onWriting?.(writing); return () => onWriting?.(false); }, [onWriting, writing]);
   // untouched, it leaves by itself; once the person reaches it, it waits for them
   useEffect(() => {
     if (touched || sent) return undefined;
@@ -60,7 +63,7 @@ export function LikeCommentBox({ trackId, lessonId, reduced, onClose, onPublishe
     const body = text.trim();
     if (!body || busy) return;
     await send(async () => {
-      const saved = await saveVideoLikeComment(trackId, lessonId, body);
+      const saved = await likes.saveFeedback(trackId, lessonId, body);
       setSent(true);
       setText('');
       onPublished(saved);

@@ -2,6 +2,7 @@ import { ChevronRight, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyStanding } from '@/api';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { deviceCopy } from '@/lib/deviceCopy';
 import { keptAnswer } from '@/lib/keptAnswer';
 import { Sparkle } from '@/components/ui/sparkle';
@@ -25,12 +26,14 @@ export const forgetRankingStanding = kept.forget;
  * Where the participant stands, read once for the welcome card (which shows it in one of two places, by the width of
  * the screen). Null only while the company keeps the ranking closed: someone with no points yet sees 0 and can open it.
  * It is asked for right away and given once there is something on screen to show it in (`shown`): a badge that came
- * after the trainings would push them down.
+ * after the trainings would push them down. Who only looks at the trainings has no place in it to ask for.
  */
 export function useRankingStanding(participantId?: string, shown = true): Standing | null {
+  const { isParticipant } = useLearnerDoor();
   const [standing, setStanding] = useState<Standing | null>(() => lastSeen.read(participantId));
 
   useEffect(() => {
+    if (!isParticipant) return undefined;
     let active = true;
     kept.ask(participantId).then(ranking => {
       if (!active) return;
@@ -42,7 +45,7 @@ export function useRankingStanding(participantId?: string, shown = true): Standi
       lastSeen.write(participantId, next);
     }, () => undefined);
     return () => { active = false; };
-  }, [participantId]);
+  }, [isParticipant, participantId]);
   return shown ? standing : null;
 }
 

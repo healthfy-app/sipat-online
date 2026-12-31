@@ -9,7 +9,7 @@ using SipatOnline.Learning.Domain.Progress;
 
 namespace SipatOnline.Application.UnitTests.Learning.Playback;
 
-public sealed class CatalogPlaybackTests
+public sealed class ParticipantPlaybackTests
 {
     private static readonly DateTimeOffset Now = new(2027, 3, 10, 15, 0, 0, TimeSpan.Zero);
     private static readonly Guid Person = Guid.NewGuid();
@@ -132,12 +132,12 @@ public sealed class CatalogPlaybackTests
 
     private static string Reference(Guid videoId) => LessonReference.For(videoId, VideoProvider.Sipat, null);
 
-    private static async Task<DomainError> Refused(CatalogPlayback playback, string reference) =>
+    private static async Task<DomainError> Refused(ParticipantPlayback playback, string reference) =>
         (await playback.CreateSessionAsync(reference, Person, Lesson, CancellationToken.None)).Error;
 
     private Task<Result<PlaybackSession>> Open(FakePlayableVideos videos, FakeVideoStorage storage, Guid videoId) =>
         Playback(videos, storage).CreateSessionAsync(Reference(videoId), Person, Lesson, CancellationToken.None);
 
-    private CatalogPlayback Playback(FakePlayableVideos videos, FakeVideoStorage storage) =>
-        new(videos, new PlaybackSources(storage, options), grants, options, clock);
+    private ParticipantPlayback Playback(FakePlayableVideos videos, FakeVideoStorage storage) =>
+        new(new CatalogMedia(videos, new PlaybackSources(storage, options)), grants, options, clock);
 }

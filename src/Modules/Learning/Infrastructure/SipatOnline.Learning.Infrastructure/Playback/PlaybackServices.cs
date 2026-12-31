@@ -28,9 +28,11 @@ internal static class PlaybackServices
         services.AddScoped<IPlaybackGrants, EfPlaybackGrants>();
         services.AddScoped<IRetention, PlaybackRetention>();
         services.AddScoped<PlaybackSources>();
-        services.AddScoped<CatalogPlayback>();
-        services.AddScoped<IVideoPlaybackProvider>(provider => provider.GetRequiredService<CatalogPlayback>());
-        services.AddScoped<IPlaybackEvidenceVerifier>(provider => provider.GetRequiredService<CatalogPlayback>());
+        services.AddScoped<CatalogMedia>();
+        services.AddScoped<IVideoMediaProvider>(provider => provider.GetRequiredService<CatalogMedia>());
+        services.AddScoped<ParticipantPlayback>();
+        services.AddScoped<IVideoPlaybackProvider>(provider => provider.GetRequiredService<ParticipantPlayback>());
+        services.AddScoped<IPlaybackEvidenceVerifier>(provider => provider.GetRequiredService<ParticipantPlayback>());
         services.AddSingleton<ISampleVideos, NoSampleVideos>();
         return services;
     }

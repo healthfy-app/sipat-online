@@ -13,8 +13,6 @@ namespace SipatOnline.Learning.Application.Participation;
 public sealed class GetLearningHome(LearningActor actor, IDeliveredDays delivered, ILateDays lateDays, ITrainingWindow window,
     TimeProvider timeProvider) : IUseCase<LearningHomeQuery, LearningHome>
 {
-    private const int DaysWithVideos = 100;
-
     public async Task<Result<LearningHome>> HandleAsync(LearningHomeQuery query, CancellationToken cancellationToken)
     {
         var participant = actor.Participant();
@@ -23,9 +21,7 @@ public sealed class GetLearningHome(LearningActor actor, IDeliveredDays delivere
         var (participantId, tenant) = participant.Value;
         await lateDays.GiveAsync(tenant, participantId, cancellationToken);
         var freeze = await window.FreezeAsync(cancellationToken);
-        var experiences = (await delivered.ListAsync(tenant, participantId, freeze, cancellationToken)).Select(LearningExperience.Of).ToArray();
-        var tracks = experiences.Select(experience => DayTelling.Told(experience.Track, timeProvider)).ToArray();
-        var days = experiences.Take(DaysWithVideos).Select(experience => DayTelling.Told(experience, timeProvider)).ToArray();
-        return Result<LearningHome>.Success(new LearningHome(tracks, days));
+        var days = (await delivered.ListAsync(tenant, participantId, freeze, cancellationToken)).Select(LearningExperience.Of).ToArray();
+        return Result<LearningHome>.Success(LearningHome.Of(days, timeProvider));
     }
 }

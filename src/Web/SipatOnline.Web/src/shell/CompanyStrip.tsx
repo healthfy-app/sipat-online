@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { classicButton } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-/** The way out, on the dark strip. */
-export const companyStripButton = cn(classicButton(), 'min-h-[28px] flex-none border-white/30 px-[12px] py-[2px] text-[13px] leading-[1.2] text-white hover:bg-white/12 max-[601px]:whitespace-nowrap');
+/** The way out, on the dark strip: small, and on a phone what the finger reaches goes past its edges. */
+export const companyStripButton = cn(classicButton(), 'min-h-[28px] flex-none border-white/30 px-[12px] py-[2px] text-[13px] leading-[1.2] text-white hover:bg-white/12 max-[601px]:whitespace-nowrap',
+  'relative max-[861px]:after:absolute max-[861px]:after:inset-x-0 max-[861px]:after:-inset-y-1.5');
 
 /**
  * Over a company's panel while someone from outside it is in it: who, in which company, and the way back.

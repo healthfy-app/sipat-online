@@ -1,12 +1,13 @@
 import { ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { removeVideoComment, reportVideoComment, type VideoComment } from '@/api';
+import type { VideoComment } from '@/api';
 import { hidesAtOnce, reportKinds } from '@/chat/reportKinds';
 import { boxText, itemMeta, personName } from '@/learning/box';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import { CommentAsk } from './CommentAsk';
-import { CommentHeart } from './CommentHeart';
+import { CommentHeart, CommentLikes } from './CommentHeart';
 import { CommentOptions } from './CommentOptions';
 import { mark, quiet } from './commentStyles';
 import { commentTime } from './commentText';
@@ -23,6 +24,7 @@ export function CommentEntry({ item, moderates, small = false, action, children,
   children?: ReactNode;
   onGone: () => void;
 }) {
+  const { writing } = useLearnerDoor().comments;
   const [asking, setAsking] = useState<'remove' | 'report' | null>(null);
   const { busy, error, send } = useSending(sayError);
   const [reported, setReported] = useState<'sent' | 'hidden' | null>(null);
@@ -46,28 +48,30 @@ export function CommentEntry({ item, moderates, small = false, action, children,
               <time className={itemMeta} dateTime={item.sentAt} title={brasiliaExact(item.sentAt)}>{commentTime(item.sentAt)}</time>
             </p>
           </div>
-          <CommentOptions item={item} moderates={moderates} onAsk={setAsking} reported={reported} />
+          {writing && <CommentOptions item={item} moderates={moderates} onAsk={setAsking} reported={reported} />}
         </div>
         <p className={cn('m-0 whitespace-pre-wrap wrap-anywhere', boxText)} data-no-translate>{item.body}</p>
-        {asking === 'remove' && (
+        {writing && asking === 'remove' && (
           <CommentAsk label={item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?`} note={item.replyCount > 0 ? 'As respostas somem junto.' : undefined}>
-            <button className={cn(quiet, 'border-destructive/40 text-destructive')} disabled={busy} onClick={() => void run(() => removeVideoComment(item.id), onGone)} type="button">{item.mine ? 'Apagar' : 'Remover'}</button>
+            <button className={cn(quiet, 'border-destructive/40 text-destructive')} disabled={busy} onClick={() => void run(() => writing.remove(item.id), onGone)} type="button">{item.mine ? 'Apagar' : 'Remover'}</button>
             <button className={quiet} disabled={busy} onClick={() => setAsking(null)} type="button">Cancelar</button>
           </CommentAsk>
         )}
-        {asking === 'report' && (
+        {writing && asking === 'report' && (
           <CommentAsk label="Por que você está denunciando?" note="Seu nome não é mostrado a ninguém.">
             {reportKinds.map(([kind, label]) => <button className={quiet} disabled={busy} key={kind} type="button"
-              onClick={() => void run(() => reportVideoComment(item.id, kind), () => setReported(hidesAtOnce(kind) ? 'hidden' : 'sent'))}>{label}</button>)}
+              onClick={() => void run(() => writing.report(item.id, kind), () => setReported(hidesAtOnce(kind) ? 'hidden' : 'sent'))}>{label}</button>)}
             <button className={cn(quiet, 'border-transparent text-muted-foreground')} disabled={busy} onClick={() => setAsking(null)} type="button">Cancelar</button>
           </CommentAsk>
         )}
         {reported === 'sent' && <p className="m-0 text-sm font-semibold" role="status">Denúncia enviada. A moderação vai analisar.</p>}
         {error && <p className="m-0 text-sm font-semibold text-destructive" role="alert">{error}</p>}
-        <div className="-ml-1 flex flex-wrap items-center gap-1">
-          <CommentHeart item={item} />
-          {action}
-        </div>
+        {writing
+          ? <div className="-ml-1 flex flex-wrap items-center gap-1">
+              <CommentHeart item={item} onLike={writing.like} />
+              {action}
+            </div>
+          : <CommentLikes likes={item.likes ?? 0} />}
         {children}
       </div>
     </article>

@@ -2,7 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Domain.Comments;
 
-namespace SipatOnline.Engagement.Application.Comments.Likes;
+namespace SipatOnline.Engagement.Application.Comments.Likes.CompanyReport;
 
 /// <summary>The administrator reads what the people of their own company said about one video.</summary>
 public sealed class GetCompanyVideoLikeConversation(CommentAccess access, IVideoLikeFigures figures) : IUseCase<CompanyVideoLikeConversationQuery, VideoLikeConversation>

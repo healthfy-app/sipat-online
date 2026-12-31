@@ -13,6 +13,7 @@ using SipatOnline.Learning.Endpoints.Draws;
 using SipatOnline.Learning.Endpoints.GameMetrics;
 using SipatOnline.Learning.Endpoints.Games;
 using SipatOnline.Learning.Endpoints.Lessons;
+using SipatOnline.Learning.Endpoints.Observation;
 using SipatOnline.Learning.Endpoints.Participation;
 using SipatOnline.Learning.Endpoints.PlanSubjects;
 using SipatOnline.Learning.Endpoints.Programs;
@@ -57,6 +58,7 @@ public static class LearningEndpoints
         .MapCoverEndpoints()
         .MapActivityEndpoints()
         .MapLessonMediaEndpoints()
+        .MapObservationEndpoints()
         .MapLearningReportEndpoints()
         .MapParticipantOutcomeEndpoints()
         .MapPlaybackQualityEndpoints()

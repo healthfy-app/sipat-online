@@ -13,6 +13,7 @@ using SipatOnline.Identity.Domain.Registry;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Signup.Roster;
 using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Certificates;
 using SipatOnline.Learning.Domain.Draws;
@@ -94,6 +95,7 @@ public sealed partial class LimitsOnBothSidesTests
         ["dayTitle"] = ProgramLimits.MaximumDayTitleLength,
         ["dayVideos"] = ProgramLimits.MaximumVideosPerDay,
         ["dayGames"] = ProgramLimits.MaximumGamesPerDay,
+        ["completionPercent"] = new LearningProgressOptions().CompletionThresholdPercent,
         ["certificateCoverBytes"] = CertificatePictureLimits.MaximumCoverBytes,
         ["certificatePictureBytes"] = CertificatePictureLimits.MaximumSmallPictureBytes,
 

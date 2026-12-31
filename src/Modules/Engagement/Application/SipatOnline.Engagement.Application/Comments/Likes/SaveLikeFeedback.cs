@@ -8,7 +8,7 @@ namespace SipatOnline.Engagement.Application.Comments.Likes;
 /// The few words of a like: why the person liked the video. Only who liked it writes them, and they do not join the
 /// comments under the video: they are read, with the person's name, by who administers the company and by the operation.
 /// </summary>
-public sealed class SaveLikeFeedback(VideoLikePlace places, IVideoLikeStore likes, TimeProvider clock) : IUseCase<LikeFeedbackCommand, VideoLike>
+public sealed class SaveLikeFeedback(VideoLikePlace places, IVideoLikeStore likes, IVideoLikeQueries queries, TimeProvider clock) : IUseCase<LikeFeedbackCommand, VideoLike>
 {
     public async Task<Result<VideoLike>> HandleAsync(LikeFeedbackCommand command, CancellationToken cancellationToken)
     {
@@ -19,6 +19,6 @@ public sealed class SaveLikeFeedback(VideoLikePlace places, IVideoLikeStore like
         if (!body.IsSuccess) return Result<VideoLike>.Failure(body.Error);
         if (CommentWords.Refusal(body.Value, CommentErrors.UnsafeFeedback) is { } refusal) return Result<VideoLike>.Failure(refusal);
         if (!await likes.FeedbackAsync(viewer, place, body.Value, clock.GetUtcNow(), cancellationToken)) return Result<VideoLike>.Failure(CommentErrors.LikeFirst);
-        return Result<VideoLike>.Success(await likes.StateAsync(viewer, place, cancellationToken));
+        return Result<VideoLike>.Success(await queries.StateAsync(viewer, place, cancellationToken));
     }
 }

@@ -3,8 +3,9 @@ import { trainingEnded, trainingStarted } from '@/access/dates';
 import { orderTrainings, type TrainingTiming } from '@/trainings/defaultTraining';
 import { partWord } from '@/trainings/partWord';
 import { dayLabel, periodLabel, runtime } from '@/trainings/trainingFormat';
+import type { LearnerPaths } from './door/learnerPaths';
 import {
-  createTrackSlug, getOverallProgress, getRemainingCourseMinutes, getResumeLesson, getTrackPath, getTrackProgress,
+  createTrackSlug, getOverallProgress, getRemainingCourseMinutes, getResumeLesson, getTrackProgress,
   groupTracksByDay, houseLessons, isClosed, opensLine, sortTracksByProgram,
 } from './learningHelpers';
 
@@ -138,17 +139,8 @@ export function groupTrainings(tracks: readonly LearningTrackCard[], now: Date =
   return orderTrainings(trainings, now).sort((a, b) => rank[a.state] - rank[b.state]);
 }
 
-type Named = Pick<Training, 'id' | 'title'>;
-
-/** The page of a training, by its name; two with the same name (or a name without letters) go by their id. */
-export function getTrainingPath(training: Named, trainings: readonly Named[]): string {
-  const slug = createTrackSlug(training.title);
-  const shared = trainings.some(other => other.id !== training.id && createTrackSlug(other.title) === slug);
-  return `/learning/treinamentos/${slug && !shared ? slug : training.id}`;
-}
-
 /** The training an address names: by its id (a link keeps working when the name changes) or by its name, when only one has it. */
-export function findTraining<T extends Named>(value: string, trainings: readonly T[]): T | undefined {
+export function findTraining<T extends Pick<Training, 'id' | 'title'>>(value: string, trainings: readonly T[]): T | undefined {
   const named = trainings.filter(training => createTrackSlug(training.title) === value);
   return trainings.find(training => training.id === value) ?? (named.length === 1 ? named[0] : undefined);
 }
@@ -160,18 +152,22 @@ export const playOnArrival = { play: true };
  * The way to the video the training's ball plays: the one to watch now, or the first one once all is watched. Null when
  * the person waits for a day to open.
  */
-export function getPlayPath(training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>): string | null {
-  const resume = getResumePoint(training, tracks, experiences);
+export function getPlayPath(
+  training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>, paths: LearnerPaths,
+): string | null {
+  const resume = getResumePoint(training, tracks, experiences, paths);
   if (resume) return resume.path;
   const open = training.tracks.filter(item => !isClosed(item));
   const track = training.waiting ? undefined : open.find(item => getTrackProgress(item) < 100) ?? open[0];
   if (!track) return null;
   const first = experiences[track.id] && houseLessons(experiences[track.id].lessons)[0];
-  return `${getTrackPath(track, tracks)}${first ? `?lesson=${encodeURIComponent(first.id)}` : ''}`;
+  return `${paths.day(track, tracks)}${first ? `?lesson=${encodeURIComponent(first.id)}` : ''}`;
 }
 
 /** Where the person stopped in a training: the video, how much is left of its day, and the way straight to it. */
-export function getResumePoint(training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>) {
+export function getResumePoint(
+  training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>, paths: LearnerPaths,
+) {
   const open = training.tracks.filter(item => !isClosed(item));
   const track = open.find(item => getTrackProgress(item) > 0 && getTrackProgress(item) < 100)
     ?? open.find(item => getTrackProgress(item) < 100);
@@ -181,6 +177,6 @@ export function getResumePoint(training: Training, tracks: LearningTrackCard[], 
   return {
     track, lesson,
     minutesLeft: getRemainingCourseMinutes(lessons, lesson),
-    path: `${getTrackPath(track, tracks)}?lesson=${encodeURIComponent(lesson.id)}`,
+    path: `${paths.day(track, tracks)}?lesson=${encodeURIComponent(lesson.id)}`,
   };
 }

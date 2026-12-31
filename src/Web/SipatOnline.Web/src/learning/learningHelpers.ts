@@ -58,14 +58,6 @@ export function opensLine(track: LearningTrackCard, word: string, now: Date = ne
   return `${name} abre ${opensWhen(track.opensOn ?? '', now)}`;
 }
 
-export function getTrackPath(track: LearningTrackCard, tracks: LearningTrackCard[]): string {
-  const slug = createTrackSlug(track.title);
-  const duplicateTitle = tracks.some(
-    (candidate) => candidate.id !== track.id && createTrackSlug(candidate.title) === slug,
-  );
-  return `/learning/tracks/${duplicateTitle ? track.id : slug}`;
-}
-
 export function getTrackProgress(track: LearningTrackCard): number {
   if (track.lessonCount <= 0) {
     return 0;

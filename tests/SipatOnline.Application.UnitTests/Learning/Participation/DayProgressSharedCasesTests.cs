@@ -15,7 +15,7 @@ public sealed class DayProgressSharedCasesTests
     {
         var expected = Cases[name];
 
-        var card = LearningTrackCard.Of(ParticipationScene.Day(), [.. expected.Lessons.Select(lesson => lesson.AsKept())]);
+        var card = LearningTrackCard.Of(ParticipationScene.Day(), [.. expected.Lessons.Select(lesson => lesson.AsKept())], ParticipantDoor.Instance);
 
         Assert.Equal((expected.CompletedLessonCount, expected.ProgressPercentage), (card.CompletedLessonCount, card.ProgressPercentage));
     }

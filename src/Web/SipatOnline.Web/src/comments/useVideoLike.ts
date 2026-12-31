@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { getVideoLike, saveVideoLike, type VideoLike } from '@/api';
+import type { VideoLike } from '@/api';
+import { useLearnerDoor } from '@/learning/door/useLearnerDoor';
 import { sayError } from '@/lib/errorMessage';
 
 /** The participant's like on one video: what the server says, the tap answered at once, and what the tap opens. */
 export function useVideoLike(trackId: string, lessonId: string) {
+  const { likes } = useLearnerDoor();
   const [state, setState] = useState<VideoLike | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -13,9 +15,9 @@ export function useVideoLike(trackId: string, lessonId: string) {
 
   useEffect(() => {
     let current = true;
-    getVideoLike(trackId, lessonId).then(loaded => { if (current) setState(loaded); }, () => undefined);
+    likes.of(trackId, lessonId).then(loaded => { if (current) setState(loaded); }, () => undefined);
     return () => { current = false; };
-  }, [trackId, lessonId]);
+  }, [likes, trackId, lessonId]);
 
   const toggle = async () => {
     if (busy || !state) return;
@@ -29,7 +31,7 @@ export function useVideoLike(trackId: string, lessonId: string) {
     setAsking(liked && !state.comment);
     setBusy(true);
     try {
-      setState(await saveVideoLike(trackId, lessonId, liked));
+      setState(await likes.save(trackId, lessonId, liked));
     } catch (failure) {
       setState(before);
       setAsking(false);

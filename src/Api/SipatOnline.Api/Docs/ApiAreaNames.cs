@@ -46,6 +46,7 @@ internal static class ApiAreaNames
         ["Learning activities"] = "Atividades do dia",
         ["Learning reports"] = "Participação",
         ["Observability"] = "Erros e desempenho",
+        ["Observation"] = "Modo observador",
         ["Partner panel"] = "Painel",
         ["Partners"] = "Parceiros",
         ["Plan subjects"] = "Assuntos de cada plano",

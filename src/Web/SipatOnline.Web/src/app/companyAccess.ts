@@ -17,6 +17,11 @@ export function managesCompany(session: IdentitySession): boolean {
   return session.can.manage && isInside(session);
 }
 
+/** The operation inside a company: it sees the trainings there as the company's people do. */
+export function observesCompany(session: IdentitySession): boolean {
+  return session.can.operate && managesCompany(session);
+}
+
 /** Only takes the trainings: administrates nothing, and is not of the operation. */
 export function learnsOnly(session: IdentitySession): boolean {
   return session.can.learn && !managesCompany(session) && !session.can.operate;

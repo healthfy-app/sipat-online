@@ -1,6 +1,6 @@
 import type { LearningTrackCard } from '@/api';
 import { ExternalVideoLink, type PlayerEvent } from '@sipat/video-player';
-import { getTrackPath } from '../learningHelpers';
+import { useLearnerDoor } from '../door/useLearnerDoor';
 import { DayPlayer } from './DayPlayer';
 import { DaySaveNotice, UnsavedExitDialog } from './DayNotices';
 import { DayAbout, DayControls } from './DayParts';
@@ -17,6 +17,7 @@ export function DayStageColumn({ day, view, assignedTracks, onEvent }: {
   assignedTracks: LearningTrackCard[];
   onEvent: (event: PlayerEvent) => void | Promise<boolean>;
 }) {
+  const { paths } = useLearnerDoor();
   const { load, countdown, saves, guard, goForward, playerRef, videoRef } = day;
   const { selectedLesson } = load;
   const { previousLesson, standing, steps, place, nextDay, opening, playlistGames } = view;
@@ -53,7 +54,7 @@ export function DayStageColumn({ day, view, assignedTracks, onEvent }: {
           closed={opening}
           lesson={selectedLesson}
           onBack={() => { if (previousLesson) void guard.selectLesson(previousLesson); }}
-          onForward={() => { if (place.next) forward(); else if (nextDay) guard.leaveTo(getTrackPath(nextDay, assignedTracks), nextDay.id); }}
+          onForward={() => { if (place.next) forward(); else if (nextDay) guard.leaveTo(paths.day(nextDay, assignedTracks), nextDay.id); }}
         />
       )}
 

@@ -1,5 +1,5 @@
 import {
-  ArrowUpCircle, BookOpen, Clapperboard, GraduationCap, Heart, LayoutDashboard, MessageSquareText, MessagesSquare, Palette,
+  ArrowUpCircle, BookOpen, Clapperboard, Eye, GraduationCap, Heart, LayoutDashboard, MessageSquareText, MessagesSquare, Palette,
   ShieldCheck, Trophy, UserPlus, Users,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { CommentsBadge } from '@/comments/desk/CommentsBadge';
 import { insideCompanyAddress } from '@/companies/insideCompanyAddress';
 import { planOptions, planRank, topPlan } from '@/plans/planCatalog';
 import { DrawLink } from '@/app/operationPages';
+import { observerRoot } from '@/observer/observerPaths';
 import { metalButton } from '@/plans/metal';
 import { isLocked, type PlanLock } from '@/plans/offers';
 import { PromoteButton } from '@/promote/PromoteDialog';
@@ -41,6 +42,8 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
     <SideGroup>CONTEÚDO</SideGroup>
     <SideLink icon={BookOpen} to="/admin/treinamentos">Conteúdos</SideLink>
     {administers && <SideLink icon={Clapperboard} to="/admin/videos" trail={planTag('videos')}>Vídeos da empresa</SideLink>}
+    {/* the trainings as the company's people see them, with nothing kept of what is done there */}
+    {operation && <SideLink icon={Eye} to={observerRoot}>Ver como colaborador</SideLink>}
 
     <SideGroup>PESSOAS</SideGroup>
     <SideLink icon={Users} to="/admin/learning">Colaboradores</SideLink>
