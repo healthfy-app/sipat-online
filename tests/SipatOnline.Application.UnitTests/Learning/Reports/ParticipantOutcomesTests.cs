@@ -25,6 +25,13 @@ public sealed class ParticipantOutcomesTests
     }
 
     [Fact]
+    public void The_numbers_are_of_the_games_listed()
+    {
+        Assert.Equal(2, FakeOutcomeReads.Outcomes.CompletedActivities);
+        Assert.Equal(1, FakeOutcomeReads.Outcomes.SkippedActivities);
+    }
+
+    [Fact]
     public async Task Outside_a_company_the_panel_is_refused()
     {
         var reach = new FakeReach(People);

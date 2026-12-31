@@ -1,5 +1,7 @@
 import { Search, UserPlus } from 'lucide-react';
 import type { PlatformCompanyOverview } from '@/api';
+import { personKind, personStep } from '@/collaborators/person/personStep';
+import { personView } from '@/collaborators/person/personView';
 import UnplacedNotice from '@/collaborators/UnplacedNotice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +9,8 @@ import { ErrorNote } from '@/components/ui/note';
 import { EmptyState } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import LoadingState from '@/components/LoadingState';
+import { DrillPanel } from '@/drill/DrillPanel';
+import { useDrill } from '@/drill/useDrill';
 import { unplacedName, useUnitScope } from '@/trainings/audience/unitScope';
 import CompanyEmployeesTable from './CompanyEmployeesTable';
 import CompanySelectionBar from './CompanySelectionBar';
@@ -26,6 +30,7 @@ type Props = {
 export default function CompanyCollaborators({ companyId, overview, onCompanyChanged, list, tasks }: Props) {
   const { unit, unplaced, units } = useUnitScope();
   const { page, size, setSize, sort, searchInput, setSearchInput, search, includeInactive, setIncludeInactive, offset, setOffset, isLoading, error, selected, setSelected } = list;
+  const drill = useDrill();
   const participantCount = page?.totalCount ?? overview?.employeeCount ?? 0;
   // whose number it is, when it is not the whole company's
   const placeName = unplaced ? unplacedName : unit?.name;
@@ -72,13 +77,13 @@ export default function CompanyCollaborators({ companyId, overview, onCompanyCha
       ) : page && page.items.length > 0 ? (
         <>
           <CompanyEmployeesTable
-            companyId={companyId}
             employees={page.items}
             hasUnits={units.length > 0}
             onDelegate={tasks.setDelegating}
             onDelete={(employee) => tasks.setAccountAction({ kind: 'delete', people: [employee] })}
             onPromote={(employee) => tasks.setAccountAction({ kind: 'promote', people: [employee] })}
             onSelected={setSelected}
+            onView={id => drill.open(personStep(id))}
             selected={selected}
             sort={sort}
           />
@@ -87,6 +92,7 @@ export default function CompanyCollaborators({ companyId, overview, onCompanyCha
       ) : (
         <EmptyState title={search ? 'Nenhum colaborador encontrado. Tente outro nome ou login.' : 'Nenhum colaborador para exibir.'} />
       )}
+      <DrillPanel drill={drill} views={{ [personKind]: id => personView(id, { known: page?.items.find(employee => employee.id === id), companyId }) }} />
     </section>
   );
 }
