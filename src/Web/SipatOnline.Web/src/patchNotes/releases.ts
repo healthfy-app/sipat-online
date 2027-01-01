@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.84.0', date: '01/01/2027', title: 'Os números abrem quem está neles',
+    changes: [
+      { kind: 'novo', text: 'Clique em um número e um painel ao lado mostra quem ou o que está nele, com busca, ordem por coluna e 100 por página. Do número se chega à pessoa e, dela, a cada dia, vídeo, jogo e certificado. Voltar desfaz um passo de cada vez, e a página fica onde estava.' },
+      { kind: 'novo', text: 'Na empresa: Visão geral, Colaboradores, Cadastros, Autocadastro, Curtidas e comentários, Ranking, Jogos, Sorteio, Certificados, vídeos e quem recebe um treinamento.' },
+      { kind: 'novo', text: 'Na operação: Empresas, Pendentes, Gestor financeiro, Parceiros, Calendário, Conteúdos, perguntas frequentes do chat e Monitor de Desempenho. O gestor parceiro abre as empresas, as pessoas e quem concluiu.' },
+      { kind: 'melhoria', text: 'Na Visão geral, clicar em "Pendentes" ou em uma etapa agora abre o painel, em vez de filtrar a tabela do fim da página.' },
+      { kind: 'correcao', text: 'O sorteio só entre quem está sem unidade não põe mais na urna a empresa inteira.' },
+      { kind: 'correcao', text: 'O aviso de vendas em atraso do Gestor financeiro conta também as de outros anos.' },
+    ],
+  },
+  {
     version: '1.83.0', date: '31/12/2026', title: 'Modo observador: ver como o colaborador',
     changes: [
       { kind: 'novo', text: 'Dentro de uma empresa, a operação ganhou no menu "Ver como colaborador": os treinamentos, os dias, os vídeos, os jogos e os comentários aparecem como o colaborador vê. Dá para assistir, pular para a frente, jogar e curtir, e nada fica registrado na empresa.' },

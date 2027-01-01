@@ -6390,6 +6390,7 @@ const es: Dictionary = {
   "Transporte e armazéns": "Transporte y almacenes",
   "Transporte terrestre": "Transporte terrestre",
   "Travamentos por hora do dia": "Trabas por hora del día",
+  "Travaram": "Se trabaron",
   "Travou? Peça uma dica.": "¿Te trabaste? Pide una pista.",
   "Treinamento": "Capacitación",
   "Treinamento aberto": "Capacitación abierta",

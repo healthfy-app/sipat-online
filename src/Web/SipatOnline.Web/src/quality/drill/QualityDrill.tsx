@@ -15,7 +15,7 @@ type Column = 'name' | 'unit' | 'sessions' | 'stalled' | 'neverStarted' | 'stall
 
 const columns: readonly RecordColumn<QualityViewer, Column>[] = [
   whoColumn(), unitColumn,
-  countColumn('sessions', 'Sessões', viewer => viewer.sessions), countColumn('stalled', 'Com travamento', viewer => viewer.stalled),
+  countColumn('sessions', 'Sessões', viewer => viewer.sessions), countColumn('stalled', 'Travaram', viewer => viewer.stalled),
   { ...countColumn<QualityViewer, 'neverStarted'>('neverStarted', 'Não começaram', viewer => viewer.neverStarted), className: 'text-right tabular-nums max-sm:hidden' },
   { key: 'stalledTime', label: 'Tempo travado', by: viewer => viewer.stalledTimePercent, show: viewer => formatPercent(viewer.stalledTimePercent), first: 'descending', className: 'text-right tabular-nums max-sm:hidden' },
 ];

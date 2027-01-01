@@ -18,6 +18,9 @@ O levantamento achou perto de 90 números em umas 25 telas. Menos de um terço r
 4. **Quem vê a lista é quem já via o número.** Nada novo é exposto a ninguém: coordenador só alcança as unidades dele, parceiro só lê, e o nome de quem denuncia não aparece em lugar nenhum.
 5. **Zero não abre.** Um número sem registro atrás (estimativa do IBGE, contador de tentativas) também não.
 
+6. **Quando outra página já é aquela lista, o número leva a ela**, na aba e no filtro certos: comentários de uma empresa, pessoas de um parceiro, treinamentos de uma categoria.
+7. **Painel aberto de uma escolha que só existe na tela** (o treinamento e o dia da Qualidade, um sorteio ainda não feito) não vai para o endereço: recarregar perderia a escolha e mostraria outra conta. Para esses há o `useHeldDrill`.
+
 ## Caminhos considerados
 
 **A. Painel ao lado, com o caminho no endereço (escolhido).** Cada passo é uma entrada do histórico: o Voltar do celular fecha um passo de cada vez, recarregar mantém o que estava aberto e o endereço pode ser mandado para alguém. Uma peça só, usada por todas as telas.
@@ -52,7 +55,7 @@ O levantamento achou perto de 90 números em umas 25 telas. Menos de um terço r
 | Autocadastro | esperando, na lista do RH, já entraram, vagas usadas de um link, esperando de um link | os pedidos e os nomes | servidor |
 | Curtidas | curtidas, pessoas que curtiram, feedbacks, curtidas do dia, quem assistiu a um vídeo | as pessoas e o que disseram | servidor |
 | Ranking | jogaram, ainda sem pontos, pessoas de um setor ou unidade | as pessoas | servidor |
-| Ranking, Jogos | quem jogou, acertos de uma pergunta, quem marcou cada opção | as pessoas, com pontos e estrelas | servidor |
+| Ranking, Jogos | quem jogou, acertos de uma pergunta | as pessoas, com pontos e estrelas | servidor |
 | Sorteio | na urna, já estariam na urna hoje | as pessoas, com as chances de cada uma | servidor |
 | Quem recebe (publicar) | vão receber, não vão receber | as pessoas, antes de publicar | servidor |
 | Vídeos | usado em n treinamentos | os treinamentos | navegador |
@@ -68,11 +71,11 @@ O levantamento achou perto de 90 números em umas 25 telas. Menos de um terço r
 | Financeiro | recebido, a receber, vendas, por mês, em atraso, renovações, pessoas nas vendas | as vendas | navegador |
 | Pedidos de orçamento | nos últimos 7 dias | os pedidos | servidor |
 | Mapa | empresas, cidades, estados | as empresas | navegador |
-| Qualidade | não começaram, com travamento, por conexão, aparelho, hora, vídeo | as pessoas e as reproduções de cada uma | servidor |
-| Calendário | treinamentos do ano, empresas ainda com treinamento aberto | os treinamentos e as empresas | servidor |
+| Qualidade | vídeos assistidos, não começaram, com travamento, por conexão, aparelho, qualidade, Dia, caminho, hora, vídeo | as pessoas, com as sessões de cada uma | servidor |
+| Calendário | empresas e treinamentos do ano, empresas ainda com treinamento aberto, cada dia da linha do tempo | as empresas e os treinamentos; o dia | servidor |
 | Parceiros | empresas, pessoas, gestores | as empresas, as pessoas e os gestores | servidor |
-| Catálogo | usado n vezes, treinamentos de uma categoria, quem jogou | os treinamentos; as empresas que jogaram | navegador e servidor |
-| Chat, o que mais pedem | pedidos de um assunto | os pedidos | servidor |
+| Catálogo | usado n vezes, treinamentos de uma categoria, quem jogou | os treinamentos; as pessoas, de todas as empresas | servidor |
+| Chat, o que mais pedem | pedidos de um assunto | os pedidos e, de cada um, a conversa | servidor |
 
 ### Parceiro
 
@@ -83,6 +86,9 @@ Empresas, pessoas e treinamentos em andamento abrem as empresas dele. "Concluír
 - "n tentativas" de um link de autocadastro: é um contador, ninguém é guardado.
 - "Empresas precisam fazer SIPAT", no mapa: estimativa do IBGE.
 - Quem denunciou um comentário: por regra, não aparece para ninguém.
+- Médias ("tempo médio para começar"): não são a conta de ninguém.
+- Quem gostou de um jogo e que alternativa cada pessoa marcou: ficam só como número. Mostrar com nome pede mudança no texto de privacidade.
+- As árvores de escolha de unidades: o clique ali já marca a unidade.
 - Totais de conteúdo que já estão em cima da própria lista (dias e vídeos de um treinamento, jogos de um dia).
 
 ## O que muda no que já existia

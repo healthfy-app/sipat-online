@@ -17,9 +17,9 @@ export function DrillText({ onOpen, says = 'Ver quem são', pressed, className, 
     <button
       aria-pressed={pressed}
       className={cn(
-        'relative m-0 inline cursor-pointer border-0 bg-transparent p-0 text-left text-primary tabular-nums [font:inherit] underline-offset-2 hover:underline',
+        'relative m-0 inline min-h-0 cursor-pointer border-0 bg-transparent p-0 text-left text-primary tabular-nums [font:inherit] underline-offset-2 hover:underline',
         // what is written is small, and the finger is not
-        'after:absolute after:-inset-x-2 after:-inset-y-2',
+        'after:absolute after:-inset-x-2 after:-inset-y-2.5',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         pressed && 'font-semibold underline',
         className,
