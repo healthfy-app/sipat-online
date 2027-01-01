@@ -33,8 +33,10 @@ public static class QuoteRequestEndpoints
             .WithName("RegisterQuoteRequest");
 
         endpoints.MapGet("/api/platform/quote-requests", async (
-                int? offset, int? limit, string? search, string? sort, bool? descending, IUseCase<ReadQuoteRequestPageQuery, QuoteRequestPage> read, CancellationToken cancellationToken) =>
-            (await read.HandleAsync(new ReadQuoteRequestPageQuery(search, PageAsked.Of(offset, limit), sort, descending), cancellationToken)).ToHttp(found => TypedResults.Ok(QuotePageAnswer.Of(found))))
+                int? offset, int? limit, string? search, string? sort, bool? descending, bool? recent,
+                IUseCase<ReadQuoteRequestPageQuery, QuoteRequestPage> read, CancellationToken cancellationToken) =>
+            (await read.HandleAsync(new ReadQuoteRequestPageQuery(search, PageAsked.Of(offset, limit), sort, descending, recent ?? false), cancellationToken))
+                .ToHttp(found => TypedResults.Ok(QuotePageAnswer.Of(found))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListQuoteRequests");

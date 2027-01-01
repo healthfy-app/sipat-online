@@ -1,7 +1,7 @@
-import type { PlatformCourseVideo } from '@/api';
+import type { CompanyVideoTraining, PlatformCourseVideo } from '@/api';
 
-/** A video on the page: the video, and where it is used (the names, for a company; how many, for the operation). */
-export interface LibraryItem { video: PlatformCourseVideo; trainings: string[]; uses: number }
+/** A video on the page: the video, and where it is used (which trainings, for a company; how many, for the operation). */
+export interface LibraryItem { video: PlatformCourseVideo; trainings: CompanyVideoTraining[]; uses: number }
 
 /** The list just loaded, keeping what did not change as it was; the same list when nothing did. */
 export function keepUnchanged(known: LibraryItem[] | null, loaded: LibraryItem[]): LibraryItem[] {

@@ -136,7 +136,10 @@ describe('the frequent questions in the chat of the operation', () => {
     vi.mocked(api.saveFaq).mockResolvedValue(article());
     const user = await open();
     const demand = await screen.findByRole('region', { name: /O que mais pedem/ });
-    expect(within(demand).getByText('12 pedidos')).toBeVisible();
+    await user.click(within(demand).getByRole('button', { name: '12 pedidos' }));
+    const panel = await screen.findByRole('dialog', { name: 'Vídeo' });
+    expect(api.listSupportDesk).toHaveBeenLastCalledWith({ view: 'lately', subject: 'video', offset: 0 });
+    await user.click(within(panel).getByRole('button', { name: /^Fechar/ }));
     await user.click(within(demand).getByRole('button', { name: 'Escrever pergunta sobre Meu cadastro' }));
     expect(within(screen.getByRole('dialog')).getByLabelText('Assunto')).toHaveValue('cadastro');
   });

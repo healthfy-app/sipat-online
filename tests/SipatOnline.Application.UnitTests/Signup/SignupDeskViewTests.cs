@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Domain.Signup;
@@ -68,6 +69,23 @@ public sealed class SignupDeskViewTests : SignupLinkCases
         Assert.Equal(1, desk.Links[0].Waiting);
         Assert.Equal((2, 0, 0, 0, (int?)null), (desk.Waiting, desk.RosterTotal, desk.RosterClaimed, desk.People, desk.MaxPeople));
         Assert.Null(desk.Door);
+    }
+
+    [Fact]
+    public async Task Who_took_the_places_of_a_link_is_told_only_to_the_administration()
+    {
+        var unit = Guid.NewGuid();
+        var everything = ListAsked.Of(null, null, null, null, null);
+        var administrator = new LinkWorld(CompanyReach.Administrator);
+        var link = administrator.AddLink(unit);
+        administrator.WaitingPeople.AddRange([(unit, link.Id), (null, link.Id), (unit, null)]);
+        var coordinator = new LinkWorld(CompanyReach.Coordinator([unit]));
+        var theirs = coordinator.AddLink(unit);
+
+        Assert.Equal(2, (await administrator.ByLink.HandleAsync(new ListSignupLinkPeopleQuery(link.Id, everything), None)).Value.TotalCount);
+        // a link of another company is as if it did not exist
+        Assert.Equal(SignupLinkErrors.NotFound.Code, (await administrator.ByLink.HandleAsync(new ListSignupLinkPeopleQuery(theirs.Id, everything), None)).Error.Code);
+        Assert.Equal("identity.company_administrator_only", (await coordinator.ByLink.HandleAsync(new ListSignupLinkPeopleQuery(theirs.Id, everything), None)).Error.Code);
     }
 
     [Fact]

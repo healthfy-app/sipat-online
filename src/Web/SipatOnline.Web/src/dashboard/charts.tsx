@@ -42,9 +42,9 @@ export function niceMax(value: number): number {
 
 export interface ColumnPoint { key: string; label: string; longLabel: string; count: number }
 
-/** Thin columns on a recessive grid, one per point, with a tooltip on hover or focus. */
-export function ColumnChart({ points, color, unit, ariaLabel, height = 'h-40' }: {
-  points: readonly ColumnPoint[]; color: string; unit: (count: number) => string; ariaLabel: string; height?: string;
+/** Thin columns on a recessive grid, one per point, with a tooltip on hover or focus. `onOpen` shows what is in a column. */
+export function ColumnChart({ points, color, unit, ariaLabel, height = 'h-40', onOpen }: {
+  points: readonly ColumnPoint[]; color: string; unit: (count: number) => string; ariaLabel: string; height?: string; onOpen: (key: string) => void;
 }) {
   const tooltip = useHoverTooltip();
   const top = niceMax(Math.max(1, ...points.map((point) => point.count)));
@@ -60,22 +60,26 @@ export function ColumnChart({ points, color, unit, ariaLabel, height = 'h-40' }:
         <div aria-hidden="true" className="absolute inset-0 grid content-between">
           {ticks.map((tick) => <div className={cn('h-px', tick === 0 ? 'bg-border' : 'bg-border/50')} key={tick} />)}
         </div>
-        <div aria-label={ariaLabel} className="absolute inset-0 flex items-end gap-0.5" role="img">
+        <div aria-label={ariaLabel} className="absolute inset-0 flex items-end gap-0.5" role="group">
           {points.map((point) => (
-            <div
-              className="group flex h-full min-w-0 flex-1 items-end justify-center outline-none"
+            <button
+              // an empty column still says what it is, so it is not a disabled button
+              aria-disabled={point.count === 0}
+              aria-label={`${point.longLabel}: ${unit(point.count)}`}
+              className="group m-0 flex h-full min-w-0 flex-1 cursor-pointer items-end justify-center border-0 bg-transparent p-0 outline-none aria-disabled:cursor-default"
               key={point.key}
               onBlur={tooltip.hide}
+              onClick={() => { if (point.count > 0) { tooltip.hide(); onOpen(point.key); } }}
               onFocus={(event) => tooltip.show(event.currentTarget, point.longLabel, unit(point.count))}
               onMouseEnter={(event) => tooltip.show(event.currentTarget, point.longLabel, unit(point.count))}
               onMouseLeave={tooltip.hide}
-              tabIndex={0}
+              type="button"
             >
-              <div
-                className="w-full max-w-7 rounded-t-[4px] transition-opacity group-hover:opacity-80 group-focus-visible:ring-2 group-focus-visible:ring-ring"
+              <span
+                className="block w-full max-w-7 rounded-t-[4px] transition-opacity group-hover:opacity-80 group-focus-visible:ring-2 group-focus-visible:ring-ring"
                 style={{ backgroundColor: color, height: point.count === 0 ? 0 : `${Math.max(2, (point.count / top) * 100)}%` }}
               />
-            </div>
+            </button>
           ))}
         </div>
       </div>

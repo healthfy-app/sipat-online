@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Infrastructure.Persistence.Learning.Audiences;
@@ -41,8 +42,11 @@ public sealed class EfTrainingAudiences(PlatformDbContext db) : ITrainingAudienc
 
     public async Task<IReadOnlyList<PlacedPerson>> PeopleAsync(Guid tenantId, PeopleScope scope, CancellationToken token) =>
         await db.People(tenantId).AsNoTracking().Where(user => user.IsActive).Within(scope)
-            .Select(user => new PlacedPerson(user.UnitId, user.SectorId))
+            .Select(user => new PlacedPerson(user.Id, user.UnitId, user.SectorId))
             .ToListAsync(token);
+
+    public Task<Page<PersonInPlace>> NamedAsync(Guid tenantId, IReadOnlyCollection<Guid> people, ListAsked list, CancellationToken token) =>
+        db.People(tenantId).Where(user => people.Contains(user.Id)).InPlaceAsync(db, list, token);
 
     private static IEnumerable<SipatEventTargetEntity> Rows(Guid tenant, Guid sipatId, IEnumerable<AudienceTarget> targets) =>
         targets.Select(target => new SipatEventTargetEntity

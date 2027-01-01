@@ -6,7 +6,6 @@ public sealed record PartnerPanel(
     string Name,
     int Companies,
     int People,
-    int TrainingsRunning,
     IReadOnlyList<PartnerCompanyCard> Cards,
     DateTimeOffset? Since = null,
     IReadOnlyList<PartnerPriceRow>? Prices = null);

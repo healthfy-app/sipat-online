@@ -1,8 +1,9 @@
 using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Application.Partners.Managers;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
-/// <summary>One partner that asked on the site, or none.</summary>
+/// <summary>One partner that asked on the site, managed by who asked, who signs in with their e-mail; or none.</summary>
 internal sealed class FakePartnerQueries(PartnerApplicant? partner) : IPartnerQueries
 {
     public Task<string?> NameAsync(Guid partnerId, CancellationToken cancellationToken) => Task.FromResult(partner?.Name);
@@ -15,4 +16,7 @@ internal sealed class FakePartnerQueries(PartnerApplicant? partner) : IPartnerQu
         Task.FromResult<IReadOnlyList<PartnerCompanyCard>>([]);
 
     public Task<IReadOnlyList<PartnerOverview>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PartnerOverview>>([]);
+
+    public Task<IReadOnlyList<PartnerManagerContact>?> ManagersAsync(Guid partnerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PartnerManagerContact>?>(partner is null ? null : [new(partner.ManagerName, partner.ManagerEmail, partner.ManagerEmail)]);
 }

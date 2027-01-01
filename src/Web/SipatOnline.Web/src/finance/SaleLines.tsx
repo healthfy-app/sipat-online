@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { FinanceCompanyRow, FinanceReport, FinanceSale } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { money, perPerson, saleStatus, sitePriceOf } from './format';
+import { money, originNames, perPerson, saleStatus, sitePriceOf } from './format';
 import { historyStatusNames, type HistoryStatus } from './salesHistory';
 import { dayLabel } from '@/access/dates';
 import { plural } from '@/lib/format';
@@ -42,7 +42,7 @@ export function SaleLines({ company, report, actions }: { company: FinanceCompan
       Pela tabela do site, o plano {company.plan} para {plural(company.people, 'pessoa', 'pessoas')} custa{' '}
       <strong className="font-semibold text-foreground">{money(company.sitePrice)}</strong> por SIPAT.
     </p>}
-    <ul className="m-0 grid list-none gap-2 p-0">
+    {company.sales.length > 0 && <ul className="m-0 grid list-none gap-2 p-0">
       {company.sales.map(sale => {
         const each = perPerson(sale.value, sale.people);
         const table = sitePriceOf(report.prices, company.plan, sale.people);
@@ -51,7 +51,7 @@ export function SaleLines({ company, report, actions }: { company: FinanceCompan
         return <li className="grid gap-3 rounded-md bg-card p-3 shadow-card sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={sale.id}>
           <div className="grid min-w-0 gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={direct ? 'outline' : 'default'}>{direct ? 'Por fora' : 'Pelo site'}</Badge>
+              <Badge variant={direct ? 'outline' : 'default'}>{originNames[sale.origin]}</Badge>
               <StatusBadge status={saleStatus(sale, report.today)} />
               <span className="text-[0.8125rem] text-muted-foreground">
                 {dayLabel(sale.day)} · {plural(sale.people, 'pessoa', 'pessoas')}{each !== null && ` · ${money(each)} por pessoa`}
@@ -73,9 +73,9 @@ export function SaleLines({ company, report, actions }: { company: FinanceCompan
           </div>
         </li>;
       })}
-    </ul>
+    </ul>}
     {company.id && <div>
-      <Button onClick={() => actions.onRegister(company)} size="sm" variant="outline"><Plus aria-hidden="true" />Registrar outra venda</Button>
+      <Button onClick={() => actions.onRegister(company)} size="sm" variant="outline"><Plus aria-hidden="true" />{company.sales.length > 0 ? 'Registrar outra venda' : 'Registrar venda'}</Button>
     </div>}
   </div>;
 }

@@ -1,9 +1,10 @@
 import { Plus } from 'lucide-react';
 import type { PlatformCompanyOverview } from '@/api';
 import { Button } from '@/components/ui/button';
-import { CountUp } from '@/components/ui/count-up';
 import { Hero, HeroCopy, heroActionPrimary, heroEyebrow, HeroLead, HeroStats, heroTitle, HeroToolbar } from '@/components/ui/hero';
 import { pluralize } from '@/courseEditor/courseFormat';
+import { DrillStat } from '@/drill/DrillStat';
+import { isRunning, type StatusFilter } from './companiesView';
 
 type Props = {
   companies: PlatformCompanyOverview[];
@@ -11,13 +12,16 @@ type Props = {
   /** How many the filters leave on the list; null while nothing is filtered. */
   shown: number | null;
   onCreate: () => void;
+  /** The companies a number counts are the ones of the list below. */
+  onShow: (status: StatusFilter) => void;
+  onPeople: () => void;
 };
 
-/** The top of Empresas: what is running, in numbers, and the way to a new company. */
-export default function CompaniesHero({ companies, isLoading, shown, onCreate }: Props) {
+/** The top of Empresas: what is running, in numbers that show what they count, and the way to a new company. */
+export default function CompaniesHero({ companies, isLoading, shown, onCreate, onShow, onPeople }: Props) {
   // the numbers of the top speak of what is running: an inactive company and its people are out of them
   // a demonstration is no client: it has a count of its own
-  const running = companies.filter((company) => company.isActive && !company.isDemo);
+  const running = companies.filter(isRunning);
   const demos = companies.filter((company) => company.isActive && company.isDemo).length;
   const stopped = companies.filter((company) => !company.isActive).length;
   const participants = running.reduce((sum, company) => sum + company.employeeCount, 0);
@@ -31,10 +35,10 @@ export default function CompaniesHero({ companies, isLoading, shown, onCreate }:
           : shown !== null ? `${shown} de ${companies.length} exibidas`
             : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</HeroLead>
         {!isLoading && <HeroStats aria-label="Resumo das empresas">
-          <li><strong><CountUp value={running.length} /></strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
-          <li><strong><CountUp value={participants} /></strong> {participants === 1 ? 'participante' : 'participantes'}</li>
-          {demos > 0 && <li className="opacity-70"><strong><CountUp value={demos} /></strong> de demonstração</li>}
-          {stopped > 0 && <li className="opacity-70"><strong><CountUp value={stopped} /></strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
+          <DrillStat onOpen={() => onShow('active')} says="Ver só estas empresas" value={running.length}>{running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</DrillStat>
+          <DrillStat onOpen={onPeople} value={participants}>{participants === 1 ? 'participante' : 'participantes'}</DrillStat>
+          {demos > 0 && <DrillStat className="opacity-70" onOpen={() => onShow('demo')} says="Ver só estas empresas" value={demos}>de demonstração</DrillStat>}
+          {stopped > 0 && <DrillStat className="opacity-70" onOpen={() => onShow('inactive')} says="Ver só estas empresas" value={stopped}>{stopped === 1 ? 'inativa' : 'inativas'}</DrillStat>}
         </HeroStats>}
       </HeroCopy>
       <HeroToolbar>

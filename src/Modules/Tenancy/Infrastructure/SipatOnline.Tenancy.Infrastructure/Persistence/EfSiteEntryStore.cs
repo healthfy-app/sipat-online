@@ -21,7 +21,7 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
 
     public async Task<Page<SiteOrder>> PageAsync(EntryFilter filter, PageRequest page, DateOnly today, CancellationToken cancellationToken)
     {
-        var found = Of(Entries.Matching(filter.Search), filter.Group);
+        var found = Of(Of(Entries.Matching(filter.Search), filter.Group), filter.Figure, today);
         if (filter.CompanyId is { } company) found = found.Where(item => item.OpenedCompanyId == company);
         var total = await found.CountAsync(cancellationToken);
         var orders = await Sorted(found, filter.Group, today).Skip(page.Offset).Take(page.Limit).Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
@@ -50,8 +50,7 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
     }
 
     public Task<int> CountWaitingAsync(CancellationToken cancellationToken) =>
-        Of(Entries, EntryGroup.Pending).CountAsync(item => item.Entry == (int)EntryStatus.Blocked ||
-            (item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId != null), cancellationToken);
+        Ready(Entries).CountAsync(cancellationToken);
 
     public Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.SiteOrders.AsNoTracking().Where(item => item.OpenedCompanyId == companyId && item.RenewsCompanyId == null && item.Entry != (int)EntryStatus.None)
@@ -102,6 +101,26 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
             (item.Status == (int)SiteOrderStatus.Pending || item.PaidAt == null || item.EntryAt == null || item.PaidAt <= item.EntryAt))),
         _ => entries,
     };
+
+    /// <summary>The orders a number of the top counts: what <see cref="EntryTally.Figure"/> says, in the words of the database.</summary>
+    private static IQueryable<SiteOrderEntity> Of(IQueryable<SiteOrderEntity> entries, EntryFigure? figure, DateOnly today)
+    {
+        var start = Brasilia.StartOf(today);
+        return figure switch
+        {
+            EntryFigure.Ready => Ready(entries),
+            EntryFigure.Due => Owing(entries).Where(item => item.BoletoDueOn != null ? item.BoletoDueOn >= today : item.CreatedAt >= start),
+            EntryFigure.Late => Owing(entries).Where(item => item.BoletoDueOn != null ? item.BoletoDueOn < today : item.CreatedAt < start),
+            _ => entries,
+        };
+    }
+
+    private static IQueryable<SiteOrderEntity> Ready(IQueryable<SiteOrderEntity> entries) => Of(entries, EntryGroup.Pending)
+        .Where(item => item.Entry == (int)EntryStatus.Blocked || (item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId != null));
+
+    /// <summary>The ones that came in and have not paid; without the portal there is nothing to charge yet.</summary>
+    private static IQueryable<SiteOrderEntity> Owing(IQueryable<SiteOrderEntity> entries) => entries
+        .Where(item => item.Entry == (int)EntryStatus.Allowed && item.Status == (int)SiteOrderStatus.Pending && item.OpenedCompanyId != null);
 
     private static IOrderedQueryable<SiteOrderEntity> Sorted(IQueryable<SiteOrderEntity> found, EntryGroup? group, DateOnly today)
     {

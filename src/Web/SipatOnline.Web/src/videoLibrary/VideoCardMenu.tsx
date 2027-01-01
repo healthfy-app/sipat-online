@@ -1,5 +1,6 @@
 import { ImageMinus, ImagePlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
+import { Link } from 'react-router-dom';
 import { getVideoCaptionState, isExternal, type VideoCaptionState } from '@/api';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -36,7 +37,7 @@ export default function VideoCardMenu({ item: { video, trainings }, captions, na
         {trainings.length > 0 && <>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Usado em</DropdownMenuLabel>
-          {trainings.map(title => <DropdownMenuItem data-no-translate disabled key={title}>{title}</DropdownMenuItem>)}
+          {trainings.map(({ id, title }) => <DropdownMenuItem asChild key={id}><Link data-no-translate to={`/admin/treinamentos/${id}`}>{title}</Link></DropdownMenuItem>)}
         </>}
         <DropdownMenuSeparator />
         <DropdownMenuItem data-write onSelect={onRemove} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>

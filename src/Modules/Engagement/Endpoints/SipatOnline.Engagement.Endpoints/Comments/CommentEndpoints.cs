@@ -31,6 +31,7 @@ public static class CommentEndpoints
         MapVideoLikes(participant, video);
         MapManyCompanies(endpoints);
         MapCompanyLikes(endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes"));
+        endpoints.MapLikeLists();
         MapDesk(endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageUnits").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation"));
         return endpoints;
     }

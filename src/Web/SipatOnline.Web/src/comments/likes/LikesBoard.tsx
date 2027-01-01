@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getVideoLikeReport, type LikesScope, type VideoLikeCompany, type VideoLikeReport } from '@/api';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
@@ -7,6 +7,9 @@ import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
+import { useDrill } from '@/drill/useDrill';
+import { LikesDrill } from './drill/LikesDrill';
+import { likeStep } from './drill/likeSteps';
 import { Attention } from './LikesAttention';
 import { DaysChart } from './LikesDaysChart';
 import { Hero } from './LikesHero';
@@ -41,15 +44,18 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [order, setOrder] = useState<Order>('likes');
+  const drill = useDrill();
+  const days = period ? Number(period) : undefined;
+  const titles = useMemo(() => new Map([...report?.rows ?? [], ...report?.attention ?? []].map(video => [video.reference, video.title])), [report]);
 
   const load = useCallback(() => {
     let current = true;
     setError('');
-    getVideoLikeReport(companyId, period ? Number(period) : undefined).then(
+    getVideoLikeReport(companyId, days).then(
       loaded => { if (current) setReport(loaded); },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure, 'Não foi possível carregar as curtidas.')); });
     return () => { current = false; };
-  }, [companyId, period]);
+  }, [companyId, days]);
   useEffect(() => { setOpen(null); return load(); }, [load]);
 
   const choose = (reference: string) => {
@@ -57,7 +63,7 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
     // the row of the video, opened, comes into sight
     window.requestAnimationFrame(() => document.getElementById(`like-row-${reference}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
-  const periodName = periods.find(item => item.value === period)?.label.toLowerCase() ?? '';
+  const periodName = periods.find(item => item.value === period)?.label ?? '';
   const sorted = report ? [...report.rows].sort((a, b) =>
     order === 'rate' ? b.rate - a.rate || b.likes - a.likes
       : order === 'feedbacks' ? b.feedbacks - a.feedbacks || b.likes - a.likes
@@ -69,13 +75,13 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
       {!report && !error && <LoadingState>Carregando as curtidas...</LoadingState>}
 
       {report && <>
-        <Hero period={period} report={report} />
+        <Hero onOpen={drill.open} period={period} report={report} />
         {byCompany?.(report.companies)}
         {/* three squares side by side: the days, the latest feedbacks and the most liked comments */}
         <div className="grid items-stretch gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          <DaysChart days={report.days} title={period ? `Curtidas por dia · ${periodName}` : 'Curtidas por dia · últimos 90 dias'} />
+          <DaysChart days={report.days} onOpen={day => drill.open(likeStep.day(day))} title={period ? `Curtidas por dia · ${periodName.toLowerCase()}` : 'Curtidas por dia · últimos 90 dias'} />
           <LatestFeedback items={report.latestFeedback} />
-          <TopComments items={report.topComments} />
+          <TopComments items={report.topComments} onOpen={id => drill.open(likeStep.comment(id))} />
         </div>
         {report.rows.length === 0
           ? <EmptyState description="Quando os participantes curtirem os vídeos dos treinamentos, eles aparecem aqui, dos mais curtidos aos menos." title={period ? 'Nenhuma curtida neste período' : 'Nenhuma curtida ainda'} />
@@ -85,7 +91,7 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
                 {report.rows.slice(0, 3).map((row, index) => <li key={row.reference}><TopCard onOpen={() => choose(row.reference)} position={index + 1} row={row} /></li>)}
               </ol>
             </section>}
-        {report.attention.length > 0 && <Attention items={report.attention} />}
+        {report.attention.length > 0 && <Attention items={report.attention} onOpen={reference => drill.open(likeStep.watchers(reference))} />}
         {report.rows.length > 0 && <section aria-labelledby="likes-all" className="grid gap-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="m-0 text-base font-semibold" id="likes-all">Todos os vídeos curtidos <span className="font-normal text-muted-foreground">· {whole(report.rows.length)}</span></h2>
@@ -98,10 +104,11 @@ export function LikesBoard({ companyId = null, period, byCompany }: { companyId?
           </div>
           <ol className={cn('m-0 grid list-none gap-3 p-0', cascade)}>
             {sorted.map(row => <Row expanded={open === row.reference} key={row.reference} onToggle={() => setOpen(open === row.reference ? null : row.reference)}
-              companyId={companyId} position={report.rows.indexOf(row) + 1} row={row} />)}
+              companyId={companyId} onOpen={drill.open} position={report.rows.indexOf(row) + 1} row={row} />)}
           </ol>
         </section>}
       </>}
+      <LikesDrill days={days} drill={drill} period={periodName} scope={companyId} titles={titles} />
     </ManyCompanies>
   );
 }

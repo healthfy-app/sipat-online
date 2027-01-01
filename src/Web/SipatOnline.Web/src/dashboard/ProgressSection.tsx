@@ -7,13 +7,14 @@ import DashboardPanel from './DashboardPanel';
 import { pluralize } from './dashboardText';
 import RecentActivity from './RecentActivity';
 import { StepList, TrainingList } from './StepPanels';
+import type { Pace } from './pace';
 import type { Step } from './whereAreThey';
 
 /** Where people are (by day, or by training when several are on screen) and the pace over time. */
-export default function ProgressSection({ participation, byTraining, trainings, trainingId, onOpenTraining, audienceOf, people, steps, selected, onSelectStep }: {
+export default function ProgressSection({ participation, byTraining, trainings, trainingId, onOpenTraining, audienceOf, people, steps, pace, onOpen }: {
   participation: LearningParticipantProgress[]; byTraining: boolean; trainings: TrainingOption[]; trainingId: string | null;
-  onOpenTraining: (id: string) => void; audienceOf: (id: string) => ReactNode; people: number; steps: Step[]; selected: string | null;
-  onSelectStep: (key: string | null) => void;
+  onOpenTraining: (id: string) => void; audienceOf: (id: string) => ReactNode; people: number; steps: readonly Step[]; pace: Pace;
+  onOpen: (key: string) => void;
 }) {
   return (
     <section aria-label="Progresso de todos os participantes" className="grid gap-4 lg:grid-cols-2">
@@ -27,16 +28,16 @@ export default function ProgressSection({ participation, byTraining, trainings, 
         </DashboardPanel>
       ) : (
         <DashboardPanel count={pluralize(people, 'pessoa', 'pessoas')} id="where-they-are-title" title="Onde as pessoas estão">
-          <StepList key={trainingId} onSelect={onSelectStep} selected={selected} steps={steps} />
+          <StepList key={trainingId} onOpen={onOpen} steps={steps} />
         </DashboardPanel>
       )}
 
       <div className="grid min-w-0 content-start gap-4">
         <DashboardPanel count="Por data" id="completion-timeline-title" title="Ritmo de conclusão">
-          <CompletionTimeline participation={participation} />
+          <CompletionTimeline onOpen={onOpen} people={pace.finished} series={pace.completions} />
         </DashboardPanel>
         <DashboardPanel count="Últimos 14 dias" id="recent-activity-title" title="Engajamento">
-          <RecentActivity participation={participation} />
+          <RecentActivity onOpen={onOpen} series={pace.visits} week={pace.lately} />
         </DashboardPanel>
       </div>
     </section>

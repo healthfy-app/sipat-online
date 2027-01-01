@@ -1,16 +1,16 @@
 /** How a person is in what is on screen: with nothing left to do, with something to finish, or not started. */
 export type UnitGroup = 'ok' | 'behind' | 'not-started';
 
-interface UnitRow {
+export interface UnitRow {
   /** null: the people with no unit. */
   unitId: string | null;
   name: string;
-  people: number;
-  ok: number;
-  behind: number;
-  notStarted: number;
+  people: ReadonlySet<string>;
+  /** Who of them is in each group; the three add up to everyone. */
+  groups: Record<UnitGroup, ReadonlySet<string>>;
   okPercent: number;
 }
+interface UnitLine extends UnitRow { people: Set<string>; groups: Record<UnitGroup, Set<string>> }
 
 const byName = new Intl.Collator('pt-BR');
 
@@ -25,7 +25,7 @@ export function byUnit<Row extends { id: string; isActive: boolean }>(
   units: readonly { id: string; name: string }[],
   groupOf: (row: Row) => UnitGroup,
 ): UnitRow[] {
-  const lines = new Map<string | null, UnitRow>();
+  const lines = new Map<string | null, UnitLine>();
   const names = new Map(units.map(unit => [unit.id, unit.name]));
   for (const row of rows) {
     if (!row.isActive) continue;
@@ -34,16 +34,13 @@ export function byUnit<Row extends { id: string; isActive: boolean }>(
     const unitId = id !== null && names.has(id) ? id : null;
     let line = lines.get(unitId);
     if (!line) {
-      line = { unitId, name: unitId === null ? 'Sem unidade' : names.get(unitId)!, people: 0, ok: 0, behind: 0, notStarted: 0, okPercent: 0 };
+      line = { unitId, name: unitId === null ? 'Sem unidade' : names.get(unitId)!, people: new Set(), groups: { ok: new Set(), behind: new Set(), 'not-started': new Set() }, okPercent: 0 };
       lines.set(unitId, line);
     }
-    line.people++;
-    const group = groupOf(row);
-    if (group === 'ok') line.ok++;
-    else if (group === 'behind') line.behind++;
-    else line.notStarted++;
+    line.people.add(row.id);
+    line.groups[groupOf(row)].add(row.id);
   }
-  for (const line of lines.values()) line.okPercent = Math.round(line.ok / line.people * 100);
+  for (const line of lines.values()) line.okPercent = Math.round(line.groups.ok.size / line.people.size * 100);
   const none = lines.get(null);
   lines.delete(null);
   return [

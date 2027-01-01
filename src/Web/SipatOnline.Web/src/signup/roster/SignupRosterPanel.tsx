@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import LoadingState from '@/components/LoadingState';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
+import { DrillNumber } from '@/drill/DrillNumber';
 import { latestOnly } from '@/lib/latestOnly';
 import { counts } from './rosterLines';
 import { SignupRosterDialog } from './SignupRosterDialog';
@@ -18,16 +19,19 @@ import { useResetOn } from '@/lib/useResetOn';
 const pageSize = 100;
 
 /** The HR list: what the company checks who signs up against. Each line is for one person, once. */
-export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boolean; onAdding: (open: boolean) => void; onChanged: () => Promise<void> }) {
+export function SignupRosterPanel({ adding, onAdding, onChanged, missing, onMissing }: {
+  adding: boolean; onAdding: (open: boolean) => void; onChanged: () => Promise<void>;
+  /** Only who has not come in yet or, false, only who has. */
+  missing: boolean | undefined; onMissing: (missing: boolean | undefined) => void;
+}) {
   const [page, setPage] = useState<SignupRosterPage | null>(null);
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), 300);
-    const [missing, setMissing] = useState(false);
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  useResetOn([search], () => setOffset(0));
+  useResetOn([search, missing], () => setOffset(0));
 
   const [reads] = useState(latestOnly);
   const load = useCallback(async () => {
@@ -50,6 +54,8 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
     try { await work(); setNotice(said); await load(); await onChanged(); } catch (failed) { setError(say(failed)); } finally { setBusy(false); }
   };
   const left = page ? page.total - page.claimed : 0;
+  /** The numbers of the list show only who they count, and everyone again. */
+  const only = (which: boolean) => ({ onOpen: () => onMissing(missing === which ? undefined : which), pressed: missing === which });
 
   return <div className="grid content-start gap-4">
     <DoneNote standing>{notice}</DoneNote>
@@ -65,9 +71,13 @@ export function SignupRosterPanel({ adding, onAdding, onChanged }: { adding: boo
           <Input aria-label="Buscar na lista por nome ou matrícula" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou matrícula" type="search" value={query} />
         </label>
         <label className="m-0 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <input checked={missing} className="size-4 accent-primary" onChange={event => { setMissing(event.target.checked); setOffset(0); }} type="checkbox" />Só quem ainda não entrou
+          <input checked={missing === true} className="size-4 accent-primary" onChange={event => onMissing(event.target.checked || undefined)} type="checkbox" />Só quem ainda não entrou
         </label>
-        <span className="text-sm text-muted-foreground tabular-nums">{whole(page.claimed)} já entraram · {whole(left)} {left === 1 ? 'falta' : 'faltam'}</span>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          <DrillNumber {...only(false)} value={page.claimed}>{`${whole(page.claimed)} já ${page.claimed === 1 ? 'entrou' : 'entraram'}`}</DrillNumber>
+          {' · '}
+          <DrillNumber {...only(true)} value={left}>{`${whole(left)} ${left === 1 ? 'falta' : 'faltam'}`}</DrillNumber>
+        </span>
         <div className="flex w-full flex-wrap gap-2 *:flex-1">
           <Button data-write disabled={busy} onClick={() => onAdding(true)} variant="outline"><UserPlus aria-hidden="true" />Adicionar pessoas</Button>
           <Button data-write disabled={busy} onClick={() => { if (window.confirm('Esvaziar a lista do RH? Quem já entrou continua com acesso. Quem se cadastrar daqui em diante espera você liberar.')) void run(clearSignupRoster, 'A lista foi esvaziada.'); }} variant="destructive"><Trash2 aria-hidden="true" />Esvaziar</Button>

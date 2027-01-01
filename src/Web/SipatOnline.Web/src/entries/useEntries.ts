@@ -1,16 +1,16 @@
 import { useCallback } from 'react';
-import { listEntries, type EntryGroup, type EntryPage, type EntryRow } from '@/api';
+import { listEntries, type EntryFigure, type EntryGroup, type EntryPage, type EntryRow } from '@/api';
 import { useServerPage } from '@/lib/useServerPage';
 import { say } from '@/signup/signupText';
 import { placeOf } from './entryStatus';
 
 /** An answer of the list, with what was asked for it. */
-type Book = EntryPage & { group: EntryGroup; search: string };
+type Book = EntryPage & { group: EntryGroup; search: string; figure: EntryFigure | undefined };
 
-/** One of the lists of Pendentes, a page at a time, as searched. */
-export function useEntries(group: EntryGroup, search: string) {
+/** One of the lists of Pendentes, a page at a time, as searched; with a `figure`, only what that number of the top counts. */
+export function useEntries(group: EntryGroup, search: string, figure: EntryFigure | undefined) {
   const read = useCallback((part: { offset: number; limit: number }) =>
-    listEntries({ ...part, group, search }).then((found): Book => ({ ...found, group, search })), [group, search]);
+    listEntries({ ...part, group, search, figure }).then((found): Book => ({ ...found, group, search, figure })), [figure, group, search]);
   const { answer: book, change, ...list } = useServerPage(read, say);
 
   /** What the server answered of one line takes the place of the old one, and the list is read again around it. */

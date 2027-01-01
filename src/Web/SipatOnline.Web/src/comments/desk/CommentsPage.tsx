@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { CommentView, ModeratedComment } from '@/api';
+import { useSearchParams } from 'react-router-dom';
+import type { ModeratedComment } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader, PageContent } from '@/components/ui/page';
 import { useDebounced } from '@/lib/useDebounced';
@@ -13,6 +14,7 @@ import { commentsChanged } from './CommentsBadge';
 import { CommentsFilters } from './CommentsFilters';
 import { CommentsNotes } from './CommentsNotes';
 import { CommentsTabs } from './CommentsTabs';
+import { commentTabOf, withCommentTab, type CommentTab } from './commentTab';
 import { MutedPeople } from './MutedPeople';
 import { useModeration } from './useModeration';
 import { useModerationDesk } from './useModerationDesk';
@@ -27,7 +29,9 @@ export default function CommentsPage() {
   const { place, unit, unplaced, mine } = useUnitScope();
   const { locked, ask: askUpgrade } = usePlan();
   const tasting = locked('comments');
-  const [view, setView] = useState<CommentView | 'muted'>('all');
+  const [params, setParams] = useSearchParams();
+  const view = commentTabOf(params.get('aba'));
+  const setView = (tab: CommentTab) => setParams(now => withCommentTab(now, tab), { replace: true });
   const [trainingId, setTrainingId] = useState('');
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), 300);

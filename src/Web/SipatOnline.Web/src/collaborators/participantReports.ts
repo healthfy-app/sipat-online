@@ -5,12 +5,12 @@ import { csv } from '@/lib/csv';
 import { slug } from '@/lib/fileName';
 
 /** 5025000 ms -> "1h23m", com os minutos marcados, para a planilha. */
-export function formatWatchTime(milliseconds: number | undefined): string {
+function formatWatchTime(milliseconds: number | undefined): string {
   const minutes = Math.round((milliseconds ?? 0) / 60000);
   return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}m`;
 }
 
-export function formatReportDate(value: string | null | undefined): string {
+function formatReportDate(value: string | null | undefined): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';

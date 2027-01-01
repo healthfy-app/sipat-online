@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import PlaybackQualityPage from './PlaybackQualityPage';
 
-vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getCompanyPlaybackQuality: vi.fn() }));
+vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getCompanyPlaybackQuality: vi.fn(), listQualityViewers: vi.fn() }));
 
 const indicator = (value: number | null, level: api.QualityLevel | null) => ({ value, level });
 const none = indicator(null, null);
@@ -48,9 +48,9 @@ describe('playback quality page', () => {
     renderPage();
     const card = within((await screen.findByText('Por caminho do vídeo')).closest('[data-slot="card"]') as HTMLElement ?? document.body);
     expect(card.getByText('Direto do armazenamento')).toBeVisible();
-    expect(card.getByText(/· 3 sessões/)).toBeVisible();
+    expect(card.getByRole('button', { name: '3 sessões' })).toBeVisible();
     expect(card.getByText('Pelo servidor')).toBeVisible();
-    expect(card.getByText(/· 1 sessão/)).toBeVisible();
+    expect(card.getByRole('button', { name: '1 sessão' })).toBeVisible();
   });
 
   it('leaves that card out for an answer from before the way was measured', async () => {
@@ -98,6 +98,27 @@ describe('playback quality page', () => {
     renderPage();
     expect(await screen.findByRole('link', { name: 'Baixar resumo' }))
       .toHaveAttribute('href', '/api/platform/companies/c1/playback-quality/summary.pdf?sipatId=s1');
+  });
+
+  it('opens who is behind each number, of the training and the day on the screen', async () => {
+    vi.mocked(api.listQualityViewers).mockResolvedValue({
+      items: [{ id: 'p1', person: 'João Silva', login: 'joao.silva', unit: null, sessions: 3, stalled: 2, neverStarted: 1, stalledTimePercent: 4 }], totalCount: 1,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const cuts: [string, RegExp, object][] = [
+      ['Vídeos assistidos', /^3$/, {}], ['Vídeos assistidos', /não começaram/, { trouble: 'neverStarted' }], ['Sessões com travamento', /66,7%/, { trouble: 'stalled' }],
+    ];
+    for (const [card, number, cut] of cuts) {
+      await user.click(within(await screen.findByRole('group', { name: card })).getByRole('button', { name: number }));
+      expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: /^João Silva/ })).toBeVisible();
+      expect(api.listQualityViewers).toHaveBeenLastCalledWith('c1', { sipatId: 's1', day: null }, { by: undefined, of: undefined, trouble: undefined, ...cut }, expect.anything());
+      await user.click(screen.getByRole('button', { name: /^Fechar/ }));
+    }
+    const table = screen.getByRole('table');
+    await user.click(within(table).getByRole('button', { name: '4' }));
+    expect(await screen.findByRole('dialog', { name: 'Uso de EPI' })).toBeVisible();
+    expect(api.listQualityViewers).toHaveBeenLastCalledWith('c1', { sipatId: 's1', day: null }, { by: 'video', of: 'v1', trouble: undefined }, expect.anything());
   });
 
   it('links each person with a problem to their progress', async () => {

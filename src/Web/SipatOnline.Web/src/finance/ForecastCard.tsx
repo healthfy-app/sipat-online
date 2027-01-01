@@ -1,5 +1,8 @@
 import type { FinanceReport } from '@/api';
+import { DrillNumber } from '@/drill/DrillNumber';
+import type { DrillStep } from '@/drill/drillSteps';
 import { cn } from '@/lib/utils';
+import { aheadStep, monthKey } from './drill/moneyGroups';
 import { money, monthNames, shortMonths, type Scenario } from './format';
 import { Legend, StackedColumns, type Column } from './StackedColumns';
 
@@ -10,15 +13,18 @@ const scenarios: { key: Scenario; label: string; means: string }[] = [
 
 /**
  * What is still to come in from this month to the same month of next year: what was sold and not paid yet, and the
- * renewal each sale is expected to bring a year later, by the value paid or by the site's table.
+ * renewal each sale is expected to bring a year later, by the value paid or by the site's table. Each amount opens what
+ * it adds up.
  */
-export function ForecastCard({ report, scenario, onScenario }: { report: FinanceReport; scenario: Scenario; onScenario: (scenario: Scenario) => void }) {
+export function ForecastCard({ report, scenario, onScenario, onOpen }: {
+  report: FinanceReport; scenario: Scenario; onScenario: (scenario: Scenario) => void; onOpen: (step: DrillStep) => void;
+}) {
   const { months } = report.forecast;
   const due = months.reduce((sum, month) => sum + month.toReceive, 0);
   const expected = months.reduce((sum, month) => sum + month.renewal[scenario], 0);
   const last = months[months.length - 1];
   const columns: Column[] = months.map((month, index) => ({
-    key: `${month.year}-${month.month}`,
+    key: monthKey(month.year, month.month),
     label: shortMonths[month.month - 1],
     under: index === 0 || month.month === 1 ? String(month.year) : undefined,
     title: `${monthNames[month.month - 1]} de ${month.year}`,
@@ -37,14 +43,19 @@ export function ForecastCard({ report, scenario, onScenario }: { report: Finance
       </div>
     </header>
     <div className="grid gap-1">
-      <strong className="text-[1.75rem] leading-none font-semibold tracking-tight">{money(due + expected)}</strong>
+      <strong className="text-[1.75rem] leading-none font-semibold tracking-tight">
+        <DrillNumber className="text-foreground" onOpen={() => onOpen(aheadStep('a-entrar'))} says="Ver as vendas e as renovações" value={due + expected}>{money(due + expected)}</DrillNumber>
+      </strong>
       <p className="m-0 text-[0.8125rem] text-muted-foreground">
-        a entrar até {last ? `${monthNames[last.month - 1]} de ${last.year}` : 'o ano que vem'}: {money(due)} já vendidos e {money(expected)} de renovações.
+        a entrar até {last ? `${monthNames[last.month - 1]} de ${last.year}` : 'o ano que vem'}:{' '}
+        <DrillNumber onOpen={() => onOpen(aheadStep('a-entrar-de-vendas'))} says="Ver as vendas" value={due}>{money(due)}</DrillNumber> já vendidos e{' '}
+        <DrillNumber onOpen={() => onOpen(aheadStep('a-entrar-de-renovacoes'))} says="Ver as renovações" value={expected}>{money(expected)}</DrillNumber> de renovações.
         {' '}{scenarios.find(item => item.key === scenario)?.means}
       </p>
     </div>
     <Legend keys={['toReceive', 'renewal']} />
-    <StackedColumns ariaLabel="A receber e renovação prevista em cada um dos próximos meses. Os números estão na tabela a seguir." columns={columns} height="h-36" />
+    <StackedColumns ariaLabel="A receber e renovação prevista em cada um dos próximos meses. Os números estão na tabela a seguir." columns={columns} height="h-36"
+      onOpen={month => onOpen(aheadStep('a-entrar', month))} />
     <table className="sr-only">
       <caption>Projeção mês a mês</caption>
       <thead><tr><th scope="col">Mês</th><th scope="col">A receber</th><th scope="col">Renovação prevista</th></tr></thead>

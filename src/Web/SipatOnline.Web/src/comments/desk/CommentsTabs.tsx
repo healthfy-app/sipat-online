@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import type { CommentTab } from './commentTab';
 
 const views: { id: CommentView; label: string; empty: string; hint: string }[] = [
   { id: 'all', label: 'Todos', empty: 'Nenhum comentário ainda', hint: 'O que os participantes escreverem embaixo dos vídeos aparece aqui.' },
@@ -15,8 +16,8 @@ const views: { id: CommentView; label: string; empty: string; hint: string }[] =
 /** The comments by what is waiting for them, and who is silenced. */
 export function CommentsTabs({ desk, view, onView, items, row, loading, searching, onOlder, silenced }: {
   desk: CommentDesk;
-  view: CommentView | 'muted';
-  onView: (view: CommentView | 'muted') => void;
+  view: CommentTab;
+  onView: (view: CommentTab) => void;
   items: ModeratedComment[];
   row: (item: ModeratedComment) => ReactNode;
   loading: boolean;
@@ -27,7 +28,7 @@ export function CommentsTabs({ desk, view, onView, items, row, loading, searchin
   // what was removed is read by who moderates: the partner does not, and the server sends them none of it
   const offered = views.filter(item => item.id !== 'removed' || !partnerActing());
   return (
-    <Tabs onValueChange={value => onView(value as CommentView | 'muted')} value={view}>
+    <Tabs onValueChange={value => onView(value as CommentTab)} value={view}>
       <TabsList aria-label="Quais comentários ver">
         {offered.map(item => <TabsTrigger key={item.id} value={item.id}>
           {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-on-signal!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>

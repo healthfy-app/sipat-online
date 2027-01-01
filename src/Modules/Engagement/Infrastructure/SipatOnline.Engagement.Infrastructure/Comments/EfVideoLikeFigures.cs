@@ -21,7 +21,7 @@ public sealed class EfVideoLikeFigures(PlatformDbContext db, CommentOptions opti
         using var across = db.AcrossCompanies();
         var (since, before) = (period.Since, period.Before);
         var likes = db.VideoLikes.AsNoTracking().InScope(scope);
-        var recent = since is null ? likes : likes.Where(like => like.LikedAt >= since);
+        var recent = db.LikesIn(scope, period);
         // one row per video and company: the totals, the filter and the companies beside each video all come from these
         var counts = await likes.GroupBy(like => new { like.VideoReference, like.TenantId }).Select(group => new VideoLikeCount(
             group.Key.VideoReference, group.Key.TenantId, group.Count(),
@@ -33,10 +33,10 @@ public sealed class EfVideoLikeFigures(PlatformDbContext db, CommentOptions opti
         var days = await DaysAsync(likes, period, cancellationToken);
         var feedback = await Feedback(recent).Take(options.LikeReportFeedbacks).ToListAsync(cancellationToken);
 
-        var said = InSight(scope);
+        var said = db.CommentsInSight(scope);
         var talk = await said.Where(comment => since == null || comment.SentAt >= since).GroupBy(comment => comment.VideoReference)
             .Select(video => new VideoTalkCount(video.Key, video.Count(comment => comment.ParentId == null), video.Count(comment => comment.ParentId != null))).ToListAsync(cancellationToken);
-        var likesOfComments = db.CommentLikes.AsNoTracking().InScope(scope).Where(like => since == null || like.LikedAt >= since);
+        var likesOfComments = db.LikesOfCommentsIn(scope, period);
         var commentLikes = await likesOfComments.CountAsync(like => said.Any(comment => comment.Id == like.CommentId), cancellationToken);
         var top = await likesOfComments.GroupBy(like => like.CommentId).Select(group => new { CommentId = group.Key, Likes = group.Count() })
             .Join(said, like => like.CommentId, comment => comment.Id, (like, comment) => new { Comment = comment, like.Likes })
@@ -74,10 +74,6 @@ public sealed class EfVideoLikeFigures(PlatformDbContext db, CommentOptions opti
     /// <summary>The likes that came with words, the newest words first.</summary>
     private static IQueryable<LikeFeedback> Feedback(IQueryable<VideoLikeEntity> likes) => likes.Where(like => like.Comment != null).OrderByDescending(like => like.CommentedAt)
         .Select(like => new LikeFeedback(like.VideoReference, like.TenantId, like.UserId, like.Comment!, like.CommentedAt ?? like.LikedAt));
-
-    /// <summary>The comments and answers everyone reads: an answer counts while the comment it answers is still there.</summary>
-    private IQueryable<VideoCommentEntity> InSight(CompanyScope scope) => db.VideoComments.AsNoTracking().InScope(scope).Where(comment => comment.RemovedAt == null && comment.HiddenAt == null &&
-        (comment.ParentId == null || db.VideoComments.Any(parent => parent.Id == comment.ParentId && parent.RemovedAt == null && parent.HiddenAt == null)));
 
     private IQueryable<SaidComment> WithLikes(IQueryable<VideoCommentEntity> comments) => comments.Select(comment => new SaidComment(comment.Id, comment.ParentId, comment.VideoReference,
         comment.TenantId, comment.AuthorId, comment.FromOperation, comment.Body, comment.SentAt, db.CommentLikes.Count(like => like.CommentId == comment.Id)));

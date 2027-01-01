@@ -17,6 +17,12 @@ public static class SignupLinkEndpoints
         admin.MapGet("", async (IUseCase<GetSignupDeskQuery, SignupDesk> desk, CancellationToken cancellationToken) =>
             (await desk.HandleAsync(new GetSignupDeskQuery(), cancellationToken)).ToHttp(value => TypedResults.Ok(value)));
 
+        // who took the places of a link, for who administers the whole company
+        admin.MapGet("/links/{id:guid}/people", async (Guid id, [AsParameters] ListRequest list, IUseCase<ListSignupLinkPeopleQuery, Page<SignupLinkPerson>> people,
+                CancellationToken cancellationToken) =>
+                (await people.HandleAsync(new ListSignupLinkPeopleQuery(id, list.Asked()), cancellationToken)).ToHttp(value => TypedResults.Ok(value)))
+            .RequireAuthorization("ManageCompany");
+
         admin.MapPost("/links", async (SignupLinkSettings change, IUseCase<CreateSignupLinkCommand, SignupLinkView> create, CancellationToken cancellationToken) =>
             (await create.HandleAsync(new CreateSignupLinkCommand(change), cancellationToken)).ToHttp(value => TypedResults.Ok(value)));
         admin.MapPut("/links/{id:guid}", async (Guid id, SignupLinkSettings change, IUseCase<ChangeSignupLinkCommand, SignupLinkView> update,

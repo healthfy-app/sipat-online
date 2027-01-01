@@ -96,7 +96,8 @@ describe('SIPAT builder', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      vi.mocked(api.createSipatEvent).mockReset().mockResolvedValue({ id: 'n1', tenantId: 't', title: 'SIPAT 2026', description: null, startsAt: '2099-12-07T00:00:00Z', endsAt: '2099-12-12T00:00:00Z', status: 'Draft', createdAt: '2026-10-01T00:00:00Z' });
+      // it keeps the name it was sent, which has the year of the day it is created on
+      vi.mocked(api.createSipatEvent).mockReset().mockImplementation(async ({ title }) => ({ id: 'n1', tenantId: 't', title, description: null, startsAt: '2099-12-07T00:00:00Z', endsAt: '2099-12-12T00:00:00Z', status: 'Draft', createdAt: '2026-10-01T00:00:00Z' }));
       vi.mocked(api.saveSipatPlan).mockReset().mockRejectedValue(new Error('A data limite passa do prazo da empresa.'));
       render(<MemoryRouter initialEntries={['/admin/sipats/nova']}><Routes>
         <Route element={<SipatBuilderPage basePath="/admin/sipats" />} path="/admin/sipats/:sipatId" />

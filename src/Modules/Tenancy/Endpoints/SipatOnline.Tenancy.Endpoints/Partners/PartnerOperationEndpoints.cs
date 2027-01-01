@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Application.Partners.Managers;
 
 namespace SipatOnline.Tenancy.Endpoints.Partners;
 
@@ -26,6 +27,10 @@ public static class PartnerOperationEndpoints
             (await create.HandleAsync(new CreatePartnerCommand(request.Key, request.Name, request.Cnpj, request.Manager?.Login,
                     request.Manager?.Name, request.Manager?.Password), cancellationToken))
                 .ToHttp(id => TypedResults.Created($"/api/platform/partners/{id:D}", new IdAnswer(id))));
+
+        platform.MapGet("/partners/{partnerId:guid}/managers", async (Guid partnerId,
+                IUseCase<ListPartnerManagersQuery, IReadOnlyList<PartnerManagerContact>> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListPartnerManagersQuery(partnerId), cancellationToken)).ToHttp(managers => TypedResults.Ok(managers)));
 
         platform.MapPost("/partners/{partnerId:guid}/managers", async (Guid partnerId, PartnerManagerRequest request,
                 IUseCase<AddPartnerManagerCommand, Guid> add, CancellationToken cancellationToken) =>

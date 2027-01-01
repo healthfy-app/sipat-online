@@ -15,7 +15,8 @@ public interface IQuoteRequestStore
     /// The quotes the search finds, in the order asked; with nothing typed, every one. One whose e-mail was given up reads as
     /// not sent (<see cref="Domain.Quotes.QuoteRequestRules.HeldDelivery"/>).
     /// </summary>
-    Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, ColumnOrder<QuoteColumn> order, CancellationToken cancellationToken);
+    /// <param name="since">With a moment, only the ones made since then.</param>
+    Task<Page<QuoteRequest>> PageAsync(string? search, DateTimeOffset? since, PageRequest page, ColumnOrder<QuoteColumn> order, CancellationToken cancellationToken);
 
     /// <summary>What there is to say of all the quotes the search finds; recent are the ones made since then.</summary>
     Task<QuoteTotals> TotalsAsync(string? search, DateTimeOffset since, CancellationToken cancellationToken);

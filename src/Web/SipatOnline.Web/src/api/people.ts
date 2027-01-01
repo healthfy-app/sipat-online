@@ -20,8 +20,11 @@ export interface ParticipantAccountPage {
   items: ParticipantAccount[];
 }
 
+/** What a person made of a game, in the day of training it was in; no title when the game left the library. */
+export interface OutcomeGame { trackId: string; title: string | null; outcome: 'completed' | 'skipped'; stars: number; score: number; recordedAt: string }
 export interface ParticipantOutcomes {
   completedActivities: number; skippedActivities: number;
+  games: OutcomeGame[];
   certificates: { id: string; eventTitle: string; issuedAt: string; isDemonstration: boolean }[];
 }
 export function getParticipantOutcomes(participantId: string, companyId?: string): Promise<ParticipantOutcomes> {
@@ -117,8 +120,9 @@ export interface LearningParticipantReport {
   tracks: LearningExperience[];
 }
 
-export function getLearningParticipantReport(participantId: string): Promise<LearningParticipantReport> {
-  return requestJson<LearningParticipantReport>(`/api/admin/learning/participants/${participantId}/report`);
+/** `companyId`: whose they are, for the operation outside the company. */
+export function getLearningParticipantReport(participantId: string, companyId?: string): Promise<LearningParticipantReport> {
+  return requestJson<LearningParticipantReport>(`/api/admin/learning/participants/${participantId}/report`, { headers: forCompany(companyId) });
 }
 
 /** The administrator corrects the name of a collaborator of the company. */

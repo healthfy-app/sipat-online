@@ -41,6 +41,16 @@ public static class TrainingAudienceEndpoints
             (await countAudience.HandleAsync(new AudienceCountQuery(request.Targets), cancellationToken)).ToHttp(count => TypedResults.Ok(count)))
             .WithName("CountTrainingAudience");
 
+        // and who they are, or who it leaves out only for having no unit or no sector
+        group.MapPost("/registry/audience-people", async (
+                TrainingAudienceRequest request,
+                bool? leftOut,
+                [AsParameters] ListRequest list,
+                IUseCase<AudiencePeopleQuery, Page<PersonInPlace>> listPeople,
+                CancellationToken cancellationToken) =>
+            (await listPeople.HandleAsync(new AudiencePeopleQuery(request.Targets, leftOut ?? false, list.Asked()), cancellationToken)).ToHttp(people => TypedResults.Ok(people)))
+            .WithName("ListTrainingAudiencePeople");
+
         return endpoints;
     }
 }

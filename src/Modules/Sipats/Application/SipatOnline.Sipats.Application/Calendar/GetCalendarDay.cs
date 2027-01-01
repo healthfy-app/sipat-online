@@ -20,6 +20,6 @@ public sealed class GetCalendarDay(ICurrentActor actor, ITenantContext tenantCon
         // only the trainings the day is of: the others of its month, and of the companies still open, say nothing of it
         var (trainings, rows) = await calendar.ReadHeldAsync(query.Day, query.Day, query.Choice, cancellationToken);
         var day = DayInTraining.Of(query.Day, trainings);
-        return Result<CalendarDayView>.Success(new CalendarDayView(query.Day, rows.CompaniesOf(day.Held), day));
+        return Result<CalendarDayView>.Success(new CalendarDayView(query.Day, rows.CompaniesOf(day.Held), rows.CompaniesOf(day.OnlyOpen), day));
     }
 }

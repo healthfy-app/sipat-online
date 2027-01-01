@@ -1,8 +1,10 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes.Videos;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Application.Videos.Pictures;
+using SipatOnline.Learning.Application.Videos.Trainings;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Videos;
@@ -23,6 +25,22 @@ public sealed class LibraryVideoTests
 
         Assert.Equal([(sending.Id, 0), (ready.Id, 2)], listed.Value.Select(item => (item.Video.Id, item.CourseCount)));
         Assert.Equal(VideoScene.Now.AddDays(-1), scene.Library.AskedUploadingSince);
+    }
+
+    [Fact]
+    public async Task Where_a_video_is_used_is_for_the_operation_to_read()
+    {
+        var scene = new VideoScene();
+        var video = VideoScene.Video();
+        var model = new UsingTraining(Guid.NewGuid(), "Integração", null, null, null, null, null);
+        scene.Library = new FakeVideoLibrary(scene.Journal, video) { Trainings = [model] };
+        var asked = new TrainingsWithVideoQuery(video.Id, ListAsked.Of(null, null, null, null, null));
+
+        var trainings = await new ListTrainingsWithVideo(scene.Access, scene.Library).HandleAsync(asked, default);
+        var ofCompany = await new ListTrainingsWithVideo(new VideoScene(company: Guid.NewGuid()).Access, scene.Library).HandleAsync(asked, default);
+
+        Assert.Equal(model, Assert.Single(trainings.Value.Items));
+        Assert.False(ofCompany.IsSuccess);
     }
 
     [Fact]

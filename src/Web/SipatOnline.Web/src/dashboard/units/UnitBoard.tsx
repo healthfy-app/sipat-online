@@ -2,31 +2,32 @@ import { Link } from 'react-router-dom';
 import { NO_UNIT } from '@/api';
 import { PlaceUnplaced } from '@/collaborators/UnplacedNotice';
 import { SortHead, useSort, sorted, type SortValue } from '@/components/ui/sort';
-import { cn } from '@/lib/utils';
-import { useUnitScope } from '@/trainings/audience/unitScope';
-import type { byUnit, UnitGroup } from './byUnit';
+import { unitKey } from '@/dashboard/drill/peopleGroups';
 import DashboardPanel from '@/dashboard/DashboardPanel';
 import { pluralize } from '@/dashboard/dashboardText';
+import { DrillNumber } from '@/drill/DrillNumber';
+import { cn } from '@/lib/utils';
+import { useUnitScope } from '@/trainings/audience/unitScope';
+import type { UnitGroup, UnitRow } from './byUnit';
+import { groupOrder } from './unitGroups';
 
-type Column = 'name' | 'coordinator' | 'people' | 'ok' | 'behind' | 'notStarted' | 'percent';
-type Row = ReturnType<typeof byUnit>[number];
+type Column = 'name' | 'coordinator' | 'people' | UnitGroup | 'percent';
 
-/** How each unit that receives the training is doing, with who coordinates it. */
-export default function UnitBoard({ unitRows, labels: unitLabels, pendingColumn, coordinators, onError, onPlaced }: {
-  unitRows: ReturnType<typeof byUnit>; labels: Record<UnitGroup, string>;
-  /** The middle column's name: it changes with where the training is. */
-  pendingColumn: string; coordinators: ReadonlyMap<string, string[]>; onError: (message: string) => void; onPlaced: (message: string) => Promise<void>;
+/** How each unit that receives the training is doing, with who coordinates it. `onOpen` is given which people to show. */
+export default function UnitBoard({ unitRows, labels: unitLabels, coordinators, onOpen, onError, onPlaced }: {
+  unitRows: readonly UnitRow[]; labels: Record<UnitGroup, string>; coordinators: ReadonlyMap<string, string[]>;
+  onOpen: (key: string) => void; onError: (message: string) => void; onPlaced: (message: string) => Promise<void>;
 }) {
   const unitScope = useUnitScope();
   // it opens by the unit that needs the most attention; whatever the order, the people with no unit come last
   const sort = useSort<Column>('percent', 'ascending', key => (key === 'name' || key === 'coordinator' ? 'ascending' : 'descending'));
-  const values: Record<Column, (row: Row) => SortValue> = {
+  const values: Record<Column, (row: UnitRow) => SortValue> = {
     name: row => row.name,
     coordinator: row => (row.unitId ? coordinators.get(row.unitId)?.join(', ') : null),
-    people: row => row.people,
-    ok: row => row.ok,
-    behind: row => row.behind,
-    notStarted: row => row.notStarted,
+    people: row => row.people.size,
+    ok: row => row.groups.ok.size,
+    behind: row => row.groups.behind.size,
+    'not-started': row => row.groups['not-started'].size,
     percent: row => row.okPercent,
   };
   const shown = [...sorted(unitRows.filter(row => row.unitId !== null), values[sort.key], sort.direction), ...unitRows.filter(row => row.unitId === null)];
@@ -39,9 +40,7 @@ export default function UnitBoard({ unitRows, labels: unitLabels, pendingColumn,
               <SortHead column="name" sort={sort}>Unidade</SortHead>
               {!unitScope.mine && <SortHead column="coordinator" sort={sort}>Coordenador</SortHead>}
               <SortHead className="text-right" column="people" sort={sort}>Pessoas</SortHead>
-              <SortHead className="text-right" column="ok" sort={sort}>{unitLabels.ok}</SortHead>
-              <SortHead className="text-right" column="behind" sort={sort}>{pendingColumn}</SortHead>
-              <SortHead className="text-right" column="notStarted" sort={sort}>{unitLabels['not-started']}</SortHead>
+              {groupOrder.map(group => <SortHead className="text-right" column={group} key={group} sort={sort}>{unitLabels[group]}</SortHead>)}
               <SortHead className="w-40" column="percent" sort={sort}>{unitLabels.ok === 'Em dia' ? '% em dia' : '% concluído'}</SortHead>
             </tr>
           </thead>
@@ -60,10 +59,13 @@ export default function UnitBoard({ unitRows, labels: unitLabels, pendingColumn,
                   : (coordinators.get(row.unitId) ?? []).length > 0 ? <span className="line-clamp-2" data-no-translate>{coordinators.get(row.unitId)!.join(', ')}</span>
                     : <Link className="text-warning underline-offset-2 hover:underline" to="/admin/administracao">Sem coordenador</Link>}
               </td>}
-              <td className="text-right tabular-nums">{row.people}</td>
-              <td className="text-right tabular-nums">{row.ok}</td>
-              <td className={cn('text-right tabular-nums', row.behind > 0 && 'font-semibold text-warning')}>{row.behind}</td>
-              <td className="text-right tabular-nums">{row.notStarted}</td>
+              <td className="text-right tabular-nums"><DrillNumber onOpen={() => onOpen(unitKey(row.unitId))} value={row.people.size} /></td>
+              {groupOrder.map(group => {
+                const { size } = row.groups[group];
+                return <td className="text-right tabular-nums" key={group}>
+                  <DrillNumber className={cn(group === 'behind' && size > 0 && 'font-semibold text-warning')} onOpen={() => onOpen(unitKey(row.unitId, group))} value={size} />
+                </td>;
+              })}
               <td>
                 <div aria-label={`${row.okPercent}% ${unitLabels.ok === 'Em dia' ? 'em dia' : 'concluído'}`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={row.okPercent} className="flex items-center gap-2" role="progressbar">
                   <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${row.okPercent}%` }} /></span>

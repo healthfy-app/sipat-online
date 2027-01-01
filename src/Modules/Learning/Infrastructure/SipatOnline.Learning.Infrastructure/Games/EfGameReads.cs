@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Games;
+using SipatOnline.Learning.Infrastructure.Catalog;
 
 namespace SipatOnline.Learning.Infrastructure.Games;
 
@@ -50,6 +53,12 @@ public sealed class EfGameReads(PlatformDbContext db) : IGameReads
             : await db.GameModules.AcrossCompanies()
                 .Where(game => moduleIds.Contains(game.Id) && game.TenantId != null && game.TenantId != companyId)
                 .ToDictionaryAsync(game => game.Id, game => game.Title, cancellationToken);
+
+    public Task<Page<UsingTraining>> TrainingsAsync(Guid moduleId, ListAsked list, CancellationToken cancellationToken) =>
+        db.TrainingsUsingAsync(
+            db.PlatformCourseModuleLinks.Where(link => link.ModuleId == moduleId).Select(link => link.CourseId)
+                .Union(db.PlatformVideoCheckpoints.Where(checkpoint => checkpoint.ModuleId == moduleId).Select(checkpoint => checkpoint.CourseId)),
+            list, cancellationToken);
 
     private static Task<Dictionary<Guid, int>> UsesAsync(IQueryable<Guid> moduleIds, CancellationToken cancellationToken) =>
         moduleIds.GroupBy(id => id)

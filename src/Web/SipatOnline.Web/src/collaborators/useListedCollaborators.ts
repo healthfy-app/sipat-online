@@ -5,6 +5,7 @@ import { useDebounced } from '@/lib/useDebounced';
 import { filterParticipantProgress, receiving, summarizeParticipants } from '@/dashboard/participantProgress';
 import { filterByTraining, type useTrainingFilter } from '@/trainings/useTrainingFilter';
 import { collaboratorValue, firstDirection, type CollaboratorColumn } from './collaboratorOrder';
+import type { ListFilter } from './collaboratorsLists';
 import { filterByPlacement } from './profileFilter';
 import type { useCollaboratorFilters } from './useCollaboratorFilters';
 import { useCollaboratorList } from './useCollaboratorList';
@@ -15,7 +16,7 @@ const byName = new Intl.Collator('pt-BR');
  * Who of the company is on screen, after the training chosen and the filters: the page of the list with its selection,
  * the numbers on top and who goes in the report.
  */
-export function useListedCollaborators({ people, rows, profiles, registry, training, filters: { search, filter, unitFilter, sectorFilter, levelFilter } }: {
+export function useListedCollaborators({ people, rows, profiles, registry, training, filters: { search, setSearch, filter, setFilter, unitFilter, sectorFilter, levelFilter } }: {
   people: ParticipantAccount[] | null; rows: LearningParticipantProgress[]; profiles: Map<string, ParticipantProfile> | null; registry: CompanyRegistry | null;
   training: ReturnType<typeof useTrainingFilter>; filters: ReturnType<typeof useCollaboratorFilters>;
 }) {
@@ -69,8 +70,19 @@ export function useListedCollaborators({ people, rows, profiles, registry, train
   // the spreadsheet is of the people on screen: who lost the access only goes when the list is showing them
   const reported = listed.filter(person => person.isActive || filter === 'all' || filter === 'inactive');
 
+  // who has access is counted with a training chosen too, and there the list needs the ones out of it
+  const withOutside = (which: ListFilter) => which === 'active' && training.selectedId !== null;
+  /** The number on top whose people are the ones in the list now, whatever the unit, the sector and the level. */
+  const showing = search.trim() === '' && showOutside === withOutside(filter) ? filter : null;
+  /** Puts the people of a number on top in the list; the same number again puts it back as it opens. */
+  const show = (which: ListFilter) => {
+    setSearch('');
+    setFilter(which === showing ? 'active' : which);
+    setShowOutside(which !== showing && withOutside(which));
+  };
+
   return {
     trainingRows, showOutside, setShowOutside, outside: training.selectedId !== null ? within.outside.length : 0,
-    total: summaries.length, visible: visible.length, list, order, counts, reported,
+    total: summaries.length, visible: visible.length, list, order, counts, reported, showing, show,
   };
 }

@@ -10,14 +10,22 @@ public sealed class CompanyQualityReading(
 {
     public async Task<Result<CompanyPlaybackQuality>> OfAsync(Guid companyId, Guid? sipatId, int? day, CancellationToken cancellationToken)
     {
+        var found = await CompanyAsync(companyId, sipatId, cancellationToken);
+        if (!found.IsSuccess) return found.Error;
+
+        var nothing = NothingPlayed(found.Value, day);
+        return Result<CompanyPlaybackQuality>.Success(found.Value.SessionsOf(sipatId, day) is { } sessions
+            ? await PlayedAsync(nothing, sessions, cancellationToken)
+            : nothing);
+    }
+
+    /// <summary>The company, for whoever may read how its videos played, when it has the training that was asked for.</summary>
+    public async Task<Result<QualityCompany>> CompanyAsync(Guid companyId, Guid? sipatId, CancellationToken cancellationToken)
+    {
         if (!PlatformOperation.IsAsking(actor, tenantContext)) return PlaybackQualityErrors.Forbidden;
         if (await store.FindCompanyAsync(companyId, cancellationToken) is not { } company) return PlaybackQualityErrors.CompanyNotFound;
         if (sipatId is not null && company.Trainings.All(item => item.Id != sipatId)) return PlaybackQualityErrors.TrainingNotFound;
-
-        var nothing = NothingPlayed(company, day);
-        return Result<CompanyPlaybackQuality>.Success((sipatId ?? company.Shown?.Id) is { } training
-            ? await PlayedAsync(nothing, new QualityFilter(companyId, training, day), cancellationToken)
-            : nothing);
+        return Result<QualityCompany>.Success(company);
     }
 
     private static CompanyPlaybackQuality NothingPlayed(QualityCompany company, int? day) => new(

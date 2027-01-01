@@ -1,7 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { previewDraw, type Draw, type DrawChances, type DrawPreview, type DrawRule } from '@/api';
 import { getErrorMessage } from '@/lib/errorMessage';
-import { unitKey } from './drawForm';
+import { unitKey } from './drawUnits';
 import type { When } from './DrawWhen';
 
 /** Who the server would put in the urn with these choices, and the units marked to go in. */

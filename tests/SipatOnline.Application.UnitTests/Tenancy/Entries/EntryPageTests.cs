@@ -64,6 +64,8 @@ public sealed class EntryPageTests
 
         Assert.Equal(new EntryCounts(Deciding: 7, Owing: 18, Settled: 8, Closed: 13), EntryCounts.Of(tallies));
         Assert.Equal(new EntryNumbers(Ready: 4, Unready: 3, Settled: 8, Due: new EntryAmount(5, 500m), Late: new EntryAmount(6, 600m)), EntryNumbers.Of(tallies));
+        // the number each is listed under; who has no password yet, or no portal, is only in the list of all the pending ones
+        Assert.Equal([EntryFigure.Ready, null, EntryFigure.Ready, EntryFigure.Ready, null, EntryFigure.Due, EntryFigure.Late, null, null, null], tallies.Select(tally => tally.Figure));
     }
 
     [Fact]

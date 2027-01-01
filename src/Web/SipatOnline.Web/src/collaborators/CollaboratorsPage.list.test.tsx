@@ -67,6 +67,23 @@ describe('collaborators', () => {
     expect(within(table).getByText('Maria José Oliveira')).toBeVisible();
   });
 
+  it('puts the people of a number on top in the list, and back with the same number', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
+    const finished = within(screen.getByRole('region', { name: 'Resumo dos colaboradores' })).getByRole('button', { name: /Concluíram/ });
+    await user.type(screen.getByRole('searchbox'), 'ana');
+    await user.click(finished);
+    // the search goes: the list is of everyone in the number
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(2));
+    expect(within(table).getByText('Maria José Oliveira')).toBeVisible();
+    expect(finished).toHaveAttribute('aria-pressed', 'true');
+    await user.click(finished);
+    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(2));
+    expect(finished).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('keeps the unit filter in its place when the company has no units, saying there are none', async () => {
     vi.mocked(api.getCompanyRegistry).mockResolvedValue({ ...registry(), units: [] });
     renderPage();

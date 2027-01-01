@@ -1,13 +1,14 @@
 import type { DrawMode, DrawPreview } from '@/api';
-import { unitKey, type Prize } from './drawForm';
+import type { Prize } from './drawForm';
+import { goingIn, unitsToMark } from './drawUnits';
 import { brasiliaInstant } from '@/draws/drawWords';
 import type { When } from './DrawWhen';
 
 /** What the filled-in draw comes to, what is missing in it, and which of the three steps can be left behind. */
 export function drawReadiness({ name, list, mode, when }: { name: string; list: Prize[]; mode: DrawMode; when: When },
   preview: DrawPreview | null, marked: Set<string> | null) {
-  const units = (preview?.units ?? []).filter(unit => mode === 'Company' || unit.unitId !== null);
-  const chosen = units.filter(unit => marked?.has(unitKey(unit.unitId)));
+  const units = preview ? unitsToMark(preview, mode) : [];
+  const chosen = preview ? goingIn(preview, mode, marked) : [];
   const eligible = chosen.reduce((sum, unit) => sum + unit.eligible, 0);
   // by hand, an urn with nobody is not drawn; set ahead, each marked unit may have people by then
   const urns = when.now ? chosen.filter(unit => unit.eligible > 0).length : chosen.length;

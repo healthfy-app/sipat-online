@@ -8,8 +8,10 @@ import { plural, whole, calendarDay } from '@/lib/format';
 const weekdayAndDate = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
-/** The likes of each day as thin bars, with the number of the day under the pointer. A table says the same for screen readers. */
-export function DaysChart({ days, title }: { days: VideoLikeReport['days']; title: string }) {
+const said = (day: VideoLikeReport['days'][number]) => `${plural(day.likes, 'curtida', 'curtidas')} · ${weekdayAndDate.format(asDate(day.day))}`;
+
+/** The likes of each day as thin bars, with the number of the day under the pointer. A bar opens the likes of its day. */
+export function DaysChart({ days, title, onOpen }: { days: VideoLikeReport['days']; title: string; onOpen: (day: string) => void }) {
   const reduced = useReducedMotion();
   const [hover, setHover] = useState<number | null>(null);
   const top = Math.max(1, ...days.map(day => day.likes));
@@ -24,30 +26,29 @@ export function DaysChart({ days, title }: { days: VideoLikeReport['days']; titl
         {total === 0 ? 'Nenhuma curtida nestes dias' : <>Melhor dia: <strong className="font-semibold text-foreground">{weekdayAndDate.format(asDate(best.day))}</strong> · {plural(best.likes, 'curtida', 'curtidas')}</>}
       </p>
     </header>
-    <div aria-hidden="true" className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 text-[0.6875rem] text-muted-foreground tabular-nums">
+    <div className="relative">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 text-[0.6875rem] text-muted-foreground tabular-nums">
         <span>{whole(top)}</span><span className="h-px flex-1 border-t border-dashed border-border" />
       </div>
-      <div className="flex h-40 items-end gap-[2px] border-b border-border pt-5" onMouseLeave={() => setHover(null)}>
-        {days.map((day, index) => <div className="group relative flex h-full min-w-0 flex-1 cursor-default items-end" key={day.day} onMouseEnter={() => setHover(index)}>
-          <motion.span animate={{ height: day.likes ? `${Math.max(4, day.likes / top * 100)}%` : '2px' }}
+      <div aria-labelledby="likes-days" className="flex h-40 items-end gap-[2px] border-b border-border pt-5" onMouseLeave={() => setHover(null)} role="group">
+        {days.map((day, index) => {
+          const bar = <motion.span animate={{ height: day.likes ? `${Math.max(4, day.likes / top * 100)}%` : '2px' }}
             className={cn('block w-full rounded-t-[4px] transition-colors duration-150', day.likes ? (hover === index ? 'bg-coral-401' : 'bg-heart') : 'bg-border')}
-            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: easeOut }} />
-        </div>)}
+            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: easeOut }} />;
+          const frame = 'flex h-full min-w-0 flex-1 items-end';
+          return day.likes === 0 ? <div aria-hidden="true" className={frame} key={day.day} onMouseEnter={() => setHover(index)}>{bar}</div>
+            : <button aria-label={said(day)} className={cn(frame, 'm-0 min-h-0 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-ring')} key={day.day}
+              onBlur={() => setHover(null)} onClick={() => onOpen(day.day)} onFocus={() => setHover(index)} onMouseEnter={() => setHover(index)} type="button">{bar}</button>;
+        })}
       </div>
-      {shown && hover !== null && <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-forest-deep px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-overlay"
+      {shown && hover !== null && <div aria-hidden="true" className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-forest-deep px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-overlay"
         style={{ left: `${(hover + 0.5) / days.length * 100}%` }}>
         <strong className="font-semibold tabular-nums">{plural(shown.likes, 'curtida', 'curtidas')}</strong> · {weekdayAndDate.format(asDate(shown.day))}
       </div>}
-      <div className="relative mt-1.5 h-4 text-[0.6875rem] text-muted-foreground tabular-nums">
+      <div aria-hidden="true" className="relative mt-1.5 h-4 text-[0.6875rem] text-muted-foreground tabular-nums">
         {marks.map((index, position) => days[index] && <span className={cn('absolute', position === 0 ? 'left-0' : position === marks.length - 1 ? 'right-0' : '-translate-x-1/2')}
           key={index} style={position > 0 && position < marks.length - 1 ? { left: `${(index + 0.5) / days.length * 100}%` } : undefined}>{calendarDay(days[index].day, true)}</span>)}
       </div>
     </div>
-    <table className="sr-only">
-      <caption>{title}</caption>
-      <thead><tr><th scope="col">Dia</th><th scope="col">Curtidas</th></tr></thead>
-      <tbody>{days.filter(day => day.likes > 0).map(day => <tr key={day.day}><td>{weekdayAndDate.format(asDate(day.day))}</td><td>{day.likes}</td></tr>)}</tbody>
-    </table>
   </section>;
 }

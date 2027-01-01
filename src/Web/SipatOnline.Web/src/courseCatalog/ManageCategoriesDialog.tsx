@@ -1,5 +1,6 @@
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { createCourseCategory, deleteCourseCategory, renameCourseCategory, type CourseCategory } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -77,7 +78,9 @@ export default function ManageCategoriesDialog({
               ) : (
                 <>
                   <span className="min-w-0 flex-1 truncate font-semibold" data-no-translate>{category.name}</span>
-                  <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{pluralize(category.courseCount, 'treinamento', 'treinamentos')}</span>
+                  {category.courseCount === 0 ? <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">nenhum treinamento</span>
+                    : <Link className="relative whitespace-nowrap text-xs tabular-nums text-primary no-underline underline-offset-2 after:absolute after:-inset-2 hover:underline" onClick={onClose}
+                        title="Ver os treinamentos da categoria" to={`/platform/courses?categoria=${category.id}&status=all`}>{pluralize(category.courseCount, 'treinamento', 'treinamentos')}</Link>}
                   <Button aria-label={`Renomear ${category.name}`} disabled={busy} onClick={() => setEditing({ id: category.id, name: category.name })} size="icon-sm" variant="ghost"><Pencil /></Button>
                   <Button aria-label={`Excluir ${category.name}`} disabled={busy} onClick={() => { setEditing(null); setRemoving(category.id); }} size="icon-sm" variant="ghost"><Trash2 /></Button>
                 </>

@@ -65,7 +65,7 @@ public sealed record PrizeDraw(
         before is null ? this : this with { Id = before.Id, CreatedAt = before.CreatedAt, CreatedBy = before.CreatedBy };
 
     /// <summary>The people it is among: the ones of its units, or everyone.</summary>
-    public PeopleScope Scope() => UnitIds.Count == 0 ? PeopleScope.Everyone : PeopleScope.Of(UnitIds);
+    public PeopleScope Scope() => DrawTerms.ScopeOf(UnitIds);
 
     /// <summary>Whether its urn is of someone in this unit: the whole company's is of everyone, even of who is in no unit.</summary>
     public bool IsFor(Guid? unitId) => UnitIds.Count == 0 || (unitId is { } unit && UnitIds.Contains(unit));
@@ -95,9 +95,7 @@ public sealed record PrizeDraw(
     /// <summary>With its urn fixed: who the rule puts in it, each with their chances, and its code.</summary>
     public PrizeDraw WithUrn(IEnumerable<DrawCandidate> candidates)
     {
-        var entries = candidates.Where(candidate => candidate.Days.Meet(Rule))
-            .Select(candidate => new DrawEntry(candidate.Person.PersonId, candidate.Person.UnitId, candidate.DaysDone, candidate.Days.Chances(Chances)))
-            .ToArray();
+        var entries = candidates.Select(candidate => candidate.EntryBy(Rule, Chances)).OfType<DrawEntry>().ToArray();
         return this with { Entries = entries, UrnCode = CodeOf(entries) };
     }
 

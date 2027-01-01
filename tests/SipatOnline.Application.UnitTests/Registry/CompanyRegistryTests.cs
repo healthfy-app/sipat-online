@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Team;
@@ -15,6 +16,33 @@ public sealed class CompanyRegistryTests
         var world = new RegistryWorld(CompanyReach.Collaborator);
         var result = await world.Get.HandleAsync(new GetCompanyRegistryQuery(), None);
         Assert.Equal("registry.read_forbidden", result.Error.Code);
+    }
+
+    [Fact]
+    public async Task Who_is_in_a_unit_is_told_to_who_reaches_it()
+    {
+        var (minas, paulo) = (Guid.NewGuid(), Guid.NewGuid());
+        var (administrator, coordinator, collaborator) = (People(CompanyReach.Administrator), People(CompanyReach.Coordinator([minas])), People(CompanyReach.Collaborator));
+
+        Assert.Equal(["Ana", "Bia", "Caio"], await administrator(PeopleScope.Everyone));
+        Assert.Equal(["Bia"], await administrator(PeopleScope.Of([paulo])));
+        Assert.Equal(["Caio"], await administrator(PeopleScope.Unplaced));
+        // the ones of their unit, whatever a coordinator asks for
+        Assert.Equal(["Ana"], await coordinator(PeopleScope.Everyone));
+        Assert.Empty(await coordinator(PeopleScope.Of([paulo])));
+        Assert.Empty(await coordinator(PeopleScope.Unplaced));
+        Assert.Equal(["registry.read_forbidden"], await collaborator(PeopleScope.Everyone));
+
+        Func<PeopleScope, Task<IEnumerable<string>>> People(CompanyReach reach)
+        {
+            var world = new RegistryWorld(reach);
+            world.Placed.AddRange([("Ana", minas), ("Bia", paulo), ("Caio", null)]);
+            return async scope =>
+            {
+                var found = await world.Find.HandleAsync(new ListRegistryPeopleQuery(scope, null, ListAsked.Of(null, null, null, null, null)), None);
+                return found.IsSuccess ? found.Value.Items.Select(person => person.Person) : [found.Error.Code];
+            };
+        }
     }
 
     [Fact]

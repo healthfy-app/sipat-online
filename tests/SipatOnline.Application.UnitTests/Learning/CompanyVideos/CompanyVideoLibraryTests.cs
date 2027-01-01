@@ -24,13 +24,14 @@ public sealed class CompanyVideoLibraryTests
     public async Task The_list_says_where_each_video_is_used_and_what_may_still_be_sent()
     {
         var (used, loose) = (VideoScene.Video(owner: company), VideoScene.Video(owner: company));
+        // two trainings of the same name are two trainings
         var reads = new FakeCompanyVideoReads([used, loose], [(used.Id, "SIPAT 2026"), (used.Id, "SIPAT 2026"), (used.Id, "Integração")]);
         var accounts = new FakeCompanyVideoAccounts(termsAccepted: false) { Room = new CompanyVideoRoom(2_000, 5_000) };
 
         var list = await new ListCompanyVideos(new FakeTenantContext(company), new FakeCompanyPlans(CompanyPlan.Ouro), reads, accounts)
             .HandleAsync(new ListCompanyVideosQuery(), default);
 
-        Assert.Equal(["SIPAT 2026", "Integração"], list.Value.Videos[0].Trainings);
+        Assert.Equal(["SIPAT 2026", "SIPAT 2026", "Integração"], list.Value.Videos[0].Trainings.Select(training => training.Title));
         Assert.Empty(list.Value.Videos[1].Trainings);
         Assert.Equal((2_000L, 5_000L, false, false), (list.Value.UsedBytes, list.Value.QuotaBytes, list.Value.TermsAccepted, list.Value.CanSend));
     }
@@ -140,7 +141,7 @@ public sealed class CompanyVideoLibraryTests
         public Task<IReadOnlyList<PlatformCourseVideo>> ListAsync(Guid companyId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PlatformCourseVideo>>(own);
 
-        public Task<ILookup<Guid, string>> TrainingsWithAsync(Guid companyId, IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken) =>
-            Task.FromResult(uses.ToLookup(use => use.Video, use => use.Training));
+        public Task<ILookup<Guid, CompanyVideoTraining>> TrainingsWithAsync(Guid companyId, IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken) =>
+            Task.FromResult(uses.ToLookup(use => use.Video, use => new CompanyVideoTraining(Guid.NewGuid(), use.Training, VideoScene.Now, VideoScene.Now.AddDays(5))));
     }
 }

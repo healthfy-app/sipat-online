@@ -33,8 +33,8 @@ function ShowAll({ count, open, onToggle }: { count: number; open: boolean; onTo
   return <Button className="justify-self-start" onClick={onToggle} size="sm" variant="ghost">{open ? 'Ver menos' : `Ver todos (${count})`}</Button>;
 }
 
-/** Where each person is in the training on screen; a step chosen shows only its people in the table below. */
-export function StepList({ steps, selected, onSelect }: { steps: readonly Step[]; selected: string | null; onSelect: (key: string | null) => void }) {
+/** Where each person is in the training on screen; a step opens who is in it. */
+export function StepList({ steps, onOpen }: { steps: readonly Step[]; onOpen: (key: string) => void }) {
   const [open, setOpen] = useState(false);
   const total = steps.reduce((sum, step) => sum + step.people.size, 0);
   // the two ends are always in sight: only days in the middle are put away
@@ -44,8 +44,7 @@ export function StepList({ steps, selected, onSelect }: { steps: readonly Step[]
       <ul aria-label="Pessoas em cada etapa" className="-mx-2 my-0 grid list-none gap-1 p-0">
         {shown.map(step => (
           <li key={step.key}>
-            <button aria-pressed={selected === step.key} className={cn(rowButton, selected === step.key && 'bg-muted')} disabled={step.people.size === 0}
-              onClick={() => onSelect(selected === step.key ? null : step.key)} type="button">
+            <button className={rowButton} disabled={step.people.size === 0} onClick={() => onOpen(step.key)} title="Ver quem são" type="button">
               <span className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="min-w-0 break-words">{step.label}</span>
                 <strong className="font-semibold tabular-nums">{step.people.size.toLocaleString('pt-BR')}</strong>

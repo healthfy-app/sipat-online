@@ -1,10 +1,7 @@
 import type { RankingPeriod, RegistryItem } from '@/api';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-
-const periods: { value: RankingPeriod; label: string }[] = [
-  { value: 'all', label: 'Todo o período' }, { value: 'week', label: 'Últimos 7 dias' }, { value: 'today', label: 'Hoje' },
-];
+import { periods } from './companyRankingText';
 
 /** Which sector and which days the company looks at. */
 export function CompanyRankingFilters({ sectors, sectorId, period, onSector, onPeriod }: {

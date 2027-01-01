@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Domain.Quality;
+
 namespace SipatOnline.Learning.Application.Quality;
 
 /// <summary>The sessions of a training by video and by person, and the names of the few that are shown.</summary>

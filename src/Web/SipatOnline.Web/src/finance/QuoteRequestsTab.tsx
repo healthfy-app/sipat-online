@@ -1,52 +1,63 @@
 import { FileDown, Mail } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { listQuoteRequests, type QuoteColumn, type QuoteRequestPage } from '@/api';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { EmptyState } from '@/components/ui/page';
+import { EmptyState, Stat } from '@/components/ui/page';
 import { Pagination } from '@/components/ui/pagination';
 import { SortHead, useSort } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/components/LoadingState';
 import { ErrorNote } from '@/components/ui/note';
 import { money } from './format';
-import { brasiliaMoment } from '@/lib/format';
+import { brasiliaMoment, whole } from '@/lib/format';
 import { useDebounced } from '@/lib/useDebounced';
 import { useServerPage } from '@/lib/useServerPage';
 
 const failed = () => 'Não foi possível carregar os pedidos de orçamento.';
 
+/** Whether only the quotes of the last days are listed, as the address says it. */
+function useOnlyRecent() {
+  const [params, setParams] = useSearchParams();
+  const list = (recent: boolean) => setParams(now => {
+    const next = new URLSearchParams(now);
+    if (recent) next.set('so', 'ultimos-7-dias'); else next.delete('so');
+    return next;
+  }, { replace: true });
+  return { recent: params.get('so') === 'ultimos-7-dias', list };
+}
+
 /**
  * Who asked for a quote on the site (RAFA-0004): each PDF downloaded or e-mailed, with the name, the e-mail, the
- * company, the plan, the people and the value. The same comes by e-mail to SIPAT Online when the server has one.
+ * company, the plan, the people and the value. The same comes by e-mail to SIPAT Online when the server has one. The
+ * numbers at the top say which of them are listed right below.
  */
 export function QuoteRequestsTab() {
+  const { recent, list } = useOnlyRecent();
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), 300);
   // it opens by the newest; a title asks the server for another order of the whole list, from its first page
   const sort = useSort<QuoteColumn>('when', 'descending', key => (key === 'when' || key === 'value' ? 'descending' : 'ascending'));
   const descending = sort.direction === 'descending';
   const read = useCallback((part: { offset: number; limit: number }) =>
-    listQuoteRequests({ ...part, search, sort: sort.key, descending }).then((found): QuoteRequestPage & { search: string } => ({ ...found, search })), [search, sort.key, descending]);
+    listQuoteRequests({ ...part, search, sort: sort.key, descending, recent: recent || undefined })
+      .then((found): QuoteRequestPage & { search: string } => ({ ...found, search })), [search, sort.key, descending, recent]);
   const { answer, behind, down, busy, page, setPage, size, setSize } = useServerPage(read, failed);
 
   if (!answer) return down ? <EmptyState title={down} /> : <LoadingState>Carregando os pedidos de orçamento...</LoadingState>;
 
   const rows = answer.items;
   // nobody asked for a quote yet: there is nothing to look for
-  const nobody = !answer.search && !query && answer.totalCount === 0;
+  const nobody = !answer.search && !query && answer.all === 0;
 
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
-        {[['Pedidos', answer.totalCount], ['Nos últimos 7 dias', answer.lastWeek], ['Pessoas orçadas', answer.people]].map(([label, value]) => (
-          <Card className="grid gap-1 p-4" key={label}>
-            <span className="text-sm text-muted-foreground">{label}</span>
-            <strong className="text-2xl font-semibold tabular-nums">{Number(value).toLocaleString('pt-BR')}</strong>
-          </Card>
-        ))}
+        <Stat label="Pedidos" onClick={answer.all > 0 ? () => list(false) : undefined} pressed={!recent} value={whole(answer.all)} />
+        <Stat label="Nos últimos 7 dias" onClick={answer.lastWeek > 0 || recent ? () => list(!recent) : undefined} pressed={recent} value={whole(answer.lastWeek)} />
+        <Stat label="Pessoas orçadas" value={whole(answer.people)} />
       </div>
       {!nobody && <Field className="sm:max-w-md" htmlFor="quotes-search" label="Buscar">
         <Input id="quotes-search" onChange={event => setQuery(event.target.value)} placeholder="Nome, e-mail, empresa ou CNPJ" type="search" value={query} />
@@ -55,6 +66,7 @@ export function QuoteRequestsTab() {
       {rows.length === 0
         ? answer.search
           ? <EmptyState action={<Button onClick={() => setQuery('')} variant="outline">Limpar a busca</Button>} title="Nenhum pedido com essa busca" />
+          : answer.all > 0 ? <EmptyState action={<Button onClick={() => list(false)} variant="outline">Ver todos os pedidos</Button>} title="Nenhum pedido nos últimos 7 dias" />
           : <EmptyState title="Nenhum pedido ainda" description="Cada orçamento gerado no site aparece aqui, do mais novo para o mais antigo." />
         : (
           <div><Table panel aria-label="Pedidos de orçamento">

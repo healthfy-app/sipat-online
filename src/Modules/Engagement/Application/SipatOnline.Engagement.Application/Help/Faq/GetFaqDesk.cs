@@ -12,7 +12,7 @@ public sealed class GetFaqDesk(HelpAccess access, IFaqStore store, IHelpQueries 
         var operation = access.Operation();
         if (!operation.IsSuccess) return Result<HelpFaqDesk>.Failure(operation.Error);
         var items = await store.AllAsync(cancellationToken);
-        var asked = await queries.AskedSinceAsync(clock.GetUtcNow() - TimeSpan.FromDays(options.DemandDays), cancellationToken);
+        var asked = await queries.AskedSinceAsync(options.DemandSince(clock.GetUtcNow()), cancellationToken);
         var demand = asked.GroupBy(item => item.Subject).Select(group => new HelpDemand(group.Key, group.Sum(item => item.Count),
                 group.Where(item => !item.ToOperation).Sum(item => item.Count), group.Where(item => item.ToOperation).Sum(item => item.Count),
                 items.Count(item => item.Published && item.Subject == group.Key)))

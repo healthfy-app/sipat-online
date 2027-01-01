@@ -16,19 +16,18 @@ public sealed class GetCompanyRanking(ITenantContext tenant, IRankingBoards boar
         if (tenant.CurrentTenantId is not { } company) return RankingErrors.CompanyRequired;
 
         var board = await boards.GetAsync(company.Value, RankingPeriod.Of(query.Period), cancellationToken);
-        var inScope = board.Players.Where(player => query.Scope.Includes(player.UnitId)).ToArray();
-        var within = inScope.Where(player => query.SectorId is null || player.SectorId == query.SectorId).ToArray();
+        var within = board.Within(query.Scope, query.SectorId);
         // the whole company is already in order; a part of it is put in order here
-        var ranked = within.Length == board.Players.Count ? board.Ranked : RankingOrder.Rank(within);
+        var ranked = within.Count == board.Players.Count ? board.Ranked : RankingOrder.Rank(within);
         // a column that is not of the list leaves it in the order of the dispute
         var order = RankingListOrder.ByPosition.Or(query.Sort, query.Descending) ?? RankingListOrder.ByPosition;
-        var found = RankingListOrder.Put(Named(ranked, query.Search?.Trim()), board, order);
+        var found = RankingListOrder.Put(Named(ranked, query.Search?.Trim()), item => item.Player, board, order);
         var page = found.Skip(Math.Max(0, query.Skip ?? 0)).Take(Math.Clamp(query.Take ?? PageSize, 1, LongestPage));
-        return Result<CompanyRanking>.Success(new CompanyRanking(within.Length, within.Count(player => player.HasPlayed), ranked.Count,
+        return Result<CompanyRanking>.Success(new CompanyRanking(within.Count, within.Count(player => player.HasPlayed), ranked.Count,
             within.Sum(player => player.Games), within.Sum(player => player.Stars), within.Sum(player => player.Points),
             found.Count, [.. page.Select(item => PlacedPerson.Of(item, board))],
             // the sectors of the chosen unit (or every sector, each inside its unit); a unit's place is among all of them
-            RankingOrder.RankSectors(inScope, board), RankingOrder.RankUnits(board.Players, board)));
+            RankingOrder.RankSectors(board.Within(query.Scope), board), RankingOrder.RankUnits(board.Players, board)));
     }
 
     private static IReadOnlyList<RankedPlayer> Named(IReadOnlyList<RankedPlayer> ranked, string? search) =>

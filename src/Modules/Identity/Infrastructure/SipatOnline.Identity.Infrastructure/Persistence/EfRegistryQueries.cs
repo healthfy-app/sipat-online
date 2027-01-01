@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Registry;
@@ -37,6 +38,13 @@ public sealed class EfRegistryQueries(PlatformDbContext db) : IRegistryQueries
             // how many the company hired is the company's to know
             reach.WholeCompany ? await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(cancellationToken) : null,
             await people.CountAsync(cancellationToken), unplaced, reach.WholeCompany ? await CoordinatorsAsync(tenant, cancellationToken) : null);
+    }
+
+    public Task<Page<PersonInPlace>> PeopleAsync(TenantId tenant, PeopleScope scope, Guid? sectorId, ListAsked list, CancellationToken cancellationToken)
+    {
+        var people = Participants(tenant.Value).Within(scope);
+        if (sectorId is { } sector) people = people.Where(person => person.SectorId == sector);
+        return people.InPlaceAsync(db, list, cancellationToken);
     }
 
     public Task<int> PeopleInAsync(TenantId tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) =>

@@ -8,18 +8,17 @@ import AddCollaboratorsDialog from './AddCollaboratorsDialog';
 import EditCollaboratorDialog from './EditCollaboratorDialog';
 import { may } from '@/collaborators/levels';
 import PlacementDialog from './PlacementDialog';
-import ProgressDialog from './ProgressDialog';
 import type { useCollaboratorDialogs } from './useCollaboratorDialogs';
 
 /** The dialogs of the list of collaborators, and what the page does when each one is done. */
-export function CollaboratorDialogs({ dialogs, chosen, me, profiles, registry, onRegistryChanged, trainingId, canDelegate, delegable, onAccountsChanged, onRefresh, onPlaced, onMoved }: {
+export function CollaboratorDialogs({ dialogs, chosen, me, profiles, registry, onRegistryChanged, canDelegate, delegable, onAccountsChanged, onRefresh, onPlaced, onMoved }: {
   dialogs: ReturnType<typeof useCollaboratorDialogs>;
   /** The account of whoever is signed in. */
   me?: string;
   /** The ones selected in the list. */
   chosen: ParticipantAccount[];
   profiles: Map<string, ParticipantProfile> | null; registry: CompanyRegistry | null; onRegistryChanged: (registry: CompanyRegistry) => void;
-  trainingId: string | null; canDelegate: boolean; delegable: (person: ParticipantAccount) => boolean;
+  canDelegate: boolean; delegable: (person: ParticipantAccount) => boolean;
   onAccountsChanged: (message: string) => void;
   /** Someone was edited or added: closes and reads the list again. */
   onRefresh: (message: string) => Promise<void>;
@@ -28,7 +27,7 @@ export function CollaboratorDialogs({ dialogs, chosen, me, profiles, registry, o
   /** Who coordinated was moved, and that was decided about. */
   onMoved: (message: string) => Promise<void>;
 }) {
-  const { editing, setEditing, viewing, setViewing, adding, setAdding, placing, setPlacing, accountAction, setAccountAction, moved, setMoved } = dialogs;
+  const { editing, setEditing, adding, setAdding, placing, setPlacing, accountAction, setAccountAction, moved, setMoved } = dialogs;
   const about = (person: ParticipantAccount) => ({ id: person.id, name: person.displayName, unitId: profiles?.get(person.id)?.unitId ?? null });
   /** Of the ones chosen, who can lose the access, and whose record can be corrected: the others stay as they are. */
   const removable = chosen.filter(person => person.isActive && may(person, 'Account'));
@@ -45,7 +44,6 @@ export function CollaboratorDialogs({ dialogs, chosen, me, profiles, registry, o
     {accountAction === 'promote' && <PromoteDialog onClose={closeAccounts} onDone={onAccountsChanged} people={chosen} />}
     {accountAction === 'password' && <ResetPasswordsDialog onClose={closeAccounts} onDone={onAccountsChanged} people={removable} />}
     {accountAction === 'delete' && <DeleteAccountsDialog onClose={closeAccounts} onDone={onAccountsChanged} people={removable} />}
-    {viewing && <ProgressDialog onClose={() => setViewing(null)} person={viewing} trainingId={trainingId} />}
     {adding && <AddCollaboratorsDialog onClose={() => setAdding(false)} onCreated={onRefresh} />}
   </>;
 }

@@ -1,9 +1,11 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { getFaqDesk, orderFaq, removeFaq, type HelpArticleDraft, type HelpArticleRow, type HelpDemand, type HelpFaqDesk } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
+import { DrillText } from '@/drill/DrillNumber';
+import { useHeldDrill } from '@/drill/useHeldDrill';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/components/LoadingState';
@@ -12,6 +14,9 @@ import { audiences, emptyDraft, FaqDialog } from './FaqDialog';
 import { companySubjects, personSubjects, subjectOf } from './subjects';
 import { plural } from '@/lib/format';
 import { sayError } from '@/lib/errorMessage';
+import { subjectStep } from './subjectStep';
+
+const LatelyAsked = lazy(() => import('./LatelyAsked'));
 
 /** A subject only one side asks about is answered to that side; one both ask about, to everyone. */
 const audienceOf = (subject: string): HelpArticleDraft['audience'] => {
@@ -88,6 +93,7 @@ export function FaqPanel() {
 
 /** How much each subject was asked about, the most first. One measure, one color: the number is said beside its bar. */
 function Demand({ items, days, onWrite }: { items: HelpDemand[]; days: number; onWrite: (subject: string) => void }) {
+  const drill = useHeldDrill();
   const top = Math.max(1, ...items.map(item => item.requests));
   return (
     <section aria-labelledby="faq-demand" className="grid gap-4 rounded-xl bg-card p-5 shadow-card">
@@ -105,7 +111,7 @@ function Demand({ items, days, onWrite }: { items: HelpDemand[]; days: number; o
                 <li className="grid gap-1.5" key={item.subject}>
                   <span className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-1.5 font-semibold"><Icon aria-hidden="true" className="size-4 shrink-0 text-primary" /><span className="truncate">{name}</span></span>
-                    <span className="shrink-0 font-semibold tabular-nums">{plural(item.requests, 'pedido', 'pedidos')}</span>
+                    <DrillText className="shrink-0 font-semibold" onOpen={() => drill.open(subjectStep(item.subject))} says="Ver os pedidos">{plural(item.requests, 'pedido', 'pedidos')}</DrillText>
                   </span>
                   <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-muted" title={from}>
                     <span className="block h-full rounded-full bg-sipat" style={{ width: `${Math.max(3, Math.round(item.requests / top * 100))}%` }} />
@@ -121,6 +127,7 @@ function Demand({ items, days, onWrite }: { items: HelpDemand[]; days: number; o
               );
             })}
           </ul>}
+      {drill.steps.length > 0 && <Suspense fallback={null}><LatelyAsked days={days} drill={drill} /></Suspense>}
     </section>
   );
 }

@@ -5,8 +5,9 @@ import PrizePhoto from '@/draws/PrizePhoto';
 import { prizePhotoOf, whereDrawn } from '@/draws/drawWords';
 
 /** Every round of the draw, by urn, each with its prize and what it came to. */
-export function DrawRounds({ draw, running, rollingRound }: {
+export function DrawRounds({ draw, running, rollingRound, onPerson }: {
   draw: Draw;
+  onPerson: (personId: string) => void;
   running: boolean;
   /** The round being drawn right now keeps its secret on the list until the stage shows it. */
   rollingRound: number | null;
@@ -29,7 +30,7 @@ export function DrawRounds({ draw, running, rollingRound }: {
               : <span className={cn('grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold', round.winner && !hidden(round) ? 'bg-signal text-forest-deep' : 'bg-muted text-muted-foreground')}>{round.prize}º</span>}
             <span className="grid min-w-0 gap-0.5">
               {round.prizeName && <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase" data-no-translate>{round.prizeName}</span>}
-              <DrawRoundWinner round={hidden(round) ? { ...round, winner: null, absent: [] } : round} />
+              <DrawRoundWinner onPerson={onPerson} round={hidden(round) ? { ...round, winner: null, absent: [] } : round} />
             </span>
           </li>)}
         </ol>

@@ -23,7 +23,7 @@ export function useExcelExport(data: DashboardData | null, { audienceText, train
     try {
       const { downloadCompanyExcelReport } = await import('./companyExcelReport');
       const fileName = await downloadCompanyExcelReport({
-        ...company, ...data, audience: audienceText(), schedule: await readSchedule(data.participation),
+        ...company, ...data, outside: data.outside.length, audience: audienceText(), schedule: await readSchedule(data.participation),
         trainingTitle: [trainingName, unitScope.unplaced ? unplacedName : unitScope.unit?.name].filter(Boolean).join(' · ') || undefined,
       });
       setExportState({ busy: false, message: `Relatório ${fileName} baixado.` });

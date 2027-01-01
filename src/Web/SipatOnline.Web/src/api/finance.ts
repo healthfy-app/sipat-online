@@ -24,10 +24,10 @@ export interface FinanceSale {
   id: string; origin: 'Direct' | 'Site'; day: string; value: number; people: number; received: boolean; note: string | null; number: string | null;
 }
 
-/** A company in the year. Without `id`, the sale's company is gone or has no portal yet. */
+/** A company in the year. Without `id`, the sale's company is gone or has no portal yet. `otherYears`: what it still owes of other years, which none of its numbers counts. */
 export interface FinanceCompanyRow {
   id: string | null; name: string; plan: CompanyPlan | null; isActive: boolean;
-  people: number; received: number; toReceive: number; sitePrice: number | null; sales: FinanceSale[];
+  people: number; received: number; toReceive: number; sitePrice: number | null; sales: FinanceSale[]; otherYears: FinanceSale[];
 }
 
 /** A bracket of the site's table: up to `top` people, and what each plan asks. */
@@ -36,6 +36,7 @@ export interface PriceBracket { top: number; values: Record<CompanyPlan, number>
 /** The operation's finance for a year. `today` is Brasília's (yyyy-MM-dd): the page never does the calendar itself. */
 export interface FinanceReport {
   year: number; years: number[]; today: string; totals: FinanceTotals; months: FinanceMonth[];
+  /** The month we are in and the twelve after it; the renewals are the ones of these months and of the year, the nearest first. */
   forecast: { months: ForecastMonth[]; renewals: ExpectedRenewal[] };
   companies: FinanceCompanyRow[]; prices: PriceBracket[];
 }

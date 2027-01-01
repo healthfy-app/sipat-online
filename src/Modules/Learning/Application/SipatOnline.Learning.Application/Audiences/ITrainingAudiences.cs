@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Audiences;
 
@@ -23,4 +24,7 @@ public interface ITrainingAudiences
 
     /// <summary>Where each active person of the company in <paramref name="scope"/> is.</summary>
     Task<IReadOnlyList<PlacedPerson>> PeopleAsync(Guid tenantId, PeopleScope scope, CancellationToken token);
+
+    /// <summary>A page of these people of the company, by name.</summary>
+    Task<Page<PersonInPlace>> NamedAsync(Guid tenantId, IReadOnlyCollection<Guid> people, ListAsked list, CancellationToken token);
 }

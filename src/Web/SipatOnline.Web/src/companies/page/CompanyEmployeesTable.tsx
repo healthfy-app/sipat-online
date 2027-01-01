@@ -7,14 +7,16 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SortHead, type Sort } from '@/components/ui/sort';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { DelegatePerson } from '@/coordination/DelegateDialog';
-import ParticipantOutcomesPanel from '@/collaborators/ParticipantOutcomesPanel';
+import { openRow, rowName } from '@/drill/openRow';
 import { unplacedName } from '@/trainings/audience/unitScope';
 import ActiveStatus from './ActiveStatus';
 import { about } from './employeeDelegation';
 
 /** One page of the collaborators, with what can be done to each. The order is the server's: a title asks for another. */
-export default function CompanyEmployeesTable({ companyId, employees, hasUnits, sort, selected, onSelected, onDelegate, onPromote, onDelete }: {
-  companyId: string; employees: PlatformCompanyEmployee[]; hasUnits: boolean; sort: Sort<PlatformEmployeeColumn>; selected: Set<string>; onSelected: (selected: Set<string>) => void;
+export default function CompanyEmployeesTable({ employees, hasUnits, sort, selected, onSelected, onView, onDelegate, onPromote, onDelete }: {
+  employees: PlatformCompanyEmployee[]; hasUnits: boolean; sort: Sort<PlatformEmployeeColumn>; selected: Set<string>; onSelected: (selected: Set<string>) => void;
+  /** What one of them did, to the last video. */
+  onView: (id: string) => void;
   onDelegate: (people: DelegatePerson[]) => void; onPromote: (employee: PlatformCompanyEmployee) => void; onDelete: (employee: PlatformCompanyEmployee) => void;
 }) {
   const pageIds = employees.map((employee) => employee.id);
@@ -49,18 +51,13 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
             className="cursor-pointer"
             data-state={selected.has(employee.id) ? 'selected' : undefined}
             key={employee.id}
-            // the whole row opens the history; checkboxes, buttons and the history dialog itself keep their own clicks
-            onClick={(event) => {
-              const target = event.target as HTMLElement;
-              if (!event.currentTarget.contains(target) || target.closest('input, button, a, label')) return;
-              event.currentTarget.querySelector<HTMLButtonElement>('[data-outcomes-trigger]')?.click();
-            }}
+            onClick={(event) => openRow(event, () => onView(employee.id))}
           >
             <TableCell>
               <input aria-label={`Selecionar ${employee.displayName}`} checked={selected.has(employee.id)} className="size-4 accent-primary" type="checkbox"
                 onChange={() => toggleOne(employee.id)} />
             </TableCell>
-            <TableCell className="font-semibold" data-no-translate>{employee.displayName}</TableCell>
+            <TableCell data-no-translate><button className={rowName} onClick={() => onView(employee.id)} type="button"><strong className="font-semibold">{employee.displayName}</strong></button></TableCell>
             <TableCell className="text-muted-foreground max-lg:hidden">{employee.loginIdentifier}</TableCell>
             {hasUnits && <TableCell className="text-sm max-sm:hidden">
               {employee.unitName ? <span className="grid"><span data-no-translate>{employee.unitName}</span>{employee.sectorName && <span className="text-xs text-muted-foreground" data-no-translate>{employee.sectorName}</span>}</span>
@@ -87,7 +84,7 @@ export default function CompanyEmployeesTable({ companyId, employees, hasUnits, 
             <TableCell className="max-md:hidden"><ActiveStatus isActive={employee.isActive} /></TableCell>
             <TableCell className="py-2 pr-2 text-right">
               <span className="inline-flex items-center gap-1">
-              <ParticipantOutcomesPanel companyId={companyId} participantId={employee.id} participantName={employee.displayName} quiet />
+              <Button aria-label={`Histórico de ${employee.displayName}`} onClick={() => onView(employee.id)} size="sm" variant="link">Histórico</Button>
               {employee.isActive && <>
                 <Button aria-label={`Excluir ${employee.displayName}`} onClick={() => onDelete(employee)} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>
                 {/* an administrator has no menu: an empty slot of the same width keeps Histórico and Excluir in line with the other rows */}

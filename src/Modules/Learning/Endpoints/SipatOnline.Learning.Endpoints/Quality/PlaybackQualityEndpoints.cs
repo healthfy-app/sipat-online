@@ -5,6 +5,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Learning.Application.Quality.Viewers;
+using SipatOnline.Learning.Domain.Quality;
 
 namespace SipatOnline.Learning.Endpoints.Quality;
 
@@ -24,10 +26,12 @@ public static class PlaybackQualityEndpoints
             .WhenCompanyCloses(StillAnswers.NoOne)
             .WithName("RecordPlaybackQuality");
 
-        var operation = endpoints.MapGroup("/api/platform")
-            .WithTags("Playback quality")
-            .RequireAuthorization("ManagePlatform");
+        endpoints.MapGroup("/api/platform").WithTags("Playback quality").RequireAuthorization("ManagePlatform").MapOneCompany().MapSideBySide();
+        return endpoints;
+    }
 
+    private static RouteGroupBuilder MapOneCompany(this RouteGroupBuilder operation)
+    {
         operation.MapGet("/companies/{companyId:guid}/playback-quality", async (
                 Guid companyId,
                 Guid? sipatId,
@@ -37,6 +41,22 @@ public static class PlaybackQualityEndpoints
             (await getQuality.HandleAsync(new CompanyPlaybackQualityQuery(companyId, sipatId, day), cancellationToken))
                 .ToHttp(quality => TypedResults.Ok(quality)))
             .WithName("GetCompanyPlaybackQuality");
+
+        // by: connection | device | quality | day | delivery | hour | video, and `of` which of them; trouble: stalled | neverStarted
+        operation.MapGet("/companies/{companyId:guid}/playback-quality/people", async (
+                Guid companyId,
+                Guid? sipatId,
+                int? day,
+                string? by,
+                string? of,
+                string? trouble,
+                [AsParameters] ListRequest list,
+                IUseCase<QualityViewersQuery, Page<QualityViewer>> viewers,
+                CancellationToken cancellationToken) =>
+            (await viewers.HandleAsync(new QualityViewersQuery(companyId, sipatId, day,
+                    new SessionCut(Choice.Of<SessionTrait>(by), of, Choice.Of<PlaybackTrouble>(trouble)), list.Asked()), cancellationToken))
+                .ToHttp(page => TypedResults.Ok(page)))
+            .WithName("ListQualityViewers");
 
         operation.MapGet("/companies/{companyId:guid}/playback-quality/summary.pdf", async (
                 Guid companyId,
@@ -48,7 +68,10 @@ public static class PlaybackQualityEndpoints
                 .ToHttp(summary => TypedResults.File(summary.Pdf, "application/pdf", summary.FileName)))
             .HandsOver("application/pdf")
             .WithName("GetCompanyPlaybackQualitySummary");
+        return operation;
+    }
 
+    private static void MapSideBySide(this RouteGroupBuilder operation) =>
         operation.MapGet("/playback-quality", async (
                 DateOnly? from,
                 DateOnly? to,
@@ -57,7 +80,4 @@ public static class PlaybackQualityEndpoints
             (await compare.HandleAsync(new PlaybackQualityComparisonQuery(from, to), cancellationToken))
                 .ToHttp(comparison => TypedResults.Ok(comparison)))
             .WithName("ComparePlaybackQuality");
-
-        return endpoints;
-    }
 }

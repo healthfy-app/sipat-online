@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Games;
@@ -23,4 +25,7 @@ public interface IGameReads
     /// for itself. A model of the operation belongs to no company and reaches them all: for it, the ones of any company.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyCollection<Guid> moduleIds, Guid? companyId, CancellationToken cancellationToken);
+
+    /// <summary>The trainings that have the game, between their videos or in the middle of one.</summary>
+    Task<Page<UsingTraining>> TrainingsAsync(Guid moduleId, ListAsked list, CancellationToken cancellationToken);
 }

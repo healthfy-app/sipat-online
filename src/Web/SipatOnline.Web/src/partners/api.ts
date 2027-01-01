@@ -1,5 +1,6 @@
-import type { CompanyPlan, TenantAppearanceData, TenantBranding } from '@/api';
+import type { CompanyPlan, PartAsked, TenantAppearanceData, TenantBranding } from '@/api';
 import { request, requestJson } from '@/api/http';
+import { readPart } from '@/api/query';
 
 /** One company of the partner, as its card shows it. */
 export interface PartnerCompanyCard {
@@ -27,7 +28,6 @@ export interface PartnerPanel {
   name: string;
   companies: number;
   people: number;
-  trainingsRunning: number;
   cards: PartnerCompanyCard[];
   /** When the partner started with SIPAT Online. */
   since?: string | null;
@@ -72,6 +72,10 @@ export const listPartners = (): Promise<PartnerOverview[]> => requestJson<Partne
 export const createPartner = (draft: PartnerDraft): Promise<{ id: string }> =>
   requestJson<{ id: string }>('/api/platform/partners', { method: 'POST', body: JSON.stringify(draft) });
 
+/** Who manages the partner: the ones its line on the list counts. */
+export const listPartnerManagers = (partnerId: string): Promise<{ name: string; login: string; email: string | null }[]> =>
+  requestJson(`/api/platform/partners/${partnerId}/managers`);
+
 export const addPartnerManager = (partnerId: string, manager: PartnerManagerDraft): Promise<{ id: string }> =>
   requestJson<{ id: string }>(`/api/platform/partners/${partnerId}/managers`, { method: 'POST', body: JSON.stringify(manager) });
 
@@ -97,6 +101,13 @@ export interface PartnerTrainingLine {
   companyId: string; companyName: string; logoReference: string | null; trainingId: string; title: string;
   startsAt: string; endsAt: string; received: number; finished: number;
 }
+
+/** Someone who received a training of a partner's company, and when they finished it, if they did. */
+interface PartnerTrainingPerson { personId: string; person: string | null; login: string | null; unit: string | null; finishedAt: string | null }
+
+/** The people one of the two numbers of a training counts: who finished it, or everyone who received it. */
+export const listPartnerTrainingPeople = (trainingId: string, finished: boolean, part: PartAsked) =>
+  readPart<PartnerTrainingPerson>(`/api/partner/trainings/${trainingId}/people`, { finished, ...part }, row => row.personId);
 
 /** Someone of a partner's company. */
 interface PartnerPerson {

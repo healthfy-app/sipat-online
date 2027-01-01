@@ -9,12 +9,12 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterStore
 {
-    public async Task<SignupRosterPage> PageAsync(TenantId tenant, string? search, bool missingOnly, int offset, int pageSize, CancellationToken cancellationToken)
+    public async Task<SignupRosterPage> PageAsync(TenantId tenant, string? search, bool? missing, int offset, int pageSize, CancellationToken cancellationToken)
     {
         var lines = db.SignupRoster.AsNoTracking().OfCompany(tenant.Value);
         var total = await lines.CountAsync(cancellationToken);
         var claimed = await lines.CountAsync(line => line.UserId != null, cancellationToken);
-        if (missingOnly) lines = lines.Where(line => line.UserId == null);
+        if (missing is { } absent) lines = lines.Where(line => line.UserId == null == absent);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = SearchPattern.Containing(search);
