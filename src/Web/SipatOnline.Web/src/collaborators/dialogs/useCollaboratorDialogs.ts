@@ -10,7 +10,6 @@ export type AccountAction = 'promote' | 'delete' | 'delegate' | 'password';
  */
 export function useCollaboratorDialogs() {
   const [editing, setEditing] = useState<ParticipantAccount | null>(null);
-  const [viewing, setViewing] = useState<ParticipantAccount | null>(null);
   const [adding, setAdding] = useState(false);
   const { readOnly, explain } = usePlan();
   const [placing, setPlacing] = useState(false);
@@ -22,7 +21,7 @@ export function useCollaboratorDialogs() {
   const closed = () => { if (readOnly) explain('closed'); return readOnly; };
   return {
     readOnly, closed,
-    editing, setEditing, viewing, setViewing, adding, setAdding, placing, setPlacing, accountAction, moved, setMoved,
+    editing, setEditing, adding, setAdding, placing, setPlacing, accountAction, moved, setMoved,
     // the one and the many, by hand or by sheet, come in the same dialog
     add: () => { if (!closed()) setAdding(true); },
     edit: (person: ParticipantAccount) => { if (!closed()) setEditing(person); },

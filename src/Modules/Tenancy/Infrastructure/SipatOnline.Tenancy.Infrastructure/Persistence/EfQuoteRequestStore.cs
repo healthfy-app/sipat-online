@@ -40,9 +40,11 @@ public sealed class EfQuoteRequestStore(PlatformDbContext db) : IQuoteRequestSto
     public Task<QuoteRequest?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.QuoteRequests.AsNoTracking().Where(item => item.Id == id).Select(ToRequest).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<Page<QuoteRequest>> PageAsync(string? search, PageRequest page, ColumnOrder<QuoteColumn> order, CancellationToken cancellationToken)
+    public async Task<Page<QuoteRequest>> PageAsync(
+        string? search, DateTimeOffset? since, PageRequest page, ColumnOrder<QuoteColumn> order, CancellationToken cancellationToken)
     {
         var found = Found(search);
+        if (since is { } start) found = found.Where(item => item.RequestedAt >= start);
         var total = await found.CountAsync(cancellationToken);
         var down = order.Descending;
         // the newest first inside a draw of any column
@@ -69,8 +71,8 @@ public sealed class EfQuoteRequestStore(PlatformDbContext db) : IQuoteRequestSto
 
     public async Task<QuoteTotals> TotalsAsync(string? search, DateTimeOffset since, CancellationToken cancellationToken) =>
         await Found(search).GroupBy(_ => 1)
-            .Select(all => new QuoteTotals(all.Count(item => item.RequestedAt >= since), all.Sum(item => (long)item.People)))
-            .SingleOrDefaultAsync(cancellationToken) ?? new QuoteTotals(0, 0);
+            .Select(all => new QuoteTotals(all.Count(), all.Count(item => item.RequestedAt >= since), all.Sum(item => (long)item.People)))
+            .SingleOrDefaultAsync(cancellationToken) ?? new QuoteTotals(0, 0, 0);
 
     /// <summary>The CNPJ of a quote is kept as it was typed on the site, with its dots or without them.</summary>
     private IQueryable<QuoteRequestEntity> Found(string? typed)

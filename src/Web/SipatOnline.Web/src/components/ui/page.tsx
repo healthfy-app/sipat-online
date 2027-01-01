@@ -80,13 +80,22 @@ export function EmptyState({ title, description, action, className }: {
   );
 }
 
-/** Indicador numérico de resumo (ex.: total de participantes). */
-export function Stat({ label, value, hint, className }: { label: ReactNode; value: ReactNode; hint?: ReactNode; className?: string }) {
+/**
+ * Indicador numérico de resumo (ex.: total de participantes). With `onClick` it shows what it counts: beside the page or,
+ * when the page has that list already, in it, and then `pressed` says whether the list is showing only them.
+ */
+export function Stat({ label, value, hint, onClick, pressed, className }: {
+  label: ReactNode; value: ReactNode; hint?: ReactNode; onClick?: () => void; pressed?: boolean; className?: string;
+}) {
+  const frame = cn('grid gap-1 rounded-lg bg-card px-5 py-4 shadow-card', className);
+  const body = <>
+    <span className="text-[0.8125rem] font-medium text-muted-foreground">{label}</span>
+    <strong className={cn('text-2xl font-semibold tabular-nums tracking-tight', onClick && 'text-primary')}>{value}</strong>
+    {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+  </>;
+  if (!onClick) return <div className={frame}>{body}</div>;
   return (
-    <div className={cn('grid gap-1 rounded-lg bg-card px-5 py-4 shadow-card', className)}>
-      <span className="text-[0.8125rem] font-medium text-muted-foreground">{label}</span>
-      <strong className="text-2xl font-semibold tabular-nums tracking-tight">{value}</strong>
-      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-    </div>
+    <button aria-pressed={pressed} className={cn(frame, 'm-0 w-full cursor-pointer border-0 text-left text-foreground [font:inherit] hover:ring-2 hover:ring-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+      pressed && 'ring-2 ring-primary/50 hover:ring-primary/50')} onClick={onClick} type="button">{body}</button>
   );
 }

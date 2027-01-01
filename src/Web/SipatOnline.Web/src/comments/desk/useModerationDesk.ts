@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listCommentMuted, listComments, type CommentDesk, type CommentMuted, type CommentView, type ModeratedComment, type Place } from '@/api';
+import { listCommentMuted, listComments, type CommentDesk, type CommentMuted, type ModeratedComment, type Place } from '@/api';
 import { sayError } from '@/lib/errorMessage';
+import type { CommentTab } from './commentTab';
 import { sampleDesk, sampleMuted } from './sampleComments';
 
 /** What the page of comments reads: the numbers, the list of the tab open, a page at a time, and who is silenced. */
-export function useModerationDesk(view: CommentView | 'muted', trainingId: string, place: Place, search: string, tasting: boolean) {
+export function useModerationDesk(view: CommentTab, trainingId: string, place: Place, search: string, tasting: boolean) {
   const [desk, setDesk] = useState<CommentDesk | null>(null);
   const [items, setItems] = useState<ModeratedComment[]>([]);
   const [muted, setMuted] = useState<CommentMuted[] | null>(null);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import FinancePage from './FinancePage';
 import { entryRow } from '@/test/entryRow';
+import { financeReport as report } from '@/test/financeReport';
 import { whole } from '@/test/whole';
 
 vi.mock('@/api', async importOriginal => ({
@@ -12,29 +13,6 @@ vi.mock('@/api', async importOriginal => ({
   getFinanceReport: vi.fn(), registerDirectSale: vi.fn(), changeDirectSale: vi.fn(), removeDirectSale: vi.fn(),
   listSiteOrders: vi.fn(), joinOrderToCompany: vi.fn(), getPaymentAccount: vi.fn(), checkPaymentAccount: vi.fn(), connectPaymentAccount: vi.fn(), setPaymentWays: vi.fn(), disconnectPaymentAccount: vi.fn(),
 }));
-
-const none = { sameValue: 0, sitePrice: 0 };
-const months = (over: Partial<api.FinanceMonth>[]) => Array.from({ length: 12 }, (_, index): api.FinanceMonth =>
-  ({ month: index + 1, sales: 0, people: 0, received: 0, toReceive: 0, renewal: none, ...over.find(item => item.month === index + 1) }));
-
-/** A year with one company that bought twice (by hand and on the site) and one that bought nothing. */
-const report = (): api.FinanceReport => ({
-  year: 2026, years: [2027, 2026], today: '2026-12-12',
-  totals: { received: 3900, toReceive: 0, overdue: 0, overdueSales: 0, sales: 2, siteSales: 1, companies: 1, people: 150, previousReceived: 0, renewal: none },
-  months: months([{ month: 3, sales: 1, people: 150, received: 3000 }, { month: 11, sales: 1, people: 40, received: 900 }]),
-  forecast: {
-    months: [{ year: 2026, month: 12, toReceive: 0, renewal: none }, { year: 2027, month: 3, toReceive: 0, renewal: { sameValue: 3000, sitePrice: 600 } }],
-    renewals: [{ companyId: 'a', company: 'Aurora', day: '2027-03-02', people: 150, amount: { sameValue: 3000, sitePrice: 600 } }],
-  },
-  companies: [
-    { id: 'a', name: 'Aurora', plan: 'Prata', isActive: true, people: 150, received: 3900, toReceive: 0, sitePrice: 600, sales: [
-      { id: 's1', origin: 'Direct', day: '2026-03-02', value: 3000, people: 150, received: true, note: 'Fechada por telefone', number: null },
-      { id: 's2', origin: 'Site', day: '2026-11-20', value: 900, people: 40, received: true, note: null, number: '2026-000007' },
-    ] },
-    { id: 'b', name: 'Boreal', plan: 'Ouro', isActive: true, people: 0, received: 0, toReceive: 0, sitePrice: null, sales: [] },
-  ],
-  prices: [{ top: 150, values: { Bronze: 500, Prata: 600, Ouro: 700, Diamante: 800 } }],
-});
 
 const account: api.PaymentAccount = {
   canKeep: true, connected: true, test: false, keyEnd: '1234', connectedAt: '2026-12-01T12:00:00Z', ways: { pix: true, boleto: true, card: false, dueInDays: 5 },
@@ -70,11 +48,11 @@ describe("the operation's finance", () => {
     expect(await screen.findByRole('heading', { name: 'Gestor financeiro' })).toBeVisible();
     expect(screen.getByRole('row', { name: /Total de 2026/ })).toHaveTextContent('R$ 3.900,00');
     const forecast = screen.getByRole('region', { name: /Projeção/ });
-    expect(within(forecast).getByText('R$ 3.000,00', { selector: 'strong' })).toBeVisible();
+    expect(within(forecast).getByText('R$ 3.000,00', { selector: 'strong > button' })).toBeVisible();
     await user.click(within(forecast).getByRole('button', { name: 'Tabela do site' }));
-    expect(within(forecast).getByText('R$ 600,00', { selector: 'strong' })).toBeVisible();
+    expect(within(forecast).getByText('R$ 600,00', { selector: 'strong > button' })).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: /Aurora/ }));
+    await user.click(screen.getByRole('button', { name: /^1º.*Aurora/ }));
     // the sales open from transparent: in the document first, and to be seen a moment later
     await waitFor(() => expect(screen.getByText(/Pedido 2026-000007/)).toBeVisible());
     expect(screen.getAllByRole('button', { name: /^Alterar a venda/ })).toHaveLength(1);
@@ -188,7 +166,7 @@ describe("the operation's finance", () => {
     const user = userEvent.setup();
     show();
 
-    const overdue = await screen.findByText(/981,00 em atraso, em 1 venda/);
+    const overdue = await screen.findByText(whole(/981,00 em atraso, em 1 venda/));
     expect(overdue).toHaveTextContent('As compras por boleto se acertam em Pendentes.');
     expect(overdue).not.toHaveTextContent('edite a venda');
     await user.click(screen.getByRole('tab', { name: 'Vendas' }));

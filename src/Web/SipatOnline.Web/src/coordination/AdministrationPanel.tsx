@@ -6,8 +6,12 @@ import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
 import { PageHeader } from '@/components/ui/page';
+import { DrillPanel } from '@/drill/DrillPanel';
+import { useDrill } from '@/drill/useDrill';
 import { getErrorMessage } from '@/lib/errorMessage';
 import LoadingState from '@/components/LoadingState';
+import { placeStep } from '@/registry/people/placeStep';
+import { placeViews } from '@/registry/people/placeViews';
 import { AddAdministratorMenu } from './AddAdministratorMenu';
 import { Administrators } from './Administrators';
 import { Coordinators } from './Coordinators';
@@ -30,6 +34,7 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [action, setAction] = useState<TeamAction | null>(null);
+  const drill = useDrill();
 
   const load = useCallback(async () => {
     try { setTeam(await getCompanyTeam()); } catch (failure) { setError(getErrorMessage(failure)); }
@@ -78,8 +83,10 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
     {team && <>
       <Administrators add={add} appoints={appoints} members={team.administrators} onDelete={member => setAction({ kind: 'delete', person: target(member) })}
         onDemote={member => setAction({ kind: 'demote', person: target(member) })} onEdit={member => void edit(member)} onReactivate={member => void reactivate(member)} />
-      <Coordinators onPerson={person => setAction({ kind: 'delegate', people: [person] })} onUnit={unit => setAction({ kind: 'delegate', unit })} units={team.units} unitsHref={unitsHref} />
+      <Coordinators onPeople={unit => drill.open(placeStep({ unitId: unit.id }))} onPerson={person => setAction({ kind: 'delegate', people: [person] })}
+        onUnit={unit => setAction({ kind: 'delegate', unit })} units={team.units} unitsHref={unitsHref} />
       <TeamHistory history={team.history} />
+      <DrillPanel drill={drill} views={placeViews(drill, team)} />
     </>}
 
     <TeamActionDialogs action={action} company={company} done={done} onAction={setAction} />

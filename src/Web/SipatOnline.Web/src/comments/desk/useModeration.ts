@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { keepComment, releaseComment, removeComment, removePictureOf, replyToComment, setCommentMuted, type CommentView, type ModeratedComment } from '@/api';
+import { keepComment, releaseComment, removeComment, removePictureOf, replyToComment, setCommentMuted, type ModeratedComment } from '@/api';
 import { sayError } from '@/lib/errorMessage';
 import { whereItIs } from '@/plans/offers';
 import { commentsChanged } from './CommentsBadge';
+import type { CommentTab } from './commentTab';
 import type { RowActions } from './ModeratedCommentEntry';
 import { ofPerson, without, type ListChange } from './moderationList';
 import type { useModerationDesk } from './useModerationDesk';
@@ -10,7 +11,7 @@ import type { useModerationDesk } from './useModerationDesk';
 /** What is done about the comments on the page: each thing changes the list at once and says what happened. */
 export function useModeration({ reading, view, tasting, askUpgrade }: {
   reading: ReturnType<typeof useModerationDesk>;
-  view: CommentView | 'muted';
+  view: CommentTab;
   tasting: boolean;
   askUpgrade: () => void;
 }) {

@@ -3,15 +3,17 @@ import { useEffect, useState } from 'react';
 import { countAudience, getTrainingAudience, type AudienceTarget, type CompanyRegistry } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { pluralize } from '@/courseEditor/courseFormat';
+import { DrillText } from '@/drill/DrillNumber';
+import { useHeldDrill } from '@/drill/useHeldDrill';
+import { plural } from '@/lib/format';
+import AudienceDrill from './audience/AudienceDrill';
 import AudienceNames from './audience/AudienceNames';
+import { leftOutStep, receivingStep } from './audience/audienceSteps';
 import { companyRegistry } from '@/collaborators/companyPeople';
-
-const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 
 /**
  * Publishing says who gets it, by name and by number, before it goes: "Publicar para Vila Velha: 300 pessoas recebem
- * agora." What cannot be read is left out, and publishing goes on.
+ * agora." The number opens who they are. What cannot be read is left out, and publishing goes on.
  */
 export default function PublishDialog({ title, sipatId, targets: given, opensByDay = false, onClose, onPublish }: {
   title: string;
@@ -24,6 +26,7 @@ export default function PublishDialog({ title, sipatId, targets: given, opensByD
   const [targets, setTargets] = useState<readonly AudienceTarget[] | null>(given ?? null);
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [count, setCount] = useState<{ receiving: number; leftOutUnplaced: number } | null>(null);
+  const drill = useHeldDrill();
 
   const known = given !== undefined;
   useEffect(() => {
@@ -46,12 +49,14 @@ export default function PublishDialog({ title, sipatId, targets: given, opensByD
     <div aria-live="polite" className="grid gap-1 rounded-lg bg-accent px-4 py-3">
       <p className="m-0 text-base">
         {forWhom ? <>Publicar para <strong>{forWhom}</strong></> : 'Publicar'}
-        {count && <>: <strong>{count.receiving === 0 ? 'ninguém' : people(count.receiving)}</strong> {count.receiving <= 1 ? 'recebe' : 'recebem'} agora</>}.
+        {count && <>: <strong>{count.receiving === 0 ? 'ninguém' : <DrillText onOpen={() => drill.open(receivingStep)}>{plural(count.receiving, 'pessoa', 'pessoas')}</DrillText>}</strong>
+          {' '}{count.receiving <= 1 ? 'recebe' : 'recebem'} agora</>}.
       </p>
       {count && count.leftOutUnplaced > 0 && <p className="m-0 text-sm text-muted-foreground">
-        {people(count.leftOutUnplaced)} sem unidade ou setor não {count.leftOutUnplaced === 1 ? 'recebe' : 'recebem'}.
+        <DrillText onOpen={() => drill.open(leftOutStep)}>{plural(count.leftOutUnplaced, 'pessoa sem unidade ou setor não recebe', 'pessoas sem unidade ou setor não recebem')}</DrillText>.
       </p>}
     </div>
+    {targets && <AudienceDrill drill={drill} targets={targets} />}
     <DialogActions>
       <Button onClick={onClose} variant="outline">Voltar</Button>
       <Button data-autofocus onClick={onPublish}><Rocket /> Publicar agora</Button>

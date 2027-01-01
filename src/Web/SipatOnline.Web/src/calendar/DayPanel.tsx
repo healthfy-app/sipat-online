@@ -1,8 +1,9 @@
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useState } from 'react';
-import { getCalendarDay, type CalendarChoice, type CalendarYear } from '@/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getCalendarDay, type CalendarChoice, type CalendarCompany, type CalendarYear } from '@/api';
 import { Button } from '@/components/ui/button';
 import { ErrorNote } from '@/components/ui/note';
+import { DrillText } from '@/drill/DrillNumber';
 import { useKeptAnswers } from '@/lib/useKeptAnswers';
 import { companiesOn, earlierDayOf, nextDayOf, presencesOf, type Presence, type Stage } from './calendarModel';
 import { shortDay, weekdayAndDate } from './calendarWords';
@@ -47,6 +48,18 @@ function Group({ name, presences, day, onCompany }: { name: string; presences: P
   );
 }
 
+/** The companies that only have a training open on the day. They come into sight: with many in training they are under them all. */
+function OnlyOpen({ companies, onCompany }: { companies: CalendarCompany[]; onCompany: (id: string) => void }) {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => { section.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
+  return (
+    <section className="grid gap-1" ref={section}>
+      <h3 className="m-0 px-2 text-xs font-semibold text-muted-foreground">Com treinamento ainda aberto</h3>
+      <ul className="m-0 grid list-none p-0">{companies.map(company => <CompanyLine company={company} key={company.id} onCompany={onCompany} />)}</ul>
+    </section>
+  );
+}
+
 /** From a day to the one with training before it, and to the one after: the days with nobody are passed over. */
 function Steps({ earlier, next, onDay }: { earlier: string | null; next: string | null; onDay: (day: string) => void }) {
   const before = earlier ? `Dia anterior com treinamento, ${shortDay(earlier)}` : 'Dia anterior com treinamento';
@@ -70,11 +83,17 @@ function counted(count: number | null, isToday: boolean, down: string) {
   );
 }
 
-/** The companies with a training open on the day and none held on it: said under the ones in training, or alone. */
+/** How many companies have a training open on the day and none held on it: said under the ones in training, or alone. */
 function stillOpen(open: number, alone: boolean): string | null {
   if (open === 0) return null;
   if (alone) return open === 1 ? '1 empresa com treinamento ainda aberto' : `${open} empresas com treinamento ainda aberto`;
   return open === 1 ? 'Mais 1 empresa com treinamento ainda aberto' : `Mais ${open} empresas com treinamento ainda aberto`;
+}
+
+/** That line, which names the companies when it is asked: the day is of who is in training on it. */
+function StillOpen({ alone, naming, companies, onName }: { alone: boolean; naming: boolean; companies: number; onName: () => void }) {
+  const said = stillOpen(companies, alone);
+  return said && <p className="m-0 px-2 text-xs"><DrillText onOpen={onName} pressed={naming} says="Ver quais são">{said}</DrillText></p>;
 }
 
 /**
@@ -93,6 +112,8 @@ export function DayPanel({ day, today, choice, year, onDay, onCompany }: {
   const { answer, behind, down, load } = useKeptAnswers(`${day} ${choice.drafts} ${choice.demos}`, useCallback(() => getCalendarDay(day, choice), [day, choice]));
   // a day that did not come says why, in the place of the companies of another day
   const detail = down && behind ? null : answer;
+  const [opened, setOpened] = useState<string | null>(null);
+  const naming = detail !== null && opened === detail.day && detail.onlyOpen.length > 0;
   const presences = detail ? presencesOf(detail) : [];
   const own = detail !== null && !behind;
   const count = own ? presences.length : companiesOn(year, day);
@@ -104,11 +125,10 @@ export function DayPanel({ day, today, choice, year, onDay, onCompany }: {
   const onward = own && presences.length === 0 && next
     ? <Button className="justify-self-start" onClick={() => onDay(next)} size="sm" variant="outline">{`Próximo dia com treinamento: ${shortDay(next)}`} <ArrowRight aria-hidden="true" /></Button>
     : null;
-  const open = stillOpen(detail?.onlyOpen ?? 0, presences.length === 0);
   return (
     <SidePanel
       behind={behind}
-      foot={open && <p className="m-0 px-2 text-xs text-muted-foreground">{open}</p>}
+      foot={detail && detail.onlyOpen.length > 0 && <StillOpen alone={presences.length === 0} companies={detail.onlyOpen.length} naming={naming} onName={() => setOpened(naming ? null : detail.day)} />}
       note={counted(count, day === today, down)}
       subject={detail?.day}
       title={<span className="block first-letter:uppercase">{weekdayAndDate(day)}</span>}
@@ -116,6 +136,7 @@ export function DayPanel({ day, today, choice, year, onDay, onCompany }: {
     >
       {down ? <ErrorNote retry={load}>{down}</ErrorNote> : null}
       {names}
+      {naming && <OnlyOpen companies={detail.onlyOpen} key={detail.day} onCompany={onCompany} />}
       {onward}
     </SidePanel>
   );

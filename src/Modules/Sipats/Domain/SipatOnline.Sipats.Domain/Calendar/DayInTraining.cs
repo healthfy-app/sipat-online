@@ -1,13 +1,13 @@
 namespace SipatOnline.Sipats.Domain.Calendar;
 
-/// <summary>A day of the calendar: the trainings held on it, and how many other companies only have one open.</summary>
-/// <param name="OnlyOpen">The companies with a training people can still take on the day, and none held on it.</param>
-public sealed record DayInTraining(IReadOnlyList<CalendarTraining> Held, int OnlyOpen)
+/// <summary>A day of the calendar: the trainings held on it, and the ones of other companies that are only open on it.</summary>
+/// <param name="OnlyOpen">The trainings people can still take on the day, of the companies with none held on it.</param>
+public sealed record DayInTraining(IReadOnlyList<CalendarTraining> Held, IReadOnlyList<CalendarTraining> OnlyOpen)
 {
     public static DayInTraining Of(DateOnly day, IReadOnlyList<CalendarTraining> trainings)
     {
         var held = trainings.Where(training => training.When.Held.Contains(day)).ToList();
-        var open = trainings.Where(training => training.IsOpenOn(day)).Select(training => training.CompanyId);
-        return new DayInTraining(held, open.Except(held.Select(training => training.CompanyId)).Count());
+        var busy = held.Select(training => training.CompanyId).ToHashSet();
+        return new DayInTraining(held, [.. trainings.Where(training => training.IsOpenOn(day) && !busy.Contains(training.CompanyId))]);
     }
 }

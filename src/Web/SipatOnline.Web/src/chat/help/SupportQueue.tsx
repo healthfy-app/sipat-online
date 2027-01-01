@@ -6,7 +6,7 @@ import { HelpList } from './HelpList';
 import { QueueRow } from './HelpPieces';
 import type { useHelpList } from './useHelpList';
 
-export type SupportView = SupportQuery['view'];
+export type SupportView = Exclude<SupportQuery['view'], 'lately'>;
 const views: { id: SupportView; label: string; empty: string }[] = [
   { id: 'waiting', label: 'Para responder', empty: 'Nenhuma empresa esperando. Quando um administrador pedir suporte, aparece aqui.' },
   { id: 'answered', label: 'Respondidos', empty: 'Nenhum pedido respondido em aberto.' },

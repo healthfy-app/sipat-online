@@ -14,14 +14,15 @@ public sealed class EfCompanyVideoReads(PlatformDbContext db, TrainingReach trai
             .ToListAsync(cancellationToken))
         .Select(video => video.ToDomain()).ToArray();
 
-    public async Task<ILookup<Guid, string>> TrainingsWithAsync(
+    public async Task<ILookup<Guid, CompanyVideoTraining>> TrainingsWithAsync(
         Guid companyId, IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken)
     {
         var seen = await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().OfCompany(companyId), cancellationToken);
         var uses = await (from link in db.PlatformCourseVideoLinks.AsNoTracking()
                           join sipat in seen on link.CourseId equals sipat.CourseId
                           where videoIds.Contains(link.VideoId)
-                          select new { link.VideoId, sipat.Title }).ToListAsync(cancellationToken);
-        return uses.ToLookup(use => use.VideoId, use => use.Title);
+                          orderby sipat.StartsAt descending, sipat.Id
+                          select new { link.VideoId, sipat.Id, sipat.Title, sipat.StartsAt, sipat.EndsAt }).ToListAsync(cancellationToken);
+        return uses.ToLookup(use => use.VideoId, use => new CompanyVideoTraining(use.Id, use.Title, use.StartsAt, use.EndsAt));
     }
 }

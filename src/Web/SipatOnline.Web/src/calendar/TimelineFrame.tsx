@@ -33,10 +33,12 @@ export function TimelineKey({ drafts }: { drafts: boolean }) {
  * `month` is the one the lines on the screen were read for: while another is on its way they stay, `behind`, under their
  * own days, and the ones of the other month come from the side that month is on.
  */
-export function TimelineFrame({ month, today, year, counting = false, subject, behind, strip, foot, empty, children }: {
+export function TimelineFrame({ month, today, year, counting = false, onDay, subject, behind, strip, foot, empty, children }: {
   month: string; today: string;
   /** The last year that came, for the line that counts who is in training on each day, when it is there (`counting`). */
   year: CalendarYear | null; counting?: boolean;
+  /** Opens a day of the line that counts. */
+  onDay?: (day: string) => void;
   /** What the lines are of (a month, a page of it, a search): when it changes they start from the top again. */
   subject: string;
   behind: boolean;
@@ -59,7 +61,7 @@ export function TimelineFrame({ month, today, year, counting = false, subject, b
   return (
     <section className="min-w-0 scroll-mt-[calc(var(--shell-top,0rem)+0.75rem)] overflow-clip rounded-[1.25rem] border border-edge bg-card [--gap:0.75rem] [--name:13rem] [--pad:1rem] [--tip:7.25rem] sm:[--pad:1.25rem] @max-[60rem]:[--name:10rem]" ref={frame}>
       {strip ?? <h2 className="sr-only" tabIndex={-1}>{`Linha do tempo de ${monthLabel(month)}`}</h2>}
-      <TimelineHead counting={counting} days={days} today={today} year={year} />
+      <TimelineHead counting={counting} days={days} onDay={onDay} today={today} year={year} />
       {empty
         ? <div className={cn('grid justify-items-center gap-2 px-(--pad) py-10 text-center short:py-7', whileBehind(behind))}>{empty}</div>
         : (

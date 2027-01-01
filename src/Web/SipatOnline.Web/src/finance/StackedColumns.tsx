@@ -40,12 +40,20 @@ export function Legend({ keys }: { keys: SeriesKey[] }) {
   </ul>;
 }
 
+/** A column in words, for who hears the page. */
+const saidOf = ({ title, parts }: Column) => {
+  const filled = parts.filter(part => part.value > 0);
+  return [title, ...(filled.length > 0 ? filled.map(part => `${series[part.series].name} ${money(part.value)}`) : ['nada neste mês'])].join(' · ');
+};
+
 /**
  * Thin columns, one per month, each a stack of its parts on a quiet grid. The month under the pointer, or the one the
- * keyboard is on, shows every part and the sum. A screen reader hears the label and reads the table beside the chart.
- * With a `min-h` as its height, the plot grows with the chart.
+ * keyboard is on, shows every part and the sum, and `onOpen` shows what is in it. A screen reader hears each month and
+ * reads the table beside the chart. With a `min-h` as its height, the plot grows with the chart.
  */
-export function StackedColumns({ columns, ariaLabel, height = 'h-44', className }: { columns: Column[]; ariaLabel: string; height?: string; className?: string }) {
+export function StackedColumns({ columns, ariaLabel, height = 'h-44', className, onOpen }: {
+  columns: Column[]; ariaLabel: string; height?: string; className?: string; onOpen: (key: string) => void;
+}) {
   const reduced = useReducedMotion();
   const [hover, setHover] = useState<number | null>(null);
   const sums = columns.map(column => column.parts.reduce((sum, part) => sum + part.value, 0));
@@ -63,11 +71,14 @@ export function StackedColumns({ columns, ariaLabel, height = 'h-44', className 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid content-between">
         <span className="border-t border-border/70" /><span className="border-t border-border/70" /><span className="border-t border-border" />
       </div>
-      <div aria-label={ariaLabel} className="absolute inset-0 flex items-end gap-1" role="img">
+      <div aria-label={ariaLabel} className="absolute inset-0 flex items-end gap-1" role="group">
         {columns.map((column, index) => {
           const parts = column.parts.filter(part => part.value > 0);
-          return <div className="group flex h-full min-w-0 flex-1 cursor-default items-end justify-center outline-none" key={column.key}
-            onBlur={() => setHover(null)} onFocus={() => setHover(index)} onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} tabIndex={0}>
+          // an empty month still says what it is, so it is not a disabled button
+          return <button aria-disabled={parts.length === 0} aria-label={saidOf(column)} key={column.key}
+            className="group m-0 flex h-full min-w-0 flex-1 cursor-pointer items-end justify-center border-0 bg-transparent p-0 outline-none aria-disabled:cursor-default"
+            onBlur={() => setHover(null)} onClick={() => { if (parts.length > 0) { setHover(null); onOpen(column.key); } }} onFocus={() => setHover(index)}
+            onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} type="button">
             <span className={cn('flex h-full w-full max-w-6 flex-col-reverse gap-0.5 rounded-t-[5px] transition-opacity duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring',
               hover !== null && hover !== index && 'opacity-50')}>
               {parts.map((part, position) => <motion.span animate={{ height: `${part.value / top * 100}%` }}
@@ -75,7 +86,7 @@ export function StackedColumns({ columns, ariaLabel, height = 'h-44', className 
                 initial={reduced ? false : { height: 0 }} key={part.series}
                 transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.03, 0.4), ease: easeOut }} />)}
             </span>
-          </div>;
+          </button>;
         })}
       </div>
       {shown && hover !== null && <div className={cn('pointer-events-none absolute -top-2 z-10 grid -translate-y-full gap-1 rounded-lg bg-forest-deep px-3 py-2 text-xs whitespace-nowrap text-white shadow-overlay', side)}

@@ -21,7 +21,7 @@ type Props = {
   subjects: Choice[];
   videoCompanies: Map<string, string[]>;
   videoSubjects: Map<string, string[]>;
-  actions: Pick<VideoCardActions, 'play' | 'rename' | 'thumbnail' | 'captionsFor'>;
+  actions: Pick<VideoCardActions, 'play' | 'rename' | 'thumbnail' | 'uses' | 'captionsFor'>;
   onAssociate: (videoIds: string[]) => void;
   onCaption: (videoIds: string[]) => void;
 };

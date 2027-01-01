@@ -9,18 +9,18 @@ import { useDebounced } from '@/lib/useDebounced';
 import { useResetOn } from '@/lib/useResetOn';
 
 /**
- * A page of who is waiting, as searched, with who of it is selected. It reads again by itself, quietly, except while
- * something is being decided (`working`).
+ * A page of who is waiting, by one link or by any and as searched, with who of it is selected. It reads again by itself,
+ * quietly, except while something is being decided (`working`).
  */
-export function useSignupQueue(place: string | null, working: string) {
+export function useSignupQueue({ place, working, linkId }: { place: string | null; working: string; linkId?: string }) {
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), 300);
-    const [queue, setQueue] = useState<SignupQueue | null>(null);
+  const [queue, setQueue] = useState<SignupQueue | null>(null);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
 
-  useResetOn([search], () => setOffset(0));
+  useResetOn([search, linkId], () => setOffset(0));
   usePlaceReset(() => { setOffset(0); setSelected(new Set()); });
 
   const [reads] = useState(latestOnly);
@@ -29,7 +29,7 @@ export function useSignupQueue(place: string | null, working: string) {
     const isLatest = reads.ask();
     retry.cancel();
     try {
-      const found = await listSignupRequests({ place, q: search, offset });
+      const found = await listSignupRequests({ place, linkId, q: search, offset });
       if (!isLatest()) return;
       setQueue(found);
       if (!quiet) setError('');
@@ -41,7 +41,7 @@ export function useSignupQueue(place: string | null, working: string) {
       // the pulse does not tell twice about the same change
       retry.again(() => void read(quiet), failed);
     }
-  }, [place, search, offset, retry, reads]);
+  }, [place, linkId, search, offset, retry, reads]);
   useEffect(() => { void load(); }, [load]);
   // who signs up appears at once (see useSignupPulse); the slow round is for what changes without anyone arriving
   useEffect(() => {

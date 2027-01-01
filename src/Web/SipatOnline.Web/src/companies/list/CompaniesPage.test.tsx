@@ -14,6 +14,7 @@ vi.mock('@/api', async (importOriginal) => ({
   createPlatformCompany: vi.fn(),
   createPlatformUser: vi.fn(),
   getPlatformDashboard: vi.fn(),
+  listCompanyPeople: vi.fn(),
   listPlatformCourses: vi.fn(),
 }));
 
@@ -63,6 +64,29 @@ describe('Platform companies', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'active');
     expect(screen.queryByText('Beta')).not.toBeInTheDocument();
     expect(screen.getByText('Acme')).toBeInTheDocument();
+  });
+
+  it('shows the companies a number of the top counts, and opens the participants by company', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue([acme, beta, { ...acme, id: 't3', key: 'mostra', name: 'Mostra', isDemo: true, employeeCount: 5 }] as api.PlatformCompanyOverview[]);
+    vi.mocked(api.listCompanyPeople).mockResolvedValue({ totalCount: 1, items: [{ id: 'u7', loginIdentifier: 'bia', displayName: 'Bia Reis', isActive: true, progressPercentage: 40, completedLessonCount: 2, lessonCount: 5 }] });
+    renderHome();
+
+    const numbers = within(await screen.findByRole('list', { name: 'Resumo das empresas' }));
+    await user.click(numbers.getByRole('button', { name: /inativa$/ }));
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Acme')).not.toBeInTheDocument();
+    await user.click(numbers.getByRole('button', { name: /de demonstração$/ }));
+    expect(screen.getByText('Mostra')).toBeInTheDocument();
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+
+    // the demonstration and the inactive one are not in the count, nor on what it opens
+    await user.click(numbers.getByRole('button', { name: /participantes$/ }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Participantes' }));
+    expect(panel.getAllByRole('row')).toHaveLength(2);
+    await user.click(panel.getByRole('button', { name: /Acme$/ }));
+    expect(await screen.findByRole('button', { name: /^Bia Reis/ })).toBeVisible();
+    expect(api.listCompanyPeople).toHaveBeenCalledWith('t1', expect.objectContaining({ offset: 0, sort: 'progress', descending: true }));
   });
 
   it("turns the signup of a company's login page off from its menu", async () => {

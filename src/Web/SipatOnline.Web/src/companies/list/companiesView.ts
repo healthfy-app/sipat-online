@@ -3,12 +3,16 @@ import type { PlatformCompanyOverview } from '@/api';
 import type { useSort } from '@/components/ui/sort';
 import type { CompanySortKey } from './CompaniesTable';
 
-export type StatusFilter = 'all' | 'active' | 'inactive' | 'closed' | 'soon';
+export type StatusFilter = 'all' | 'active' | 'demo' | 'inactive' | 'closed' | 'soon';
+
+/** A client that is running: a demonstration is no client, and an inactive company is stopped. The numbers of the top are of these. */
+export const isRunning = (company: PlatformCompanyOverview) => company.isActive && !company.isDemo;
 
 /** A company that has a term: whether its last day is past, or comes within the week the panel already warns about. */
 export function matchesStatus(company: PlatformCompanyOverview, filter: StatusFilter): boolean {
   if (filter === 'all') return true;
   if (filter === 'active') return company.isActive;
+  if (filter === 'demo') return company.isActive && company.isDemo === true;
   if (filter === 'inactive') return !company.isActive;
   if (!company.accessUntil) return false;
   const left = daysUntil(company.accessUntil);

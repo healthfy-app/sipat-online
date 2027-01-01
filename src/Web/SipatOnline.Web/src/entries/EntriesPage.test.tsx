@@ -208,6 +208,26 @@ describe('the companies that came in before paying', () => {
     expect(screen.getByRole('tab', { name: /Pendentes/ })).toHaveTextContent('1');
   });
 
+  it('lists alone what a number of the top counts, and all of them again', async () => {
+    const delta = row({ id: 'e4', company: 'Delta', key: 'delta', entry: 'Allowed', companyId: 'c4', overdue: true, value: 250 });
+    have(row(), boreal, cedro, delta);
+    const user = userEvent.setup();
+    show();
+
+    const numbers = within(await screen.findByRole('region', { name: 'Resumo das pendentes' }));
+    await user.click(numbers.getByRole('button', { name: /^Em atraso/ }));
+    const late = within(await screen.findByRole('region', { name: 'Em atraso' }));
+    expect(late.getAllByRole('listitem')).toHaveLength(1);
+    expect(late.getByText('Delta')).toBeVisible();
+    expect(numbers.getByRole('button', { name: /^Em atraso/ })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(late.getByRole('button', { name: 'Ver todas as pendentes' }));
+    expect(await screen.findByRole('region', { name: 'Esperando a sua decisão' })).toBeVisible();
+
+    await user.click(numbers.getByRole('button', { name: /^Em dia/ }));
+    expect(await screen.findByText('Cedro')).toBeVisible();
+    expect(screen.getByRole('tab', { name: /Em dia/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('opens the conversation with who bought, and links only to a portal that is open', async () => {
     have(row(), boreal);
     show();

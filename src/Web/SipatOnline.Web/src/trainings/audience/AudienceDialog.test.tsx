@@ -7,7 +7,8 @@ import { audienceLabel } from './audienceLabel';
 
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
-  saveTrainingAudience: vi.fn(), countAudience: vi.fn(), addRegistryItems: vi.fn(),
+  saveTrainingAudience: vi.fn(), countAudience: vi.fn(), addRegistryItems: vi.fn(), listAudiencePeople: vi.fn(),
+  getLearningParticipantReport: vi.fn(), getParticipantOutcomes: vi.fn(),
 }));
 
 const registry: api.CompanyRegistry = {
@@ -97,6 +98,29 @@ describe('who a training is for', () => {
     expect(await screen.findByText('3 pessoas vão receber')).toBeVisible();
     expect(screen.getByText(/1 pessoa sem unidade ou setor não vai receber/)).toBeVisible();
     expect(api.countAudience).toHaveBeenLastCalledWith({ targets: [{ unitId: 'minas', sectorId: null }] });
+  });
+
+  it('opens who will receive it and who is left out, down to the person, and leaves the choice as it was', async () => {
+    vi.mocked(api.listAudiencePeople).mockImplementation(async (_, leftOut) => ({
+      totalCount: 1, items: [leftOut ? { id: 'rui', person: 'Rui Melo', login: 'rui', unit: null, sector: 'TI' } : { id: 'ana', person: 'Ana Lima', login: 'ana', unit: 'Minas Gerais', sector: 'RH' }],
+    }));
+    vi.mocked(api.getLearningParticipantReport).mockResolvedValue({ participantId: 'ana', displayName: 'Ana Lima', loginIdentifier: 'ana', tracks: [] });
+    vi.mocked(api.getParticipantOutcomes).mockResolvedValue({ games: [], certificates: [] } as never);
+    const user = userEvent.setup();
+    open([{ unitId: 'minas', sectorId: null }]);
+    await user.click(await screen.findByRole('button', { name: '3 pessoas vão receber' }));
+    const receiving = within(await screen.findByRole('dialog', { name: 'Quem vai receber' }));
+    await user.click(await receiving.findByRole('button', { name: /^Ana Lima/ }));
+    expect(api.listAudiencePeople).toHaveBeenLastCalledWith([{ unitId: 'minas', sectorId: null }], false, expect.objectContaining({ sort: 'name' }));
+    const person = within(await screen.findByRole('dialog', { name: 'Ana Lima' }));
+    await user.click(person.getByRole('button', { name: 'Voltar para Quem vai receber' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Quem vai receber' })).getByRole('button', { name: /^Fechar/ }));
+
+    await user.click(screen.getByRole('button', { name: '1 pessoa sem unidade ou setor não vai receber' }));
+    expect(await screen.findByRole('button', { name: /^Rui Melo/ })).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Para quem' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: /Minas Gerais/ })).toBeChecked();
   });
 
   it('shows a unit put away only while the training still names it', () => {

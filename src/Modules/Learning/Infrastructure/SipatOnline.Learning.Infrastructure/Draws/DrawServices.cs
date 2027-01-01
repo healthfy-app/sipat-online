@@ -3,6 +3,7 @@ using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Draws.Board;
 using SipatOnline.Learning.Application.Draws.Live;
 using SipatOnline.Learning.Application.Draws.Scheduling;
+using SipatOnline.Learning.Application.Draws.Urns;
 
 namespace SipatOnline.Learning.Infrastructure.Draws;
 
@@ -18,6 +19,7 @@ internal static class DrawServices
         services.AddScoped<IDrawDirectory, EfDrawDirectory>();
         services.AddScoped<DrawAccess>();
         services.AddScoped<DrawUrn>();
+        services.AddScoped<UrnAheadReading>();
         services.AddScoped<DrawReading>();
         services.AddScoped<CompanyDrawsReading>();
         services.AddScoped<DrawSchedule>();

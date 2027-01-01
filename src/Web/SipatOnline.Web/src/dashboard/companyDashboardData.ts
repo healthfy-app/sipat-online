@@ -1,6 +1,7 @@
 import { addDays, brasiliaToday } from '../access/dates';
 import type { LearningParticipantProgress } from '../api';
 import { brasiliaShortDay } from '../lib/format';
+import type { DatePeople } from './activity';
 import type { ParticipantProgressStatus, ParticipantProgressSummary } from './participantProgress';
 
 export const statusLabels: Record<ParticipantProgressStatus, string> = {
@@ -52,10 +53,11 @@ export function toParticipantRows(summaries: readonly ParticipantProgressSummary
   }));
 }
 
-interface DailyCompletion {
-  /** Data de Brasília no formato AAAA-MM-DD. */
-  date: string;
-  count: number;
+/** A data de Brasília em que um dia de treinamento foi concluído (AAAA-MM-DD); nada quando não foi, ou não se sabe quando. */
+export function completionDate(track: Pick<LearningParticipantProgress, 'isCompleted' | 'completedAt'>): string | null {
+  if (!track.isCompleted || !track.completedAt) return null;
+  const date = new Date(track.completedAt);
+  return Number.isNaN(date.getTime()) ? null : brasiliaToday(date);
 }
 
 /**
@@ -65,33 +67,28 @@ interface DailyCompletion {
 export function completionsByDate(
   participation: readonly LearningParticipantProgress[],
   maxDays = 21,
-): DailyCompletion[] {
+): DatePeople[] {
   const people = new Map<string, Set<string>>();
   for (const track of participation) {
-    if (!track.isCompleted || !track.completedAt) continue;
-    const date = new Date(track.completedAt);
-    if (Number.isNaN(date.getTime())) continue;
-    const key = brasiliaToday(date);
-    people.set(key, (people.get(key) ?? new Set<string>()).add(track.participantId));
+    const key = completionDate(track);
+    if (key) people.set(key, (people.get(key) ?? new Set<string>()).add(track.participantId));
   }
-  const counts = new Map([...people].map(([key, ids]) => [key, ids.size]));
-  if (counts.size === 0) return [];
+  if (people.size === 0) return [];
 
-  const keys = [...counts.keys()].sort();
+  const keys = [...people.keys()].sort();
   const last = keys[keys.length - 1];
   const earliest = addDays(last, 1 - maxDays);
 
-  const series: DailyCompletion[] = [];
+  const series: DatePeople[] = [];
   for (let key = keys[0] > earliest ? keys[0] : earliest; key <= last; key = addDays(key, 1)) {
-    series.push({ date: key, count: counts.get(key) ?? 0 });
+    series.push({ date: key, people: people.get(key) ?? new Set() });
   }
   return series;
 }
 
-/** Quantas pessoas concluíram pelo menos um dia, contando cada pessoa uma vez. */
-export function peopleWithCompletions(participation: readonly LearningParticipantProgress[]): number {
-  return new Set(participation.filter((track) => track.isCompleted && track.completedAt).map((track) => track.participantId)).size;
-}
+/** Quem concluiu pelo menos um dia, cada pessoa uma vez. */
+export const peopleWithCompletions = (participation: readonly LearningParticipantProgress[]): ReadonlySet<string> =>
+  new Set(participation.filter((track) => track.isCompleted && track.completedAt).map((track) => track.participantId));
 
 export function formatDuration(milliseconds: number): string {
   const minutes = Math.round(milliseconds / 60000);

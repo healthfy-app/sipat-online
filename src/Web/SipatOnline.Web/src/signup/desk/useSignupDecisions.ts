@@ -10,8 +10,8 @@ const chunk = limits.signupDecisions;
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 
 /** Letting in, refusing and handing back who is waiting: asked about first, done in pieces, and told how it went. */
-export function useSignupDecisions({ place, queue, setWorking, setSelected, setError, load, onChanged }: {
-  place: string | null; queue: SignupQueue | null; setWorking: (doing: string) => void; setSelected: (selected: Set<string>) => void;
+export function useSignupDecisions({ place, linkId, queue, setWorking, setSelected, setError, load, onChanged }: {
+  place: string | null; /** Only who waits by this link. */ linkId?: string; queue: SignupQueue | null; setWorking: (doing: string) => void; setSelected: (selected: Set<string>) => void;
   setError: (error: string) => void; load: (quiet?: boolean) => Promise<void>; onChanged: () => void;
 }) {
   const [notice, setNotice] = useState('');
@@ -64,7 +64,7 @@ export function useSignupDecisions({ place, queue, setWorking, setSelected, setE
   async function approveClean() {
     if (!queue || !window.confirm(`Liberar ${people(queue.clean)}? Quem for liberado passa a acessar os treinamentos da empresa. Quem tem alerta fica para você decidir um a um.`)) return;
     setWorking('Conferindo…');
-    try { await decide((await listCleanSignups(place)).ids, 'Liberando', ['liberada', 'liberadas'], ids => approveSignups(ids)); } catch (failed) { setError(say(failed)); setWorking(''); }
+    try { await decide((await listCleanSignups(place, linkId)).ids, 'Liberando', ['liberada', 'liberadas'], ids => approveSignups(ids)); } catch (failed) { setError(say(failed)); setWorking(''); }
   }
 
   return { notice, setNotice, approve, refuse, notMine, approveClean };

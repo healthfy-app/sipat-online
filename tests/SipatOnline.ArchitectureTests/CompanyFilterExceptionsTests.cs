@@ -32,10 +32,12 @@ public sealed class CompanyFilterExceptionsTests
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Videos/EfVideoLibraryStore.cs"] = 2,
         // the operation's game library counts every company, in one cache entry
         ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/GameMetrics/EfGameMetricsReads.cs"] = 1,
+        // and who they are, when it asks
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/GameMetrics/EfGamePlayers.cs"] = 1,
         // the trainings that are out, for the pages of a partner, kept to the companies they are asked for
         ["src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/Adapters/PublishedTrainings.cs"] = 1,
         // the pages of a partner read who received and finished the trainings of its companies, kept to their ids
-        ["src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfPartnerReports.cs"] = 1,
+        ["src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/Persistence/EfPartnerReports.cs"] = 2,
         // the names of the units of the people of many companies, for the same pages: only the units those people are in
         ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyPeople.cs"] = 1,
         // how the videos look and who watched them, for the pages of many companies, kept to the companies they are asked for
@@ -43,6 +45,8 @@ public sealed class CompanyFilterExceptionsTests
         // the likes, comments and chat of many companies (every one for the operation, a partner's for the partner), kept to the
         // companies of who asks (ICompanyAudience) query by query
         ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/EfVideoLikeFigures.cs"] = 2,
+        // and, by name, who is behind each number of the likes
+        ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/EfVideoLikeLists.cs"] = 5,
         ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CompanyCommentsReport.cs"] = 1,
         ["src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/EfChatSwitches.cs"] = 1,
     };

@@ -58,6 +58,7 @@ internal static class SignupServices
     {
         services.AddScoped<ISignupLinkStore, EfSignupLinkStore>();
         services.AddScoped<ISignupDeskQueries, EfSignupDeskQueries>();
+        services.AddScoped<ISignupLinkPeople, EfSignupLinkPeople>();
         services.AddScoped<ISignupKeySeal, DataProtectionSignupKeySeal>();
         services.AddScoped<SignupLinkEditor>();
         services.AddScoped<SignupLinkKeys>();

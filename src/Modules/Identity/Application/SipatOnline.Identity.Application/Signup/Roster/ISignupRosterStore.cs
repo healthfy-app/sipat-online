@@ -6,7 +6,8 @@ namespace SipatOnline.Identity.Application.Signup.Roster;
 /// <summary>The HR list of a company. Each change is saved at once, in the transaction of whoever asks.</summary>
 public interface ISignupRosterStore
 {
-    Task<SignupRosterPage> PageAsync(TenantId tenant, string? search, bool missingOnly, int offset, int pageSize, CancellationToken cancellationToken);
+    /// <summary>A stretch of the list: who has not come in yet (<paramref name="missing"/>), who has (false), or everyone (null).</summary>
+    Task<SignupRosterPage> PageAsync(TenantId tenant, string? search, bool? missing, int offset, int pageSize, CancellationToken cancellationToken);
 
     Task<SignupRosterBook> BookAsync(TenantId tenant, CancellationToken cancellationToken);
 

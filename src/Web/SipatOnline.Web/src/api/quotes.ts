@@ -1,4 +1,5 @@
 import { requestJson } from './http';
+import { queryString, type PartAsked } from './query';
 
 // ---------- Pedidos de orçamento do site ----------
 
@@ -14,20 +15,23 @@ export interface QuoteRequestRow {
 
 /** A page of the quotes, and what the screen says of all the ones the search finds. */
 export interface QuoteRequestPage {
-  items: QuoteRequestRow[]; offset: number; limit: number; totalCount: number;
+  items: QuoteRequestRow[]; offset: number; limit: number;
+  /** How many the list has: all of them, or only the ones of the last seven days. */
+  totalCount: number;
+  /** How many the search finds, whatever the list shows. */
+  all: number;
   /** How many were made in the last seven days. */
   lastWeek: number;
   /** How many people they are for, added up. */
   people: number;
 }
 
-/** The newest quotes of the site first, for the operation; `search` looks in the name, the e-mail, the company, the number and the CNPJ. */
 /** The columns the list of quotes is put in order by, on the server. */
 export type QuoteColumn = 'when' | 'name' | 'company' | 'plan' | 'value' | 'delivery';
 
-export function listQuoteRequests({ offset, limit, search, sort, descending }: { offset: number; limit: number; search?: string; sort?: QuoteColumn; descending?: boolean }) {
-  const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
-  if (search) query.set('search', search);
-  if (sort) { query.set('sort', sort); query.set('descending', String(descending ?? false)); }
-  return requestJson<QuoteRequestPage>(`/api/platform/quote-requests?${query}`);
-}
+/**
+ * The newest quotes of the site first, for the operation; `search` looks in the name, the e-mail, the company, the number
+ * and the CNPJ, and `recent` leaves only the ones of the last seven days.
+ */
+export const listQuoteRequests = (asked: PartAsked & { sort?: QuoteColumn; recent?: boolean }) =>
+  requestJson<QuoteRequestPage>(`/api/platform/quote-requests${queryString({ ...asked })}`);

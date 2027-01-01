@@ -18,11 +18,13 @@ public abstract class CoordinatorFence
         "GET /api/admin/company-videos",
         "GET /api/admin/draws",
         "GET /api/admin/draws/preview",
+        "GET /api/admin/draws/preview/urn",
         "GET /api/admin/draws/schedule",
         "GET /api/admin/draws/{drawId:guid}",
         "GET /api/admin/draws/{drawId:guid}/live",
         "GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo",
         "GET /api/admin/draws/{drawId:guid}/record",
+        "GET /api/admin/draws/{drawId:guid}/urn",
         "GET /api/admin/help/requests",
         "GET /api/admin/help/requests/{id:long}",
         "GET /api/admin/learning/certificates",
@@ -33,6 +35,7 @@ public abstract class CoordinatorFence
         "GET /api/admin/learning/participants/{participantId:guid}/report",
         "GET /api/admin/learning/participation",
         "GET /api/admin/registry",
+        "GET /api/admin/registry/people",
         "GET /api/admin/signup",
         "GET /api/admin/signup/requests",
         "GET /api/admin/signup/requests/clean",
@@ -111,6 +114,7 @@ public abstract class CoordinatorFence
         Try("POST /api/admin/registry/units/{id:guid}/sectors", $"/api/admin/registry/units/{serra}/sectors", new { names = new[] { "Novo" } });
         Try("DELETE /api/admin/registry/units/{id:guid}/sectors/{sectorId:guid}", $"/api/admin/registry/units/{serra}/sectors/{sector}", null);
         Try("POST /api/admin/registry/audience-count", "/api/admin/registry/audience-count", new { targets = new[] { new { unitId = serra } } }, refused: false);
+        Try("POST /api/admin/registry/audience-people", "/api/admin/registry/audience-people", new { targets = new[] { new { unitId = serra } } }, refused: false);
 
         // a training for who is not theirs, said or copied
         var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
@@ -202,7 +206,8 @@ public abstract class CoordinatorFence
             .Replace("{sipatId:guid}", $"{of}").Replace("{sipatEventId:guid}", $"{of}").Replace("{sourceId:guid}", $"{of}")
             .Replace("{courseId:guid}", pattern.Contains("{courseId", StringComparison.Ordinal) ? $"{scenario.CourseOf(of)}" : string.Empty)
             .Replace("{userId:guid}", $"{scenario.Sergio}").Replace("{participantId:guid}", $"{scenario.Sergio}")
-            .Replace("{moduleId:guid}", $"{scenario.Game}").Replace("{commentId:long}", $"{scenario.Comment}").Replace("{id:long}", $"{scenario.Help}")
+            .Replace("{moduleId:guid}", $"{scenario.Game}").Replace("{gameId:guid}", $"{scenario.Game}")
+            .Replace("{commentId:long}", $"{scenario.Comment}").Replace("{id:long}", $"{scenario.Help}")
             .Replace("{id:guid}", $"{id}").Replace("{sectorId:guid}", $"{scenario.SerraSector}").Replace("{reportId:guid}", $"{scenario.ChatReport}")
             .Replace("{messageId:long}", $"{scenario.GeneralMessage}").Replace("{slot}", "cover")
             .Replace("{videoId:guid}", $"{Guid.NewGuid()}").Replace("{trackId:guid}", $"{Guid.NewGuid()}").Replace("{lessonId:guid}", $"{Guid.NewGuid()}")

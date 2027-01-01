@@ -1,4 +1,5 @@
 import { json, requestJson } from './http';
+import { queryString } from './query';
 
 // ---------- Empresas que entram antes de pagar ----------
 
@@ -48,6 +49,9 @@ const address = '/api/platform/entries';
 /** The lists of Pendentes: to decide about or owing, in and paid, out. */
 export type EntryGroup = 'Pending' | 'Settled' | 'Closed';
 
+/** The numbers of the top that are a part of the pending ones: to decide about now, owing in time, owing late. */
+export type EntryFigure = 'Ready' | 'Due' | 'Late';
+
 /** How many entries there are in each place, among the ones the search finds. */
 export interface EntryCounts { deciding: number; owing: number; settled: number; closed: number }
 
@@ -63,15 +67,9 @@ export interface EntryPage {
   counts: EntryCounts; numbers: EntryNumbers;
 }
 
-export function listEntries({ offset, limit, group, search, companyId }: {
-  offset: number; limit: number; group?: EntryGroup; search?: string; companyId?: string;
-}) {
-  const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
-  if (group) query.set('group', group);
-  if (search) query.set('search', search);
-  if (companyId) query.set('companyId', companyId);
-  return requestJson<EntryPage>(`${address}?${query}`);
-}
+export const listEntries = (asked: {
+  offset: number; limit: number; group?: EntryGroup; search?: string; companyId?: string; /** Only what this number counts. */ figure?: EntryFigure;
+}) => requestJson<EntryPage>(`${address}${queryString(asked)}`);
 
 /** How many the operation has to decide about. */
 export const getEntriesWaiting = () => requestJson<{ waiting: number }>(`${address}/waiting`);

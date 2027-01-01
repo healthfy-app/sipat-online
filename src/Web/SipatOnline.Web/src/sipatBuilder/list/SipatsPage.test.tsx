@@ -7,7 +7,7 @@ import { UnitScopeProvider } from '@/trainings/audience/unitScope';
 import { PlanProvider } from '@/plans/PlanContext';
 import SipatsPage from './SipatsPage';
 
-vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), reactivateSipatEvent: vi.fn(), createSipatEvent: vi.fn(), copySipatPlan: vi.fn(), launchSipat: vi.fn(), countAudience: vi.fn(), getCompanyRegistry: vi.fn().mockRejectedValue(new Error('sem cadastro')) }));
+vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), reactivateSipatEvent: vi.fn(), createSipatEvent: vi.fn(), copySipatPlan: vi.fn(), launchSipat: vi.fn(), countAudience: vi.fn(), listAudiencePeople: vi.fn(), getCompanyRegistry: vi.fn().mockRejectedValue(new Error('sem cadastro')) }));
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const minas = { units: [{ id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 300 }], sectors: [] };
@@ -112,8 +112,14 @@ describe('SIPATs of a company', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Publicar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Publicar "SIPAT Minas"?' });
     await waitFor(() => expect(dialog).toHaveTextContent('Publicar para Minas Gerais: 300 pessoas recebem agora.'));
+    // who they are opens over the question, and closing it is not an answer
+    vi.mocked(api.listAudiencePeople).mockResolvedValue({ totalCount: 300, items: [{ id: 'ana', person: 'Ana Lima', login: 'ana', unit: 'Minas Gerais', sector: null }] });
+    await user.click(within(dialog).getByRole('button', { name: '300 pessoas' }));
+    expect(await within(await screen.findByRole('dialog', { name: 'Quem vai receber' })).findByRole('button', { name: /^Ana Lima/ })).toBeVisible();
+    expect(api.listAudiencePeople).toHaveBeenCalledWith([{ unitId: 'minas', sectorId: null }], false, expect.anything());
+    await user.keyboard('{Escape}');
     expect(api.launchSipat).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Publicar agora' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Publicar "SIPAT Minas"?' })).getByRole('button', { name: 'Publicar agora' }));
     await waitFor(() => expect(api.launchSipat).toHaveBeenCalledWith('a'));
   });
 

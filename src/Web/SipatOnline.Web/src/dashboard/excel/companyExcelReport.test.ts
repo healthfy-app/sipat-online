@@ -90,11 +90,7 @@ describe('company Excel report', () => {
   });
 
   it('fills calendar gaps between completions', () => {
-    expect(completionsByDate(participation)).toEqual([
-      { date: '2026-11-17', count: 1 },
-      { date: '2026-11-18', count: 0 },
-      { date: '2026-11-19', count: 1 },
-    ]);
+    expect(completionsByDate(participation).map(({ date, people }) => [date, people.size])).toEqual([['2026-11-17', 1], ['2026-11-18', 0], ['2026-11-19', 1]]);
   });
 });
 

@@ -12,8 +12,8 @@ public sealed record EntryNumbers(int Ready, int Unready, int Settled, EntryAmou
 {
     public static EntryNumbers Of(IReadOnlyCollection<EntryTally> tallies)
     {
-        var deciding = tallies.Where(tally => tally.Place == EntryPlace.Deciding).ToLookup(tally => tally.IsReady, tally => tally.Count);
-        var owed = tallies.Where(tally => tally is { Place: EntryPlace.Owing, HasCompany: true }).ToLookup(tally => tally.IsOverdue);
-        return new EntryNumbers(deciding[true].Sum(), deciding[false].Sum(), EntryCounts.Of(tallies).Settled, EntryAmount.Of(owed[false]), EntryAmount.Of(owed[true]));
+        var (counts, figures) = (EntryCounts.Of(tallies), tallies.ToLookup(tally => tally.Figure));
+        var ready = EntryAmount.Of(figures[EntryFigure.Ready]).Count;
+        return new EntryNumbers(ready, counts.Deciding - ready, counts.Settled, EntryAmount.Of(figures[EntryFigure.Due]), EntryAmount.Of(figures[EntryFigure.Late]));
     }
 }

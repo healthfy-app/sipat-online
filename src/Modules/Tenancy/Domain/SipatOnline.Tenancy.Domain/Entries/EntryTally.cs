@@ -19,4 +19,12 @@ public sealed record EntryTally(EntryStatus Entry, SiteOrderStatus Status, bool 
 
     /// <summary>Whether there is somebody at the door now: a buyer who has not created the password yet has no portal to come into.</summary>
     public bool IsReady => Place == EntryPlace.Deciding && (HasCompany || IsPaidAfterBlocked);
+
+    /// <summary>The number of the top these are counted in; none for the rest of the pending ones and for what is not pending.</summary>
+    public EntryFigure? Figure => this switch
+    {
+        { IsReady: true } => EntryFigure.Ready,
+        { Place: EntryPlace.Owing, HasCompany: true } => IsOverdue ? EntryFigure.Late : EntryFigure.Due,
+        _ => null,
+    };
 }

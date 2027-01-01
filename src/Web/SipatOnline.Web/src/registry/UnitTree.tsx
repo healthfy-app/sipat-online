@@ -1,11 +1,12 @@
 import { Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import type { CompanyRegistry, RegistryItem } from '@/api';
+import type { CompanyRegistry, PeoplePlace, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorNote } from '@/components/ui/note';
 import { pluralize } from '@/courseEditor/courseFormat';
+import { DrillNumber } from '@/drill/DrillNumber';
 import { useSending } from '@/lib/useSending';
 import { UnitCoordinators } from './UnitCoordinators';
 
@@ -43,7 +44,7 @@ function AddLine({ label, placeholder, busy, suggestions, onAdd }: {
  * in each unit it exists in. Who only looks after some of the units has the sectors of them to make and take out; making,
  * renaming and putting away a unit is of who administrates the company.
  */
-export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveSector, onChangeUnit, onRemoveUnit, onDelegate }: {
+export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveSector, onChangeUnit, onRemoveUnit, onDelegate, onPeople }: {
   registry: CompanyRegistry;
   onAddUnits?: (names: string[]) => Promise<void>;
   onAddSectors: (unit: RegistryItem, names: string[]) => Promise<void>;
@@ -53,6 +54,8 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
   onRemoveUnit?: (unit: RegistryItem) => Promise<void>;
   /** Chooses who coordinates the unit. */
   onDelegate?: (unit: RegistryItem) => void;
+  /** Shows who is in a unit, or in a sector of it. */
+  onPeople: (place: PeoplePlace) => void;
 }) {
   const { busy, error, setError, send: run } = useSending();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -96,7 +99,9 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                   <h3 className={unit.isActive ? 'm-0 text-base font-semibold' : 'm-0 text-base font-semibold text-muted-foreground'} data-no-translate>{unit.name}</h3>
                   {!unit.isActive && <Badge variant="neutral">Desativada</Badge>}
-                  <span className="text-sm tabular-nums text-muted-foreground">{people(unit.peopleCount)}</span>
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    <DrillNumber onOpen={() => onPeople({ unitId: unit.id })} value={unit.peopleCount}>{people(unit.peopleCount)}</DrillNumber>
+                  </span>
                 </div>
                 {onChangeUnit && <div className="flex shrink-0 items-center gap-1">
                   <Button aria-label={`Editar ${unit.name}`} disabled={busy} onClick={() => { setEditingId(unit.id); setDraft(unit.name); setError(''); }} size="sm" variant="ghost"><Pencil aria-hidden="true" />Editar</Button>
@@ -111,7 +116,10 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
             <ul aria-label={`Setores de ${unit.name}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
               {own.length === 0 && <li className="text-sm text-muted-foreground">Sem setores ainda.</li>}
               {own.map(({ sector, count }) => <li className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/50 py-1 pl-3 pr-1 text-[0.8125rem] font-medium" key={sector.id}>
-                <span data-no-translate>{sector.name}</span><span className="tabular-nums text-muted-foreground">{count}</span>
+                <span data-no-translate>{sector.name}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  <DrillNumber onOpen={() => onPeople({ unitId: unit.id, sectorId: sector.id })} value={count}>{count}{' '}<span className="sr-only">{count === 1 ? 'pessoa' : 'pessoas'}</span></DrillNumber>
+                </span>
                 <button aria-label={`Tirar ${sector.name} de ${unit.name}`} disabled={busy || count > 0} onClick={() => void run(() => onRemoveSector(unit, sector))} type="button"
                   className="m-0 grid size-6 min-h-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-card hover:text-destructive disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                   title={count > 0 ? `${people(count)} de ${unit.name} ${count === 1 ? 'está' : 'estão'} neste setor` : `Tirar de ${unit.name}`}>

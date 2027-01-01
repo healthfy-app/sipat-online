@@ -142,6 +142,13 @@ public sealed class RankingApiTests
         AssertSame(new { id = scenario.Game, players = 14, averageStars = 2.9, likes = 1, dislikes = 1 },
             (await Get(scenario.Operation, $"{Catalog}/modules/metrics")).EnumerateArray().Single(game => Id(game) == scenario.Game));
 
+        // and the operation opens who they are, in every company, and the trainings the game is in
+        var everywhere = await Get(scenario.Operation, $"{Catalog}/modules/{scenario.Game}/people?sort=name");
+        Assert.Equal((14, "Ana Lima"), (everywhere.GetProperty("totalCount").GetInt32(), everywhere.GetProperty("items")[0].GetProperty("person").GetString()));
+        Assert.Equal(1, (await Get(scenario.Operation, $"{Catalog}/modules/{scenario.Game}/people?search=ana%20lima")).GetProperty("totalCount").GetInt32());
+        var uses = (await Get(scenario.Operation, $"{Catalog}/modules")).EnumerateArray().Single(game => Id(game) == scenario.Game).GetProperty("usageCount").GetInt32();
+        Assert.InRange((await Get(scenario.Operation, $"{Catalog}/modules/{scenario.Game}/trainings")).GetProperty("totalCount").GetInt32(), Math.Min(1, uses), uses);
+
         // another company has none of it
         Assert.Equal(0, (await other.Get(Company)).GetProperty("players").GetInt32());
         Assert.Empty((await other.Get($"{Company}/games")).EnumerateArray());

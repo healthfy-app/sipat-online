@@ -23,9 +23,4 @@ public static class AudienceRules
     /// <summary>The sectors <paramref name="wanted"/> brings in that <paramref name="before"/> did not name.</summary>
     public static Guid[] NewSectors(IReadOnlyCollection<AudienceTarget> wanted, TrainingAudience before) =>
         wanted.Select(target => target.SectorId).OfType<Guid>().Except(before.Targets.Select(target => target.SectorId).OfType<Guid>()).ToArray();
-
-    /// <summary>How many of <paramref name="people"/> the audience reaches, and how many it leaves out only for lack of a unit or a sector.</summary>
-    public static AudienceCount Count(TrainingAudience audience, IReadOnlyCollection<PlacedPerson> people) =>
-        new(people.Count(person => audience.Includes(person.UnitId, person.SectorId)),
-            people.Count(person => !audience.Includes(person.UnitId, person.SectorId) && (person.UnitId is null || person.SectorId is null)));
 }

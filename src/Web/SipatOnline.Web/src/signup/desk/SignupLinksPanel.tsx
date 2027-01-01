@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/page';
+import { DrillNumber, DrillText } from '@/drill/DrillNumber';
 import { useBriefly } from '@/lib/useBriefly';
 import { useSending } from '@/lib/useSending';
 import { cn } from '@/lib/utils';
@@ -17,6 +18,7 @@ import { floor } from '@/signup/formPieces';
 import Code from './LinkCode';
 import LinkDialog from './LinkDialog';
 import { changeOf, gateText } from './linkText';
+import { OnlyThese } from './OnlyThese';
 import ShareDialog from './ShareLinkDialog';
 import { signupAddress } from '@/signup/signupKey';
 import { say, stateText } from '@/signup/signupText';
@@ -29,11 +31,15 @@ import { brasiliaDay } from '@/lib/format';
  * The ways in of the company: the door of its login page, and its links, each with its key, how many places were taken,
  * until when, and where it puts who signs up. A coordinator has the links of their units, and no door.
  */
-export function SignupLinksPanel({ desk, origin, company, logo, color, creating, onCreating, onChanged }: {
+export function SignupLinksPanel({ desk, origin, company, logo, color, creating, onCreating, onChanged, onlyOpen, onAll, onWaiting, onPlaces }: {
   desk: SignupDesk;
   /** The company's own address, where its links open. */
   origin: string; company: string; logo: string | null; color: string | null;
   creating: boolean; onCreating: (open: boolean) => void; onChanged: () => Promise<void>;
+  /** Only the open ones, and the way back to them all. */
+  onlyOpen: boolean; onAll: () => void;
+  /** Shows who is waiting by a link, and who took its places. */
+  onWaiting: (link: SignupLink) => void; onPlaces?: (link: SignupLink) => void;
 }) {
   // entering at once is of the company's administration; a coordinator's links always wait
   const { mine } = useUnitScope();
@@ -71,13 +77,15 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   return <div className="grid content-start gap-4">
     <DoneNote standing>{notice}</DoneNote>
     <ErrorNote>{error}</ErrorNote>
+    {onlyOpen && <OnlyThese onAll={onAll}>Só os abertos</OnlyThese>}
 
     {desk.links.length === 0
       ? <EmptyState action={<Button data-write onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
         description={desk.door ? 'Um link serve para muita gente. Crie um para a empresa toda, ou um para cada unidade ou turno: se um vazar, você encerra só ele.'
           : 'Um link serve para muita gente, e quem se cadastra por ele cai na sua unidade. Crie um por turno, se quiser: se um vazar, você encerra só ele.'} title="Nenhum link de cadastro ainda" />
       : <ul className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3 p-0', cascade)}>
-        {desk.links.map(link => {
+        {desk.links.filter(link => !onlyOpen || link.state === 'open').map(link => {
+          const used = <strong className="tabular-nums">{whole(link.usedCount)}</strong>;
           const unit = registry?.units.find(item => item.id === link.unitId)?.name;
           const sector = registry?.sectors.find(item => item.id === link.sectorId)?.name;
           const share = Math.min(100, Math.round((link.usedCount / link.maxPeople) * 100));
@@ -96,7 +104,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
                   <Badge variant={link.state === 'open' ? 'success' : 'neutral'}>{stateText[link.state]}</Badge>
                   {link.direct && <Badge variant="warning"><LockOpen aria-hidden="true" />Entra direto</Badge>}
                   {link.rosterOnly && <Badge><ShieldCheck aria-hidden="true" />Só a lista do RH</Badge>}
-                  {link.waiting > 0 && <Badge variant="warning">{whole(link.waiting)} esperando</Badge>}
+                  {link.waiting > 0 && <Badge variant="warning"><DrillText className="text-inherit" onOpen={() => onWaiting(link)}>{`${whole(link.waiting)} esperando`}</DrillText></Badge>}
                 </div>
               </div>
               <DropdownMenu modal={false}>
@@ -129,7 +137,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
             {!link.key && <span className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">A chave não pode mais ser mostrada. Troque a chave para ter um link novo.</span>}
             <div className="grid gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span><strong className="tabular-nums">{whole(link.usedCount)}</strong> de {whole(link.maxPeople)} vagas</span>
+                <span>{onPlaces ? <DrillNumber onOpen={() => onPlaces(link)} value={link.usedCount}>{used}</DrillNumber> : used} de {whole(link.maxPeople)} vagas</span>
                 <span className="text-muted-foreground">até {brasiliaDay(link.expiresAt)}</span>
               </div>
               <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} /></span>

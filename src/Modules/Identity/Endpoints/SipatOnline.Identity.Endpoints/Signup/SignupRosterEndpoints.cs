@@ -16,7 +16,7 @@ public static class SignupRosterEndpoints
     {
         var listed = endpoints.MapGroup("/api/admin/signup/roster").RequireAuthorization("ManageUnits").RequireAuthorization("ManageCompany").WithTags("Signup administration");
         listed.MapGet("", async (string? q, bool? missing, int? offset, IUseCase<ListSignupRosterQuery, SignupRosterPage> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListSignupRosterQuery(q, missing ?? false, offset ?? 0), cancellationToken)).ToHttp(value => TypedResults.Ok(value)));
+            (await list.HandleAsync(new ListSignupRosterQuery(q, missing, offset ?? 0), cancellationToken)).ToHttp(value => TypedResults.Ok(value)));
         listed.MapPost("", async (SignupRosterRequest request, IUseCase<AddSignupRosterCommand, SignupRosterResult> add, CancellationToken cancellationToken) =>
             (await add.HandleAsync(new AddSignupRosterCommand(request.DryRun, request.Rows), cancellationToken)).ToHttp(value => TypedResults.Ok(value)));
         listed.MapDelete("/{id:guid}", async (Guid id, IUseCase<RemoveSignupRosterLineCommand, Done> remove, CancellationToken cancellationToken) =>

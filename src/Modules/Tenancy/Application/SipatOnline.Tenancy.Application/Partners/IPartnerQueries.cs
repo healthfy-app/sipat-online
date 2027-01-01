@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Application.Partners.Managers;
+
 namespace SipatOnline.Tenancy.Application.Partners;
 
 /// <summary>What the panel of a partner reads.</summary>
@@ -17,4 +19,7 @@ public interface IPartnerQueries
 
     /// <summary>Every partner, by name, with its companies, their people and its managers.</summary>
     Task<IReadOnlyList<PartnerOverview>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>The managers counted on the partner's line of that list, by name. Null when that tenant is not a partner.</summary>
+    Task<IReadOnlyList<PartnerManagerContact>?> ManagersAsync(Guid partnerId, CancellationToken cancellationToken);
 }

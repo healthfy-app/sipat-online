@@ -8,6 +8,6 @@ public interface ICompanyVideoReads
     /// <summary>Its videos, but the ones still being sent, newest first.</summary>
     Task<IReadOnlyList<PlatformCourseVideo>> ListAsync(Guid companyId, CancellationToken cancellationToken);
 
-    /// <summary>The titles of the company's trainings that have each of these videos, of the trainings whoever asks sees.</summary>
-    Task<ILookup<Guid, string>> TrainingsWithAsync(Guid companyId, IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken);
+    /// <summary>The company's trainings that have each of these videos, of the trainings whoever asks sees; the latest first.</summary>
+    Task<ILookup<Guid, CompanyVideoTraining>> TrainingsWithAsync(Guid companyId, IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken);
 }

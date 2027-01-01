@@ -7,12 +7,16 @@ import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/components/LoadingState';
+import { DrillPanel } from '@/drill/DrillPanel';
+import { useDrill } from '@/drill/useDrill';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/audience/unitScope';
 import { getErrorMessage } from '@/lib/errorMessage';
 import { CertificatePeopleTable } from './CertificatePeopleTable';
+import { personKind, personStep } from './person/personStep';
+import { personView } from './person/personView';
 import { useDebounced } from '@/lib/useDebounced';
 
 /**
@@ -33,6 +37,7 @@ export default function CertificatesRepositoryPage() {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [zipping, setZipping] = useState(false);
   const cache = useRef(new Map<string, PersonCertificate[]>());
+  const drill = useDrill();
   // by name unless a title asks the server for another order of the whole list
   const sort = useSort<CertificatePeopleColumn>('name', 'ascending', key => (key === 'count' || key === 'latest' ? 'descending' : 'ascending'));
   const descending = sort.direction === 'descending';
@@ -84,6 +89,10 @@ export default function CertificatesRepositoryPage() {
   });
 
   const nothingAtAll = page && page.total === 0 && !settled && !training;
+  const known = (id: string) => {
+    const person = page?.people.find(item => item.participantId === id);
+    return person && { displayName: person.participantName, loginIdentifier: person.login };
+  };
 
   return <Page>
     <PageHeader
@@ -114,11 +123,12 @@ export default function CertificatesRepositoryPage() {
           </div>
           {page.total === 0
             ? <EmptyState description="Tente outro nome ou outro treinamento." title="Ninguém encontrado" />
-            : <CertificatePeopleTable cache={cache.current} loading={loading} onToggle={toggle} open={open} page={page} sort={sort} training={training} />}
+            : <CertificatePeopleTable cache={cache.current} loading={loading} onPerson={id => drill.open(personStep(id))} onToggle={toggle} open={open} page={page} sort={sort} training={training} />}
           {page.more && <Button className="justify-self-center" disabled={loadingMore} onClick={loadMore} variant="outline">
             {loadingMore ? 'Carregando...' : `Mostrar mais (${page.total - page.people.length} ${page.total - page.people.length === 1 ? 'pessoa' : 'pessoas'})`}
           </Button>}
         </>}
       </>}
+    <DrillPanel drill={drill} views={{ [personKind]: id => personView(id, { known: known(id), trainingId: training }) }} />
   </Page>;
 }

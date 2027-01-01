@@ -62,10 +62,10 @@ describe('tenant learning dashboard', () => {
     expect(screen.getByText('1 com acesso não recebe')).toBeVisible();
     expect(screen.queryByText(/contas no total/)).not.toBeInTheDocument();
     // who started and has a day open to finish is what the administrator acts on
-    expect(screen.getByRole('button', { name: /^Pendentes/ })).toHaveTextContent(/^Pendentes1/);
+    expect(screen.getAllByRole('button', { name: /^Pendentes/ })[0]).toHaveTextContent(/^Pendentes1/);
     const split = within(screen.getByRole('list', { name: 'Pessoas por situação' }));
-    expect(split.getAllByRole('button').map((row) => row.textContent)).toEqual(['Concluíram150%', 'Com dia pendente150%', 'Não começaram00%']);
-    expect(within(screen.getByRole('list', { name: 'Presença em cada dia' })).getByText('1 de 2 · 50%')).toBeVisible();
+    expect(split.getAllByRole('button').map((row) => row.textContent)).toEqual(['Concluíram150%', 'Pendentes150%', 'Não começaram00%']);
+    expect(within(screen.getByRole('list', { name: 'Presença em cada dia' })).getByText(/50%/)).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Engajamento' })).toBeVisible();
     // the people come last: the picture of the company first
     const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
@@ -78,7 +78,7 @@ describe('tenant learning dashboard', () => {
     for (const out of ['Carla Nunes', 'Davi Rocha', 'Fora']) expect(table.queryByText(out)).not.toBeInTheDocument();
   });
 
-  it('shows in the list only the people with a day to finish, from the card of the pending ones', async () => {
+  it('goes from the number of the pending ones to who they are, and from one of them to their days', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/admin/users/participants?offset=0&limit=1000') {
         return Response.json({ offset: 0, limit: 100, totalCount: 3, items: ['Ana', 'Bruno', 'Carla'].map((name, index) => ({ id: `p${index}`, displayName: name, loginIdentifier: `MAT-${index}`, isActive: true })) });
@@ -92,6 +92,18 @@ describe('tenant learning dashboard', () => {
         // the first day is open, the second opens far ahead
         return Response.json(participationTable([0, 1, 2].flatMap(person => [day(person, 1, '2026-01-01', [2, 1, 0][person]), day(person, 2, '2099-01-10', 0)])));
       }
+      if (url === '/api/admin/learning/participants/p1/outcomes') {
+        return Response.json({ completedActivities: 1, skippedActivities: 0, certificates: [], games: [{ trackId: 'd1', title: 'Corta o risco', outcome: 'completed', stars: 3, score: 120, recordedAt: '2026-01-02T12:00:00Z' }] });
+      }
+      if (url === '/api/admin/learning/participants/p1/report') {
+        const card = { sipatEventId: '', description: null, revisionNumber: 1, lessonCount: 2 };
+        const video = (id: string, watchedPercentage: number) => ({ id, title: `Vídeo ${id}`, description: null, position: 1, durationMilliseconds: 60_000, lastPlaybackPositionMilliseconds: 0,
+          watchedPercentage, isCompleted: watchedPercentage === 100, completedAt: watchedPercentage === 100 ? '2026-01-02T12:00:00Z' : null });
+        return Response.json({ participantId: 'p1', loginIdentifier: 'MAT-1', displayName: 'Bruno', tracks: [
+          { track: { ...card, id: 'd1', title: 'Dia 1', dayPosition: 1, completedLessonCount: 1, progressPercentage: 50 }, lessons: [video('a', 100), video('b', 0)] },
+          { track: { ...card, id: 'd2', title: 'Dia 2', dayPosition: 2, completedLessonCount: 0, progressPercentage: 0, isLocked: true, opensOn: '2099-01-10' }, lessons: [] },
+        ] });
+      }
       throw new Error(`Unexpected request: ${url}`);
     }));
     const user = userEvent.setup();
@@ -101,11 +113,22 @@ describe('tenant learning dashboard', () => {
     expect(await screen.findByText('1 de 2 dias abertos')).toBeVisible();
     expect(screen.getByText('O próximo abre em 10/01')).toBeVisible();
     expect(screen.getByText('Abre em 10/01')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: /^Pendentes/ }));
-    expect(screen.getByRole('status')).toHaveTextContent('Mostrando só:Com dia pendente');
-    const table = within(screen.getByRole('table', { name: 'Colaboradores da empresa' }));
-    expect(table.getByText('Bruno')).toBeVisible();
-    for (const out of ['Ana', 'Carla']) expect(table.queryByText(out)).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: /^Pendentes/ })[0]);
+    const list = within(await screen.findByRole('dialog', { name: 'Pendentes' }));
+    expect(list.getByText(/^1 pessoa/)).toHaveTextContent('Começaram e têm dia aberto para terminar');
+    for (const out of ['Ana', 'Carla']) expect(list.queryByText(out)).not.toBeInTheDocument();
+
+    await user.click(list.getByRole('button', { name: /Bruno/ }));
+    const person = within(await screen.findByRole('dialog', { name: 'Bruno' }));
+    // the day where they stopped is the one open, with what was made of its video and of its game
+    expect(await person.findByRole('button', { name: /^Dia 1/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(person.getByText('Corta o risco')).toBeVisible();
+    expect(person.getByRole('button', { name: /^Dia 2/ })).toHaveTextContent('Abre em 10/01');
+
+    await user.click(person.getByRole('button', { name: 'Voltar para Pendentes' }));
+    expect(await screen.findByRole('dialog', { name: 'Pendentes' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Fechar pendentes' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('says that nobody receives a training yet, instead of counting people nothing was given to', async () => {

@@ -30,7 +30,7 @@ const settled = () => new Promise(resolve => { window.setTimeout(resolve, 0); })
 
 beforeEach(() => {
   vi.mocked(api.getCalendarYear).mockImplementation(async year => (year === 2026 ? calendarYear({ '2026-12-07': 1, '2026-12-08': 2, '2026-12-09': 1 }) : calendarYear({}, { year })));
-  vi.mocked(api.getCalendarDay).mockImplementation(async day => ({ day, companies: [], trainings: [], onlyOpen: 0 }));
+  vi.mocked(api.getCalendarDay).mockImplementation(async day => ({ day, companies: [], trainings: [], onlyOpen: [] }));
   vi.mocked(api.getCalendarCompany).mockImplementation(async id => details[id]);
   vi.mocked(api.findCalendarCompanies).mockResolvedValue({ companies: [aurora], total: 1 });
   vi.mocked(api.getCalendarPeriods).mockImplementation(async month => calendarPeriods(month, month === '2026-12' ? lines : []));

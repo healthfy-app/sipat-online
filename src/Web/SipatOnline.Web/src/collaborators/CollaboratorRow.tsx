@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
 import type { ParticipantProgressSummary } from '@/dashboard/participantProgress';
+import { openRow, rowName } from '@/drill/openRow';
 import { unplacedName } from '@/trainings/audience/unitScope';
 import { initials, statusText } from './collaboratorsLists';
 import { LevelBadge, may } from './levels';
@@ -49,8 +50,8 @@ export function CollaboratorRow({ summary, selected, placement, onToggle, ...han
 }) {
   const person = summary.participant;
   const profile = placement?.profiles.get(person.id);
-  const { readOnly, onRowAction } = handlers;
-  return <TableRow data-state={selected ? 'selected' : undefined}>
+  const { readOnly, onRowAction, onView } = handlers;
+  return <TableRow className="cursor-pointer" data-state={selected ? 'selected' : undefined} onClick={event => openRow(event, () => onView(person))}>
     <TableCell>
       <input aria-label={`Selecionar ${person.displayName}`} checked={selected} className="size-4 accent-primary" onChange={() => onToggle(person.id)} type="checkbox" />
     </TableCell>
@@ -58,7 +59,10 @@ export function CollaboratorRow({ summary, selected, placement, onToggle, ...han
     <TableCell className="min-w-52">
       <div className="flex min-w-0 items-center gap-3">
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{initials(person.displayName)}</span>
-        <div className="grid min-w-0"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="truncate text-sm" data-no-translate>{person.displayName}</strong><LevelBadge level={person.level} /></span><span className="truncate text-xs text-muted-foreground">{person.loginIdentifier}</span></div>
+        <button className={rowName} onClick={() => onView(person)} type="button">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="truncate text-sm" data-no-translate>{person.displayName}</strong><LevelBadge level={person.level} /></span>
+          <span className="block truncate text-xs text-muted-foreground">{person.loginIdentifier}</span>
+        </button>
       </div>
     </TableCell>
     {placement && <TableCell className="max-md:hidden text-sm">

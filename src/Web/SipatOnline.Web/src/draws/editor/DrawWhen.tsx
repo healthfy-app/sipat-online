@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Options } from './drawForm';
 import { dayShort } from '@/draws/drawWords';
+import { DrillText } from '@/drill/DrillNumber';
 import { plural } from '@/lib/format';
 
 /** When a draw happens: now, by hand; or at an hour, on a day of the training (or on none yet). */
@@ -21,7 +22,7 @@ const on = 'border-primary bg-primary text-primary-foreground';
  * The last step of a draw: when. At an hour, the day is one of the training's (one without a date cannot have it), or
  * "decidir depois": the draw is kept and put on a day later, in Conteúdos. Below, who the rules would put in the urn today.
  */
-export function DrawWhen({ when, onChange, days, live, eligible, prizes, urns, byUnit, past }: {
+export function DrawWhen({ when, onChange, days, live, eligible, prizes, urns, byUnit, past, onPeople }: {
   when: When; onChange: (when: When) => void; days: DrawDay[];
   /** Whether it can be drawn now, by hand. */
   live: boolean;
@@ -29,7 +30,10 @@ export function DrawWhen({ when, onChange, days, live, eligible, prizes, urns, b
   eligible: number; prizes: number; urns: number; byUnit: boolean;
   /** The day and the hour chosen are already behind. */
   past: boolean;
+  /** Who they are, the ones in the urn today. */
+  onPeople: () => void;
 }) {
+  const inUrn = (people: string) => <strong><DrillText className="text-signal" onOpen={onPeople}>{people}</DrillText></strong>;
   const drawn = byUnit ? <> · {plural(urns, 'urna', 'urnas')} · até {plural(urns * prizes, 'prêmio', 'prêmios')}</> : <> · {plural(prizes, 'prêmio', 'prêmios')}</>;
   return <>
     {live && <Options name="draw-when" onChange={value => onChange({ ...when, now: value === 'now' })} options={ways} value={when.now ? 'now' : 'hour'} />}
@@ -64,8 +68,8 @@ export function DrawWhen({ when, onChange, days, live, eligible, prizes, urns, b
       <p className="m-0 min-w-0 flex-1 text-sm leading-relaxed">
         {when.now
           ? eligible === 0 ? 'Ninguém cumpre a regra nas unidades marcadas: a urna ficaria vazia.'
-            : <><strong className="tabular-nums">{plural(eligible, 'pessoa', 'pessoas')}</strong> na urna{drawn}. A urna fecha quando o sorteio começa.</>
-          : <>{eligible === 0 ? 'Ninguém cumpre a regra ainda' : <><strong className="tabular-nums">{plural(eligible, 'pessoa já estaria', 'pessoas já estariam')}</strong> na urna hoje</>}{drawn}.
+            : <>{inUrn(plural(eligible, 'pessoa', 'pessoas'))} na urna{drawn}. A urna fecha quando o sorteio começa.</>
+          : <>{eligible === 0 ? 'Ninguém cumpre a regra ainda' : <>{inUrn(plural(eligible, 'pessoa já estaria', 'pessoas já estariam'))} na urna hoje</>}{drawn}.
             {' '}A urna fecha na hora do sorteio: quem cumprir a regra até lá entra.</>}
       </p>
     </div>

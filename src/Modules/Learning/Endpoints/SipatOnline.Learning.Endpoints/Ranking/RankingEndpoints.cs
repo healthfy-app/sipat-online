@@ -38,6 +38,13 @@ public static class RankingEndpoints
             (await get.HandleAsync(new GetCompanyRankingQuery(PeopleScope.Asked(unitId, unplaced), sectorId, period, q, skip, take, sort, descending), cancellationToken))
                 .ToHttp(ranking => TypedResults.Ok(ranking)));
 
+        // who a number of the page counts (who: players | pointless; without it, everyone)
+        company.MapGet("/people", async (
+            Guid? unitId, bool? unplaced, Guid? sectorId, string? period, string? who, [AsParameters] ListRequest list,
+            IUseCase<ListRankingPeopleQuery, Page<CountedPerson>> people, CancellationToken cancellationToken) =>
+            (await people.HandleAsync(new ListRankingPeopleQuery(PeopleScope.Asked(unitId, unplaced), sectorId, period, who, list.Asked()), cancellationToken))
+                .ToHttp(page => TypedResults.Ok(page)));
+
         company.MapGet("/settings", async (IUseCase<GetRankingSettingsQuery, RankingSettings> get, CancellationToken cancellationToken) =>
             (await get.HandleAsync(new GetRankingSettingsQuery(), cancellationToken)).ToHttp(settings => TypedResults.Ok(settings)));
 

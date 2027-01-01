@@ -17,6 +17,7 @@ internal sealed class CrossCompanyIds(IReadOnlyDictionary<string, Guid> ids)
     /// <summary>The guids that take no id of B, each with why.</summary>
     public static IReadOnlyDictionary<string, string> LeftOut { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["gameId"] = "a game may be the operation's, the same in every company: who played it is only ever looked for among the people of whoever asks",
         ["imageId"] = "the picture of a game has no company: any signed-in person opens it by its address, on purpose",
         ["linkId"] = "it only narrows the list of who waits to be let in, which is asked here with B's unit",
     };

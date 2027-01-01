@@ -27,6 +27,7 @@ internal static class RankingServices
         services.AddScoped<RankingReading>();
         services.AddScoped<EfGameMetricsReads>();
         services.AddScoped<IGameMetricsReads, RememberedGameMetrics>();
+        services.AddScoped<IGamePlayers, EfGamePlayers>();
         return services;
     }
 }

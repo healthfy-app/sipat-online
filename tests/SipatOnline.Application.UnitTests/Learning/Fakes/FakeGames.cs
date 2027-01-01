@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Games;
 
@@ -28,6 +30,9 @@ internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, 
     public Task<IReadOnlyDictionary<Guid, string>> ForeignAsync(IReadOnlyCollection<Guid> moduleIds, Guid? companyId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<Guid, string>>(Kept.Values
             .Where(game => moduleIds.Contains(game.Id) && game.TenantId is { } owner && owner != companyId).ToDictionary(game => game.Id, game => game.Title));
+
+    public Task<Page<UsingTraining>> TrainingsAsync(Guid moduleId, ListAsked list, CancellationToken cancellationToken) =>
+        Task.FromResult(list.Page.Of([new UsingTraining(moduleId, "SIPAT 2026", null, null, null, null, null)], 1));
 
     public Task AddAsync(GameModule module, CancellationToken cancellationToken)
     {

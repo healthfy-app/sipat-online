@@ -4,6 +4,8 @@ import type { CompanyCertificate } from '@/api';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { SortHead, useSort, type SortDirection } from '@/components/ui/sort';
+import { PersonName } from '@/collaborators/person/PersonName';
+import { openRow, rowName } from '@/drill/openRow';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { participantProgressStatuses, type ParticipantProgressFilter } from './participantProgress';
@@ -56,10 +58,11 @@ function inOrder(rows: readonly ParticipantRow[], key: Column, direction: SortDi
   });
 }
 
-/** `certificates`: each person's, by id; absent, the table has no Certificado column. */
-export function ParticipantsTable({ rows, certificates }: {
+/** `certificates`: each person's, by id; absent, the table has no Certificado column. A row opens its person. */
+export function ParticipantsTable({ rows, certificates, onOpen }: {
   rows: readonly ParticipantRow[];
   certificates?: ReadonlyMap<string, CompanyCertificate[]>;
+  onOpen: (personId: string) => void;
 }) {
   const columns = certificates ? [...always, { key: 'certificate', label: 'Certificado' } as const] : always;
   const [query, setQuery] = useState('');
@@ -126,12 +129,9 @@ export function ParticipantsTable({ rows, certificates }: {
                 <td className="px-3 py-10 text-center text-sm text-muted-foreground" colSpan={columns.length}>Nenhum colaborador encontrado com esses filtros.</td>
               </tr>
             ) : visible.map((row) => (
-              <tr className="border-b border-border last:border-0 hover:bg-muted/50" key={row.id}>
+              <tr className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/50" key={row.id} onClick={event => openRow(event, () => onOpen(row.id))}>
                 <td className="px-3 py-2.5">
-                  <div className="grid min-w-44">
-                    <strong className="font-semibold" data-no-translate>{row.displayName}</strong>
-                    <span className="text-xs text-muted-foreground">{row.loginIdentifier}</span>
-                  </div>
+                  <button className={cn(rowName, 'min-w-44')} onClick={() => onOpen(row.id)} type="button"><PersonName login={row.loginIdentifier} name={row.displayName} /></button>
                 </td>
                 <td className="px-3 py-2.5">
                   <span className="inline-flex items-center gap-2 whitespace-nowrap">

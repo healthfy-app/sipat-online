@@ -52,6 +52,15 @@ describe('the comments of the company', () => {
     expect(await screen.findByRole('menuitem', { name: 'Silenciar a pessoa' })).toBeVisible();
   });
 
+  it('opens on the tab its address asks for', async () => {
+    vi.mocked(api.listComments).mockResolvedValue(desk([comment(1, 'Ana Lima')], { counts: { all: 3, questions: 1, reported: 1, removed: 0 } }));
+    render(<MemoryRouter initialEntries={['/admin/comentarios?aba=perguntas']}><UnitScopeProvider enabled mine={false} scopeKey="acme"><CommentsPage /></UnitScopeProvider></MemoryRouter>);
+    expect(await screen.findByRole('tab', { name: /Perguntas sem resposta/ })).toHaveAttribute('aria-selected', 'true');
+    expect(api.listComments).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'questions' }));
+    await userEvent.click(screen.getByRole('tab', { name: /Todos/ }));
+    expect(api.listComments).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'all' }));
+  });
+
   it('tells a coordinator that they are off, and who turns them on', async () => {
     vi.mocked(api.listComments).mockResolvedValue(desk([], { enabled: false }));
     open(true);

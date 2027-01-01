@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import VideoLibraryPage from './VideoLibraryPage';
 import * as api from '@/api';
@@ -13,7 +13,7 @@ vi.mock('@/api', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/api')>();
   return {
     ...original,
-    listPlatformLibraryVideos: vi.fn(), deletePlatformVideo: vi.fn(),
+    listPlatformLibraryVideos: vi.fn(), listTrainingsWithVideo: vi.fn(), deletePlatformVideo: vi.fn(),
     listSubjects: vi.fn(), listVideoSubjects: vi.fn(), listPlatformCompanies: vi.fn(), listVideoCompanies: vi.fn(),
     listCompanyVideos: vi.fn(), acceptCompanyVideoTerms: vi.fn(), renameVideo: vi.fn(), setVideoThumbnail: vi.fn(), removeVideoThumbnail: vi.fn(), deleteCompanyVideo: vi.fn(),
   };
@@ -35,9 +35,13 @@ function makeVideo(id: string, title: string): api.PlatformCourseVideo {
 const opening = makeVideo('v-1', 'Abertura');
 const closing = makeVideo('v-2', 'Encerramento');
 
+const Address = () => <output data-testid="address">{useLocation().pathname}</output>;
+
 function show(company = false) {
-  return render(<MemoryRouter initialEntries={[company ? '/admin/videos' : '/platform/videos']}><VideoLibraryPage company={company} /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[company ? '/admin/videos' : '/platform/videos']}><VideoLibraryPage company={company} /><Address /></MemoryRouter>);
 }
+
+const sipat = { id: 'sipat-26', title: 'SIPAT 2026', startsAt: '2026-12-07T00:00:00Z', endsAt: '2026-12-12T00:00:00Z' };
 
 const card = (title: string) => screen.getByRole('button', { name: `Assistir ${title}` }).closest('article') as HTMLElement;
 
@@ -52,7 +56,7 @@ beforeEach(() => {
   vi.mocked(api.listPlatformCompanies).mockReset().mockResolvedValue([{ id: 'c-1', name: 'Damare' }] as never);
   vi.mocked(api.listVideoCompanies).mockReset().mockResolvedValue([{ videoId: 'v-2', companyIds: ['c-1'] }]);
   vi.mocked(api.listCompanyVideos).mockReset().mockResolvedValue({
-    videos: [{ video: opening, trainings: ['SIPAT 2026'] }], usedBytes: 1024 * 1024 * 1024, quotaBytes: 20 * 1024 * 1024 * 1024, termsAccepted: true, canSend: true,
+    videos: [{ video: opening, trainings: [sipat] }], usedBytes: 1024 * 1024 * 1024, quotaBytes: 20 * 1024 * 1024 * 1024, termsAccepted: true, canSend: true,
   });
   vi.mocked(api.acceptCompanyVideoTerms).mockReset().mockResolvedValue(undefined);
   vi.mocked(api.renameVideo).mockReset().mockResolvedValue(undefined);
@@ -213,6 +217,31 @@ describe('Video library page (a company)', () => {
     show(true);
     expect(await screen.findByText('Disponível no plano Diamante')).toBeVisible();
     expect(screen.queryByLabelText('Enviar vídeos')).not.toBeInTheDocument();
+  });
+});
+
+describe('Video library page (where a video is used)', () => {
+  it('opens, for the operation, the trainings of every company that have it, and each one on its days', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listTrainingsWithVideo).mockResolvedValue({
+      items: [{ ...sipat, id: 'course-1', sipatEventId: 'sipat-26', companyId: 'c-1', company: 'Aurora' }, { id: 'course-2', title: 'Integração', sipatEventId: null, companyId: null, company: null, startsAt: null, endsAt: null }],
+      totalCount: 2,
+    });
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Usado em 1 treinamento' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Abertura' }));
+    expect(await panel.findByText('Modelo da operação')).toBeVisible();
+    expect(api.listTrainingsWithVideo).toHaveBeenLastCalledWith('v-1', expect.objectContaining({ offset: 0, sort: 'startsAt', descending: true }));
+    await user.click(panel.getByRole('button', { name: 'SIPAT 2026' }));
+    expect(screen.getByTestId('address')).toHaveTextContent('/platform/companies/c-1/treinamentos/sipat-26');
+  });
+
+  it('opens, for a company, its own trainings', async () => {
+    const user = userEvent.setup();
+    show(true);
+    await user.click(await screen.findByRole('button', { name: 'Usado em SIPAT 2026' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Abertura' })).getByRole('button', { name: 'SIPAT 2026' }));
+    expect(screen.getByTestId('address')).toHaveTextContent('/admin/treinamentos/sipat-26');
   });
 });
 

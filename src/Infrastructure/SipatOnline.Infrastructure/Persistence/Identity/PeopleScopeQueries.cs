@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Persistence.Identity;
@@ -11,5 +12,14 @@ public static class PeopleScopeQueries
         if (scope.Units is null) return people;
         var units = scope.Units.ToArray();
         return people.Where(person => person.UnitId != null && units.Contains(person.UnitId.Value));
+    }
+
+    /// <summary>Only who has these words in the name or in the login; everyone when nothing was typed.</summary>
+    public static IQueryable<PlatformIdentityUser> Named(this IQueryable<PlatformIdentityUser> people, string? words)
+    {
+        if (string.IsNullOrWhiteSpace(words)) return people;
+        var pattern = SearchPattern.Containing(words);
+        return people.Where(person =>
+            EF.Functions.ILike(person.DisplayName, pattern, SearchPattern.Escape) || EF.Functions.ILike(person.EmployeeIdentifier, pattern, SearchPattern.Escape));
     }
 }

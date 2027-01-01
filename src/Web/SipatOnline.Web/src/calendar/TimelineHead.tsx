@@ -32,12 +32,14 @@ const saidOf = (count: number): string => (count === 1 ? '1 empresa em treinamen
  * greens of the month. On a computer it stays at the top of the window while the lines go under it, below what the
  * shell keeps there (`--shell-top`).
  */
-export function TimelineHead({ days, today, year, counting }: {
+export function TimelineHead({ days, today, year, counting, onDay }: {
   days: string[]; today: string;
   /** The last year that came, which the counts are read from: a day of another year has none. */
   year: CalendarYear | null;
   /** The line that counts is there. It is not when the lines under it are only some of the month's, or of one company. */
   counting: boolean;
+  /** Opens a day of that line: who its count is of. */
+  onDay?: (day: string) => void;
 }) {
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
   const counts = new Map(year?.days.map(day => [day.date, day.companies]));
@@ -62,9 +64,13 @@ export function TimelineHead({ days, today, year, counting }: {
           <div className="grid" style={columns}>
             {days.map(day => {
               const count = counts.get(day) ?? 0;
+              const cell = cn('mx-px grid h-[1.375rem] place-items-center rounded-[5px] p-0 font-semibold tabular-nums @max-[40rem]:text-transparent', sizeOf(count), fills[toneOf(count, fullest)]);
+              const said = count > 0 ? `${weekdayAndDay(day)}: ${saidOf(count)}` : undefined;
               return (
-                <span className={cn('grid h-7 items-center', dayWash(day, today))} key={day} title={count > 0 ? `${weekdayAndDay(day)}: ${saidOf(count)}` : undefined}>
-                  <span className={cn('mx-px grid h-[1.375rem] place-items-center rounded-[5px] font-semibold tabular-nums @max-[40rem]:text-transparent', sizeOf(count), fills[toneOf(count, fullest)])}>{count > 0 ? whole(count) : ''}</span>
+                <span className={cn('relative grid h-7 items-center', dayWash(day, today))} key={day} title={said}>
+                  {count > 0 && onDay
+                    ? <button aria-label={said} className={cn(cell, 'my-0 min-h-0 min-w-0 cursor-pointer border-0 text-foreground after:absolute after:inset-0 hover:ring-1 hover:ring-primary focus-visible:outline-2 focus-visible:outline-ring', count === 0 && 'bg-transparent')} onClick={() => onDay(day)} type="button">{whole(count)}</button>
+                    : <span className={cell}>{count > 0 ? whole(count) : ''}</span>}
                 </span>
               );
             })}

@@ -4,6 +4,7 @@ import { editorBase } from './catalog';
 import { currentAntiforgeryToken } from './antiforgery';
 import { ApiError, readError } from './apiError';
 import { companyEditorLinks, platformCatalog, request, requestJson } from './http';
+import { readPart, type Part, type PartAsked } from './query';
 import { type UploadProgressOptions, abortError, sendBody, startVideoUpload, uploadBase } from './uploads';
 
 export interface VideoCheckpoint {
@@ -64,8 +65,21 @@ export interface PlatformLibraryVideo {
 
 export const companyVideos = '/api/admin/company-videos';
 
+/** A training a video of the library is in: a company's, on its dates, or a model of the operation, which has neither. */
+export interface UsingTraining {
+  id: string; title: string; sipatEventId: string | null; companyId: string | null; company: string | null; startsAt: string | null; endsAt: string | null;
+}
+/** The trainings behind "used in N" of a video, in every company. */
+export const listTrainingsWithVideo = (videoId: string, part: PartAsked) => trainingsUsing(`videos/${videoId}`, part);
+/** The trainings behind "used N times" of a game. */
+export const listTrainingsWithGame = (gameId: string, part: PartAsked) => trainingsUsing(`modules/${gameId}`, part);
+const trainingsUsing = (what: string, part: PartAsked): Promise<Part<UsingTraining>> =>
+  readPart<Omit<UsingTraining, 'id'> & { courseId: string }>(`${platformCatalog}/${what}/trainings`, { ...part }, row => row.courseId);
+
+/** A training of the company that has one of its videos. */
+export interface CompanyVideoTraining { id: string; title: string; startsAt: string; endsAt: string }
 /** A video the company sent, and the company's trainings that have it. */
-export interface CompanyVideo { video: PlatformCourseVideo; trainings: string[] }
+export interface CompanyVideo { video: PlatformCourseVideo; trainings: CompanyVideoTraining[] }
 export interface CompanyVideos { videos: CompanyVideo[]; usedBytes: number; quotaBytes: number; termsAccepted: boolean; canSend: boolean }
 export async function listCompanyVideos(): Promise<CompanyVideos> {
   return companyEditorLinks(await requestJson<CompanyVideos>(`${companyVideos}/`));

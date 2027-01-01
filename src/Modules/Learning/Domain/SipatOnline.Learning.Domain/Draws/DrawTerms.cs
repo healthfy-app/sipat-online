@@ -15,4 +15,7 @@ public sealed record DrawTerms(DrawMode Mode, DrawRule Rule, DrawChances Chances
         if (mode == DrawMode.Unit && units.Length == 0) return PrizeDrawErrors.UnitsRequired;
         return units.Length > MaximumUnits ? PrizeDrawErrors.UnitsTooMany : Result<DrawTerms>.Success(new DrawTerms(mode, rule, chances, units));
     }
+
+    /// <summary>The people a draw of these units is among: the ones of them, or everyone when there is none.</summary>
+    public static PeopleScope ScopeOf(IReadOnlyCollection<Guid> unitIds) => unitIds.Count == 0 ? PeopleScope.Everyone : PeopleScope.Of(unitIds);
 }

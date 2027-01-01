@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Engagement.Application.Comments.Likes;
+using SipatOnline.Engagement.Application.Comments.Likes.Lists;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -13,6 +14,11 @@ internal static class VideoLikeServices
         services.AddScoped<VideoLikePlace>();
         services.AddScoped<IVideoLikeFigures, EfVideoLikeFigures>();
         services.AddSingleton<IVideoLikeMemory, VideoLikeMemory>();
-        return services.AddScoped<VideoLikeReporting>();
+        services.AddScoped<LikePeriods>();
+        services.AddScoped<VideoLikeReporting>();
+        // who is behind each number of the report
+        services.AddScoped<LikeReach>();
+        services.AddScoped<LikedVideoTitles>();
+        return services.AddScoped<IVideoLikeLists, EfVideoLikeLists>();
     }
 }

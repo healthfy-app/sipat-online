@@ -7,7 +7,11 @@ import { useTrainingFilter } from '@/trainings/useTrainingFilter';
 import type { ParticipantAccount } from '@/api';
 import { Page } from '@/components/ui/page';
 import { DoneNote, ErrorNote } from '@/components/ui/note';
+import { DrillPanel } from '@/drill/DrillPanel';
+import { useDrill } from '@/drill/useDrill';
 import { companyReportCsv, reportFileName } from './participantReports';
+import { personKind, personStep } from './person/personStep';
+import { personView } from './person/personView';
 import { offeredFor } from './chosenCollaborators';
 import { CollaboratorDialogs } from './dialogs/CollaboratorDialogs';
 import CollaboratorSelectionBar from './CollaboratorSelectionBar';
@@ -34,6 +38,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   me?: string;
 }) {
   const [notice, setNotice] = useState('');
+  const drill = useDrill();
   const dialogs = useCollaboratorDialogs();
   const unitScope = useUnitScope();
   const filters = useCollaboratorFilters(unitScope);
@@ -74,7 +79,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
 
     <UnplacedNotice onPlaced={refreshWith} />
 
-    {people && <CollaboratorsSummary counts={counts} ofTraining={training.selectedId !== null} people={people} registry={registry} />}
+    {people && <CollaboratorsSummary counts={counts} ofTraining={training.selectedId !== null} onShow={listed.show} people={people} registry={registry} showing={listed.showing} />}
 
     <ListFiltering filters={filters} hasLevels={hasLevels} listed={listed} read={!!people} registry={showPlacement ? registry : null} unitScope={unitScope} />
 
@@ -89,11 +94,13 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     />}
 
     <CollaboratorsList canAppoint={canAppoint} delegable={delegable} failed={!!error} onAdd={dialogs.add} onEdit={dialogs.edit} onPage={list.setPage} onRowAction={rowAccountAction}
-      onSize={list.setSize} onToggle={list.toggle} onToggleAll={list.toggleAll} onView={dialogs.setViewing} page={list.page} people={people?.length ?? null}
+      onSize={list.setSize} onToggle={list.toggle} onToggleAll={list.toggleAll} onView={person => drill.open(personStep(person.id))} page={list.page} people={people?.length ?? null}
       placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={dialogs.readOnly} rows={list.rows} selected={selected} size={list.size} sort={listed.order} total={list.total} visible={visible} />
 
     <CollaboratorDialogs canDelegate={canDelegate} chosen={chosen} delegable={delegable} dialogs={dialogs} me={me} onAccountsChanged={accountsChanged}
       onMoved={async message => { setNotice(message); await reload(); }} onPlaced={changedChosen} onRefresh={refreshWith} onRegistryChanged={setRegistry}
-      profiles={profiles} registry={registry} trainingId={training.selectedId} />
+      profiles={profiles} registry={registry} />
+
+    <DrillPanel drill={drill} views={{ [personKind]: id => personView(id, { known: people?.find(person => person.id === id), trainingId: training.selectedId }) }} />
   </Page>;
 }

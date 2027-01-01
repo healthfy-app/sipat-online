@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
@@ -44,15 +43,9 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
     private IQueryable<PlatformIdentityUser> Found(PlatformEmployeeSearch query)
     {
         var (tenantId, scope, search, includeInactive, _, _) = query;
-        var people = dbContext.People(tenantId).AsNoTracking()
+        return dbContext.People(tenantId).AsNoTracking()
             .Where(user => includeInactive || user.IsActive)
-            .Within(scope);
-        if (string.IsNullOrWhiteSpace(search)) return people;
-
-        var pattern = SearchPattern.Containing(search);
-        return people.Where(user =>
-            EF.Functions.ILike(user.DisplayName, pattern, SearchPattern.Escape) ||
-            EF.Functions.ILike(user.EmployeeIdentifier, pattern, SearchPattern.Escape));
+            .Within(scope).Named(search);
     }
 
     /// <summary>The people in the order asked, by name inside it; the whole list when no page is given.</summary>
@@ -64,9 +57,9 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
         var down = order.Descending;
         var first = order.Column switch
         {
-            PlatformEmployeeColumn.Name => By(people, user => user.DisplayName, down),
-            PlatformEmployeeColumn.Login => By(people, user => user.EmployeeIdentifier, down),
-            PlatformEmployeeColumn.Status => By(people, user => user.IsActive, down),
+            PlatformEmployeeColumn.Name => people.By(user => user.DisplayName, down),
+            PlatformEmployeeColumn.Login => people.By(user => user.EmployeeIdentifier, down),
+            PlatformEmployeeColumn.Status => people.By(user => user.IsActive, down),
             // the sector goes the same way as its unit
             PlatformEmployeeColumn.Unit when down => people
                 .OrderByDescending(user => units.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault())
@@ -92,10 +85,6 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
                 user.UnitId))
             .ToListAsync(cancellationToken);
     }
-
-    private static IOrderedQueryable<PlatformIdentityUser> By<TKey>(
-        IQueryable<PlatformIdentityUser> people, Expression<Func<PlatformIdentityUser, TKey>> key, bool descending) =>
-        descending ? people.OrderByDescending(key) : people.OrderBy(key);
 
     /// <summary>The people, already by name, by what was counted for each: the sort keeps the names in order inside a draw.</summary>
     private static IEnumerable<PlatformCompanyEmployeeSummary> Counted(IEnumerable<PlatformCompanyEmployeeSummary> people, PlatformEmployeeOrder order)

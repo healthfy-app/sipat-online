@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Infrastructure.Catalog;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
@@ -38,6 +41,9 @@ public sealed class EfVideoLibraryReads(PlatformDbContext db) : IVideoLibraryRea
             .ToDictionaryAsync(item => item.VideoId, item => item.Count, cancellationToken);
         return videos.Select(video => new PlatformLibraryVideo(video.ToDomain(), courseCounts.GetValueOrDefault(video.Id))).ToArray();
     }
+
+    public Task<Page<UsingTraining>> TrainingsAsync(Guid videoId, ListAsked list, CancellationToken cancellationToken) =>
+        db.TrainingsUsingAsync(db.PlatformCourseVideoLinks.Where(link => link.VideoId == videoId).Select(link => link.CourseId), list, cancellationToken);
 
     public async Task<IReadOnlyList<PlatformCourseVideo>> ListUploadingAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
         (await db.PlatformCourseVideos.AsNoTracking()

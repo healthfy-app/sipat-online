@@ -16,7 +16,7 @@ namespace SipatOnline.Application.UnitTests.Signup;
 /// "sealed:" and the key; one sealed as "lost:" cannot be opened again. A change is only seen once it is committed.
 /// </summary>
 internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ICompanyPeopleStore,
-    ISignupLinkStore, ISignupDeskQueries, ISignupKeySeal
+    ISignupLinkStore, ISignupDeskQueries, ISignupLinkPeople, ISignupKeySeal
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
     private readonly List<AuditRecord> written = [];
@@ -35,6 +35,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
         var editor = new SignupLinkEditor(Places, Limits, clock);
         var saver = new SignupLinkSaver(this, audited, lines, this, views);
         Desk = new GetSignupDesk(people, this, views, clock);
+        ByLink = new ListSignupLinkPeople(people, access, this);
         Door = new ChangeSignupDoor(people, this, audited, lines, this, clock);
         Create = new CreateSignupLink(access, editor, keys, saver, clock);
         Change = new ChangeSignupLink(people, access, editor, saver);
@@ -49,6 +50,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
     public Guid Me { get; } = Guid.NewGuid();
     public string? UserId => Me.ToString();
     public GetSignupDesk Desk { get; }
+    public ListSignupLinkPeople ByLink { get; }
     public ChangeSignupDoor Door { get; }
     public CreateSignupLink Create { get; }
     public ChangeSignupLink Change { get; }
@@ -178,6 +180,12 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IA
     public Task<int> PeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(PeopleCount);
 
     public Task<int> WaitingAsync(Guid linkId, CancellationToken cancellationToken) => Task.FromResult(WaitingPeople.Count(person => person.Link == linkId));
+
+    public Task<Page<SignupLinkPerson>> OfLinkAsync(TenantId tenant, Guid linkId, ListAsked list, CancellationToken cancellationToken)
+    {
+        var waiting = WaitingPeople.Where(person => person.Link == linkId).Select(_ => new SignupLinkPerson(Guid.NewGuid(), null, "Ana", "ana", true, Now)).ToArray();
+        return Task.FromResult(list.Page.Of(waiting, waiting.Length));
+    }
 
     public Task<int?> MaxPeopleAsync(TenantId tenant, CancellationToken cancellationToken) => Task.FromResult(MaxPeople);
 
