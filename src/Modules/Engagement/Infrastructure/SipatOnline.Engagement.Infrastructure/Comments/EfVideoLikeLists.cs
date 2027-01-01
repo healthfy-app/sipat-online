@@ -80,7 +80,7 @@ public sealed class EfVideoLikeLists(PlatformDbContext db) : IVideoLikeLists
             _ => rows.By(row => row.Fact.Comment.SentAt, down),
         };
         return await ordered.ThenByDescending(row => row.Fact.Comment.Id)
-            .PageAsync(list.Page, row => new LikedComment(row.Fact.Comment.Id, row.Fact.Comment.ParentId != null, row.Fact.Comment.AuthorId, row.Fact.Comment.FromOperation ? null : row.Name,
+            .PageAsync(list.Page, row => new LikedComment(row.Fact.Comment.Id, row.Fact.Comment.ParentId != null, row.Fact.Comment.FromOperation ? null : row.Name,
                 row.Fact.Comment.FromOperation, row.Fact.Comment.TenantId, row.Fact.Company, row.Fact.Comment.VideoReference, row.Fact.Comment.Body, row.Fact.Comment.SentAt,
                 row.Fact.Likes, null), cancellationToken);
     }

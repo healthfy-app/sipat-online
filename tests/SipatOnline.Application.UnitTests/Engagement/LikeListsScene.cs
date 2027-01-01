@@ -80,7 +80,7 @@ internal sealed class LikeListsScene(CompanyReach reach, CompanyScope? companies
         Answer<Liker>(scope, new LikesAsked(period), list);
 
     Task<Page<LikedComment>> IVideoLikeLists.CommentsAsync(CompanyScope scope, VideoLikePeriod period, bool onlyLiked, ListAsked list, CancellationToken cancellationToken) =>
-        Answer(scope, new LikesAsked(period), list, new LikedComment(1, false, Guid.NewGuid(), "Ana", false, Company, "Empresa", Gone, "Boa!", Now, 2));
+        Answer(scope, new LikesAsked(period), list, new LikedComment(1, false, "Ana", false, Company, "Empresa", Gone, "Boa!", Now, 2));
 
     Task<Page<CommentLiker>> IVideoLikeLists.OfCommentAsync(CompanyScope scope, long commentId, VideoLikePeriod period, ListAsked list, CancellationToken cancellationToken) =>
         Answer<CommentLiker>(scope, new LikesAsked(period), list);
