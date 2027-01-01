@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Persistence.Identity;
-using SipatOnline.Learning.Application.Quality;
 using SipatOnline.Learning.Application.Quality.Viewers;
 using SipatOnline.Learning.Domain.Quality;
 
